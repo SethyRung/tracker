@@ -106,12 +106,14 @@ async function runMonthAction(action: "close" | "reopen") {
       class="flex flex-col justify-between gap-4 border-b border-default pb-5 lg:flex-row lg:items-end"
     >
       <div class="min-w-0 space-y-1.5">
-        <p class="flex items-center gap-2 font-mono text-xs tracking-wider text-muted uppercase">
+        <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
           Household <span>·</span>
           <span class="truncate normal-case">{{ currentRoom?.name ?? "Room" }}</span>
         </p>
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">Settlement</h1>
+          <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+            Settlement
+          </h1>
           <UBadge
             v-if="data?.snapshot && data?.settle"
             :label="monthClosed ? 'Closed' : 'Open'"
@@ -210,12 +212,12 @@ async function runMonthAction(action: "close" | "reopen") {
 
         <template v-else>
           <div class="border-b border-default px-4 py-4 sm:px-5">
-            <p class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+            <p class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
               To settle
             </p>
             <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p
-                class="font-mono text-2xl font-semibold tracking-tight text-highlighted tabular-nums"
+                class="font-sans text-2xl font-semibold tracking-tight text-highlighted tabular-nums"
               >
                 {{ transferTotal(plan) }}
               </p>
@@ -229,7 +231,7 @@ async function runMonthAction(action: "close" | "reopen") {
 
           <section class="border-b border-default">
             <div class="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
-              <h3 class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+              <h3 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
                 Roommate balances
               </h3>
               <span class="text-xs text-dimmed">{{ monthLabel }}</span>
@@ -255,7 +257,7 @@ async function runMonthAction(action: "close" | "reopen") {
                   </div>
                 </div>
                 <p
-                  class="shrink-0 font-mono text-sm font-semibold tabular-nums"
+                  class="shrink-0 font-sans text-sm font-semibold tabular-nums"
                   :class="
                     member.balance > 0
                       ? 'text-success'
@@ -272,7 +274,7 @@ async function runMonthAction(action: "close" | "reopen") {
 
           <section class="space-y-3 p-4 sm:p-5">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+              <h3 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
                 Suggested transfers
               </h3>
               <UIcon name="i-lucide-arrow-right-left" class="size-4 text-dimmed" />
@@ -288,7 +290,7 @@ async function runMonthAction(action: "close" | "reopen") {
                   <span class="font-medium text-highlighted">{{ transfer.fromName }}</span>
                   pays <span class="font-medium text-highlighted">{{ transfer.toName }}</span>
                   {{ " "
-                  }}<span class="font-mono font-semibold text-highlighted">{{
+                  }}<span class="font-sans font-semibold text-highlighted">{{
                     transfer.amountFormatted
                   }}</span>
                 </p>

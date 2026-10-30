@@ -362,11 +362,13 @@ const columns: TableColumn<CategoryRow>[] = [
       class="flex flex-col justify-between gap-4 border-b border-default pb-5 lg:flex-row lg:items-end"
     >
       <div class="min-w-0 space-y-1.5">
-        <p class="flex items-center gap-2 font-mono text-xs tracking-wider text-muted uppercase">
+        <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
           Expense rules <span>·</span>
           <span class="truncate normal-case">{{ currentRoom?.name }}</span>
         </p>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">Categories</h1>
+        <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+          Categories
+        </h1>
         <p class="max-w-lg text-sm text-muted">
           How bills are scheduled, capped, or auto-posted. Splits on one-off bills are set per
           entry.
@@ -398,7 +400,7 @@ const columns: TableColumn<CategoryRow>[] = [
           :content="false"
           color="neutral"
           size="sm"
-          :ui="{ root: 'w-full sm:w-auto', trailingBadge: 'font-mono' }"
+          :ui="{ root: 'w-full sm:w-auto', trailingBadge: 'font-sans' }"
         />
 
         <div class="flex items-center gap-2">
@@ -475,7 +477,7 @@ const columns: TableColumn<CategoryRow>[] = [
                     {{ row.name }}
                   </component>
                   <p class="truncate text-xs text-muted">{{ row.policy }}</p>
-                  <p class="truncate font-mono text-xs text-dimmed">{{ row.policyDetail }}</p>
+                  <p class="truncate font-sans text-xs text-dimmed">{{ row.policyDetail }}</p>
                 </div>
                 <div class="max-w-28 shrink-0 space-y-1 text-right">
                   <UBadge
@@ -486,7 +488,7 @@ const columns: TableColumn<CategoryRow>[] = [
                     class="max-w-full"
                     :ui="{ label: 'truncate' }"
                   />
-                  <p class="truncate font-mono text-[11px] text-muted">{{ row.monthTitle }}</p>
+                  <p class="truncate font-sans text-[11px] text-muted">{{ row.monthTitle }}</p>
                 </div>
               </li>
             </UContextMenu>
@@ -500,7 +502,7 @@ const columns: TableColumn<CategoryRow>[] = [
             :ui="{
               base: 'w-full min-w-240',
               thead: 'bg-muted/50',
-              th: 'font-mono text-xs tracking-wider uppercase text-muted',
+              th: 'font-sans text-xs tracking-wider uppercase text-muted',
               td: 'py-4',
               tr: 'hover:bg-muted/50',
             }"
@@ -540,7 +542,7 @@ const columns: TableColumn<CategoryRow>[] = [
 
             <template #policy-cell="{ row }">
               <p class="text-sm text-highlighted">{{ row.original.policy }}</p>
-              <p class="mt-1 font-mono text-xs text-dimmed">{{ row.original.policyDetail }}</p>
+              <p class="mt-1 font-sans text-xs text-dimmed">{{ row.original.policyDetail }}</p>
             </template>
 
             <template #split-cell="{ row }">
@@ -562,7 +564,7 @@ const columns: TableColumn<CategoryRow>[] = [
                 variant="subtle"
                 size="sm"
               />
-              <p v-if="row.original.monthDetail" class="mt-1 font-mono text-xs text-muted">
+              <p v-if="row.original.monthDetail" class="mt-1 font-sans text-xs text-muted">
                 {{ row.original.monthDetail }}
               </p>
             </template>
@@ -584,15 +586,15 @@ const columns: TableColumn<CategoryRow>[] = [
             <span class="size-1.5 rounded-full bg-primary" />
             <span>{{ visible.summary }}</span>
           </div>
-          <span class="font-mono">{{ monthLabel }}</span>
+          <span class="font-sans">{{ monthLabel }}</span>
         </template>
       </UCard>
 
       <section class="grid gap-4 lg:grid-cols-3">
         <UCard :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }">
           <div class="min-w-0 space-y-1.5">
-            <h2 class="font-mono text-xs tracking-wider text-muted uppercase">Configured</h2>
-            <p class="font-mono text-2xl font-semibold text-highlighted tabular-nums">
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">Configured</h2>
+            <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ directory.rows.length }}
             </p>
             <p class="text-xs text-muted">
@@ -608,8 +610,8 @@ const columns: TableColumn<CategoryRow>[] = [
 
         <UCard :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }">
           <div class="min-w-0 space-y-1.5">
-            <h2 class="font-mono text-xs tracking-wider text-muted uppercase">Recurring</h2>
-            <p class="font-mono text-2xl font-semibold text-highlighted tabular-nums">
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">Recurring</h2>
+            <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ directory.active }}
             </p>
             <p class="truncate text-xs text-muted">{{ directory.activeDetail }}</p>
@@ -623,8 +625,8 @@ const columns: TableColumn<CategoryRow>[] = [
 
         <UCard :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }">
           <div class="min-w-0 space-y-1.5">
-            <h2 class="font-mono text-xs tracking-wider text-muted uppercase">Once a month</h2>
-            <p class="font-mono text-2xl font-semibold text-highlighted tabular-nums">
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">Once a month</h2>
+            <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ directory.once }}
             </p>
             <p class="truncate text-xs text-muted">{{ directory.onceDetail }}</p>

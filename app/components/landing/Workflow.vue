@@ -30,13 +30,13 @@ const stepperItems: StepperItem[] = steps.map(({ title, description }) => ({ tit
       <div class="mx-auto flex w-full max-w-(--ui-container) flex-col gap-8">
         <div>
           <div class="mb-3">
-            <p class="font-mono text-xs font-medium tracking-wider text-dimmed uppercase">
+            <p class="font-sans text-xs font-medium tracking-wider text-dimmed uppercase">
               Simple Workflow
             </p>
           </div>
 
           <h2
-            class="text-left text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
+            class="text-left font-serif text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
           >
             How Tricker keeps it smooth
           </h2>
@@ -61,7 +61,7 @@ const stepperItems: StepperItem[] = steps.map(({ title, description }) => ({ tit
             >
               <UIcon :name="step.icon" class="size-5" />
             </span>
-            <p class="mt-4 font-mono text-xs tracking-wider text-dimmed uppercase">
+            <p class="mt-4 font-sans text-xs tracking-wider text-dimmed uppercase">
               {{ String(index + 1).padStart(2, "0") }} · Step
             </p>
             <h3 class="mt-2 text-base font-bold text-highlighted">{{ step.title }}</h3>

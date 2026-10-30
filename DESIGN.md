@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Tricker
-description: Nuxt UI v4 household bill tracker — neutral Zinc surfaces, white and Zinc text, lime interaction accents only, Plus Jakarta Sans typography, Geist Mono financial figures, and compact hairline containment. Dark-mode Stitch screens must never use green-tinted backgrounds, borders, or general text.
+description: Nuxt UI v4 household bill tracker — neutral Zinc surfaces, white and Zinc text, lime interaction accents only, Noto Serif headlines, Noto Sans interface text, and compact hairline containment. Dark-mode Stitch screens must never use green-tinted backgrounds, borders, or general text.
 colorMode: dark
 colors:
   primary: "#a3e635"
@@ -49,75 +49,75 @@ colors:
   info-subtle: "rgba(96, 165, 250, 0.10)"
 typography:
   display-hero:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Serif, Noto Serif Khmer, serif
     fontSize: 56px
     fontWeight: 700
     lineHeight: 1.15
     letterSpacing: -0.025em
   h1:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Serif, Noto Serif Khmer, serif
     fontSize: 40px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: -0.02em
   h2:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Serif, Noto Serif Khmer, serif
     fontSize: 30px
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: -0.02em
   h3:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 20px
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: -0.015em
   h4:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 16px
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: -0.01em
   body-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 18px
     fontWeight: 450
     lineHeight: 1.6
   body-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 14px
     fontWeight: 450
     lineHeight: 1.5
   body-sm:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 13px
     fontWeight: 450
     lineHeight: 1.4
   label-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 14px
     fontWeight: 500
     lineHeight: 1.35
   label-sm:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 12px
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: 0.01em
   label-2xs:
-    fontFamily: Geist Mono, ui-monospace, monospace
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 11px
     fontWeight: 500
     lineHeight: 1.45
     letterSpacing: 0.02em
   eyebrow:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 12px
     fontWeight: 600
     lineHeight: 1
     letterSpacing: 0.06em
-  code-mono:
-    fontFamily: Geist Mono, ui-monospace, monospace
+  financial:
+    fontFamily: Noto Sans, Noto Sans Khmer, sans-serif
     fontSize: 13px
     fontWeight: 400
     lineHeight: 1.4
@@ -245,7 +245,7 @@ components:
 
 ## Overview
 
-High-density financial ergonomics meets developer infrastructure precision. Inspired by the visual identity of OpenRouter (openrouter.ai), Tricker treats household bill tracking not as a casual spreadsheet, but as a dual-ledger financial clearinghouse. The design language is engineered directly on top of `@nuxt/ui` v4's CSS variables theming architecture and Tailwind CSS v4, combining deep neutral canvas foundations, hairline perimeter containment, crisp geometric sans typography, and the canonical Tailwind CSS Lime (`#84cc16` / `#a3e635`) accent as the energetic interactive driver.
+High-density financial ergonomics meets developer infrastructure precision. Inspired by the visual identity of OpenRouter (openrouter.ai), Tricker treats household bill tracking not as a casual spreadsheet, but as a dual-ledger financial clearinghouse. The design language is engineered directly on top of `@nuxt/ui` v4's CSS variables theming architecture and Tailwind CSS v4, combining deep neutral canvas foundations, hairline perimeter containment, Noto Serif headlines and Noto Sans interface typography, and the canonical Tailwind CSS Lime (`#84cc16` / `#a3e635`) accent as the energetic interactive driver.
 
 The design system operates across two tuned visual atmospheres:
 
@@ -338,12 +338,12 @@ Nuxt UI applies `focus-visible` outlines tinted with the component's `color` pro
 
 ## Typography
 
-Typography pairs **Plus Jakarta Sans** for modern geometric authority and **Geist Mono** for financial precision and code tokens.
+Typography pairs **Noto Serif** for prominent headlines with **Noto Sans** for interface text, with matching Khmer families.
 
-- **Headlines:** Set in Plus Jakarta Sans Bold (700) with tight negative tracking (-0.025em to -0.02em) and tight leading (1.15 to 1.25) to deliver dense, confident typographic impact.
-- **Body Text:** Plus Jakarta Sans Regular (weight 450) and Medium (500) provide optimal legibility across information-dense ledgers.
-- **Financial Figures & Code:** Geist Mono with universal tabular numerals (`tabular-nums`). Currency figures ($420.00 and ៛120,000), split percentages, and numerical summaries use tabular monospace. Basis points are an internal representation, not user-facing form labels.
-- **Eyebrows & Metadata:** Plus Jakarta Sans or Geist Mono at 12px with generous tracking (+0.06em), uppercase, evoking developer-tool precision.
+- **Headlines:** Set prominent page and section titles in Noto Serif Bold (700) with tight negative tracking (-0.025em to -0.02em) and tight leading (1.15 to 1.25) to deliver dense, confident typographic impact.
+- **Body Text:** Noto Sans Regular (weight 450) and Medium (500) provide optimal legibility across information-dense ledgers.
+- **Financial Figures & Codes:** Noto Sans with tabular numerals (`tabular-nums`) for currency figures ($420.00 and ៛120,000), split percentages, and numerical summaries. Basis points are an internal representation, not user-facing form labels.
+- **Eyebrows & Metadata:** Noto Sans at 12px with generous tracking (+0.06em), uppercase, evoking developer-tool precision.
 
 ### Type Scale
 
@@ -360,8 +360,8 @@ Typography pairs **Plus Jakarta Sans** for modern geometric authority and **Geis
 | `label-md`     | 14px (0.875rem)  | 500    | 1.35        | 0        | Button labels, navigation items       |
 | `label-sm`     | 12px (0.75rem)   | 500    | 1.35        | +0.01em  | Badges, status pills, tags            |
 | `label-2xs`    | 11px (0.6875rem) | 500    | 1.45        | +0.02em  | Table headers, dense micro-metadata   |
-| `eyebrow`      | 12px (0.75rem)   | 600    | 1.0         | +0.06em  | Category overlines, mono labels       |
-| `code-mono`    | 13px (0.8125rem) | 400    | 1.4         | 0        | Tabular minor amounts, currency, keys |
+| `eyebrow`      | 12px (0.75rem)   | 600    | 1.0         | +0.06em  | Category overlines and labels       |
+| `financial`    | 13px (0.8125rem) | 400    | 1.4         | 0        | Tabular minor amounts, currency, keys |
 
 ## Layout
 
@@ -427,7 +427,7 @@ The system establishes standardized component primitives built on Nuxt UI v4:
 - **Do** use Nuxt UI's solid primary button treatment with dark neutral ink on lime; verify contrast in the rendered design.
 - **Do** keep all structural surfaces, borders, and general text neutral Zinc/white. Primary lime must not tint the whole interface.
 - **Do** keep USD and KHR in separate parallel ledger containers; never combine, convert, or cross-calculate currencies.
-- **Do** format all financial sums, minor unit calculations, percentages, and keys using `tabular-nums` and monospace font (`font-mono`).
+- **Do** format all financial sums, minor unit calculations, percentages, and keys using Noto Sans and `tabular-nums`.
 - **Do** rely on 1px hairline perimeter borders and subtle surface tone shifts for visual depth rather than heavy drop shadows.
 - **Do** maintain a compact, high-density rhythm with `rounded-md` (6px) controls and `rounded-lg` (8px) cards.
 

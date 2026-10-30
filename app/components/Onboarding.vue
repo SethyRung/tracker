@@ -55,11 +55,11 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
 <template>
   <div class="space-y-8">
     <div class="max-w-2xl space-y-3">
-      <UBadge color="success" variant="subtle" size="sm" class="font-mono tracking-wider uppercase">
+      <UBadge color="success" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
         <span class="size-1.5 rounded-full bg-success" />
         Account active
       </UBadge>
-      <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-4xl">
+      <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-4xl">
         Welcome to Tricker, {{ firstName }}
         <UIcon
           name="i-lucide-hand"
@@ -87,7 +87,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
             color="primary"
             variant="subtle"
             size="sm"
-            class="font-mono"
+            class="font-sans"
           />
         </div>
         <h2 class="mt-4 text-base font-bold text-highlighted">Create a new household</h2>
@@ -97,13 +97,13 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
         </p>
         <div class="mt-4 flex flex-wrap gap-2">
           <span
-            class="inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 font-mono text-[11px] text-toned"
+            class="inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 font-sans text-[11px] text-toned"
           >
             <UIcon name="i-lucide-arrow-left-right" class="size-3.5" />
             USD + KHR ledgers
           </span>
           <span
-            class="inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 font-mono text-[11px] text-toned"
+            class="inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 font-sans text-[11px] text-toned"
           >
             <UIcon name="i-lucide-tags" class="size-3.5" />
             Auto categories
@@ -129,7 +129,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
             color="neutral"
             variant="outline"
             size="sm"
-            class="font-mono"
+            class="font-sans"
           />
         </div>
         <h2 class="mt-4 text-base font-bold text-highlighted">Join an existing room</h2>
@@ -154,7 +154,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
                 variant="outline"
                 autocomplete="off"
                 class="min-w-0 flex-1"
-                :ui="{ base: 'bg-muted font-mono' }"
+                :ui="{ base: 'bg-muted font-sans' }"
               />
               <UButton
                 type="submit"
@@ -180,7 +180,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
 
     <section class="space-y-3">
       <p
-        class="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-dimmed uppercase"
+        class="flex items-center gap-1.5 font-sans text-[11px] tracking-wider text-dimmed uppercase"
       >
         <UIcon name="i-lucide-info" class="size-3.5" />
         How it works
@@ -200,7 +200,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
 
     <p class="pt-2 text-center text-xs text-dimmed">
       Signed in as
-      <span class="font-mono text-muted">{{ user?.email }}</span>
+      <span class="font-sans text-muted">{{ user?.email }}</span>
     </p>
 
     <CreateRoomForm v-model:open="createOpen" />

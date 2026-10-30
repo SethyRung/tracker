@@ -116,7 +116,7 @@ function exportCsv() {
     <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
       <div class="min-w-0 space-y-2">
         <div class="flex flex-wrap items-center gap-2.5">
-          <h1 class="text-2xl font-bold tracking-tight wrap-break-word text-highlighted">
+          <h1 class="font-serif text-2xl font-bold tracking-tight wrap-break-word text-highlighted">
             {{ currentRoom?.name || "Room overview" }}
           </h1>
 
@@ -193,7 +193,7 @@ function exportCsv() {
           }"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+            <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
               Your net balance
             </h2>
             <UBadge
@@ -222,7 +222,7 @@ function exportCsv() {
                 }}
               </span>
               <span
-                class="font-mono text-xl font-semibold tracking-tight tabular-nums"
+                class="font-sans text-xl font-semibold tracking-tight tabular-nums"
                 :class="
                   position.balance > 0
                     ? 'text-success'
@@ -270,7 +270,7 @@ function exportCsv() {
           </div>
           <div class="space-y-1">
             <p
-              class="font-mono text-lg font-semibold tracking-tight break-all text-highlighted tabular-nums sm:text-2xl"
+              class="font-sans text-lg font-semibold tracking-tight break-all text-highlighted tabular-nums sm:text-2xl"
             >
               {{ money(overview.ledgers[currency].amountMinor, currency) }}
             </p>
@@ -300,7 +300,7 @@ function exportCsv() {
         >
           <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+              <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
                 Recent household bills
               </h2>
 
@@ -343,7 +343,7 @@ function exportCsv() {
                   </p>
                 </div>
                 <div class="shrink-0 space-y-1 text-right">
-                  <p class="font-mono text-sm font-semibold text-highlighted tabular-nums">
+                  <p class="font-sans text-sm font-semibold text-highlighted tabular-nums">
                     {{ money(entry.amountMinor, entry.currency) }}
                   </p>
                   <UBadge
@@ -386,7 +386,7 @@ function exportCsv() {
         <aside class="min-w-0 space-y-5">
           <UCard :ui="{ body: 'space-y-4 p-4 sm:p-5' }">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+              <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
                 Monthly net transfers
               </h2>
               <UIcon name="i-lucide-arrow-right-left" class="size-4 text-dimmed" />
@@ -403,7 +403,7 @@ function exportCsv() {
                   {{ " owes " }}
                   <span class="font-medium text-highlighted">{{ transfer.toName }}</span>
                   {{ " " }}
-                  <span class="font-mono font-semibold text-highlighted">{{
+                  <span class="font-sans font-semibold text-highlighted">{{
                     money(transfer.amountMinor, transfer.currency)
                   }}</span>
                 </p>
@@ -432,7 +432,7 @@ function exportCsv() {
 
           <UCard :ui="{ body: 'space-y-4 p-4 sm:p-5' }">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="font-mono text-xs font-medium tracking-wider text-muted uppercase">
+              <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
                 Roommates ({{ overview.members.length }})
               </h2>
               <span class="text-xs text-dimmed">{{ overview.members.length }} active</span>
@@ -465,7 +465,9 @@ function exportCsv() {
             </ul>
             <UTooltip
               v-if="isAdmin"
-              :text="user?.emailVerified === false ? 'Verify your email to invite roommates' : undefined"
+              :text="
+                user?.emailVerified === false ? 'Verify your email to invite roommates' : undefined
+              "
             >
               <span class="block">
                 <UButton

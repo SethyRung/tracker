@@ -14,7 +14,7 @@ const primaryCta = computed(() =>
     orientation="vertical"
     :ui="{
       container: 'py-8 sm:py-16 lg:py-24 gap-8 sm:gap-12 lg:grid-cols-1',
-      title: 'text-[2rem] leading-[1.15] sm:text-5xl lg:text-6xl lg:leading-[1.1]',
+      title: 'font-serif text-[2rem] leading-[1.15] sm:text-5xl lg:text-6xl lg:leading-[1.1]',
       description: 'mx-auto max-w-2xl text-sm sm:text-lg',
       footer: 'mt-6',
       links: 'w-full flex-col gap-2 sm:w-auto sm:flex-row sm:gap-3',

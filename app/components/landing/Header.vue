@@ -44,7 +44,7 @@ const navItems: NavigationMenuItem[] = [
     </template>
 
     <template #body>
-      <p class="mb-3 font-mono text-xs tracking-wider text-muted uppercase">Explore Tricker</p>
+      <p class="mb-3 font-sans text-xs tracking-wider text-muted uppercase">Explore Tricker</p>
 
       <UNavigationMenu
         :items="navItems"

@@ -316,11 +316,13 @@ const columns: TableColumn<MemberRow>[] = [
       class="flex flex-col justify-between gap-4 border-b border-default pb-5 lg:flex-row lg:items-end"
     >
       <div class="min-w-0 space-y-1.5">
-        <p class="flex items-center gap-2 font-mono text-xs tracking-wider text-muted uppercase">
+        <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
           Household <span>·</span>
           <span class="truncate normal-case">{{ roomName }}</span>
         </p>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">Members</h1>
+        <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+          Members
+        </h1>
         <p class="max-w-lg text-sm text-muted">
           Roommates in
           <span class="font-medium text-default">{{ roomName }}</span
@@ -424,29 +426,16 @@ const columns: TableColumn<MemberRow>[] = [
                     @click="openNickname(row)"
                   >
                     {{ row.name }}
-                    <span v-if="row.isYou" class="font-mono text-xs font-normal text-dimmed"
+                    <span v-if="row.isYou" class="font-sans text-xs font-normal text-dimmed"
                       >(You)</span
                     >
                   </component>
-                  <p class="truncate font-mono text-xs text-muted">{{ row.emailDisplay }}</p>
-                  <p class="font-mono text-[11px] text-dimmed">
+                  <p class="truncate font-sans text-xs text-muted">{{ row.emailDisplay }}</p>
+                  <p class="font-sans text-[11px] text-dimmed">
                     {{ row.userId ? `Joined ${row.joinedLabel}` : "Not joined" }}
                   </p>
                 </div>
                 <div class="max-w-28 shrink-0 space-y-1 text-right">
-                  <UDropdownMenu
-                    v-if="row.actions.length"
-                    :items="row.actions"
-                    :content="{ align: 'end' }"
-                  >
-                    <UButton
-                      icon="i-lucide-ellipsis"
-                      color="neutral"
-                      variant="ghost"
-                      size="xs"
-                      aria-label="Member actions"
-                    />
-                  </UDropdownMenu>
                   <UBadge
                     :label="row.roleLabel"
                     :color="row.roleColor"
@@ -456,7 +445,7 @@ const columns: TableColumn<MemberRow>[] = [
                   <p
                     v-for="position in row.positions"
                     :key="position.currency"
-                    class="truncate font-mono text-[11px] font-semibold tabular-nums"
+                    class="truncate font-sans text-[11px] font-semibold tabular-nums"
                     :class="position.colorClass"
                   >
                     {{ position.formatted }}
@@ -473,7 +462,7 @@ const columns: TableColumn<MemberRow>[] = [
             :watch-options="{ deep: false }"
             :ui="{
               thead: 'bg-muted/50',
-              th: 'font-mono text-xs tracking-wider uppercase text-muted',
+              th: 'font-sans text-xs tracking-wider uppercase text-muted',
               td: 'py-4',
               tr: 'hover:bg-muted/50',
             }"
@@ -497,7 +486,7 @@ const columns: TableColumn<MemberRow>[] = [
                   @click="openNickname(row.original)"
                 >
                   {{ row.original.name }}
-                  <span v-if="row.original.isYou" class="font-mono text-xs font-normal text-dimmed">
+                  <span v-if="row.original.isYou" class="font-sans text-xs font-normal text-dimmed">
                     (You)
                   </span>
                 </component>
@@ -505,7 +494,7 @@ const columns: TableColumn<MemberRow>[] = [
             </template>
 
             <template #email-cell="{ row }">
-              <span class="font-mono text-xs text-muted">{{ row.original.emailDisplay }}</span>
+              <span class="font-sans text-xs text-muted">{{ row.original.emailDisplay }}</span>
             </template>
 
             <template #role-cell="{ row }">
@@ -517,7 +506,7 @@ const columns: TableColumn<MemberRow>[] = [
             </template>
 
             <template #joined-cell="{ row }">
-              <span class="font-mono text-xs text-muted">{{
+              <span class="font-sans text-xs text-muted">{{
                 row.original.userId ? row.original.joinedLabel : "Not joined"
               }}</span>
             </template>
@@ -526,7 +515,7 @@ const columns: TableColumn<MemberRow>[] = [
               <p
                 v-for="position in row.original.positions"
                 :key="position.currency"
-                class="font-mono text-sm font-semibold tabular-nums"
+                class="font-sans text-sm font-semibold tabular-nums"
                 :class="position.colorClass"
               >
                 {{ position.formatted }}

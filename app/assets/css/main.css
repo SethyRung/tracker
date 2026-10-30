@@ -2,8 +2,8 @@
 @import "@nuxt/ui";
 
 @theme static {
-  --font-sans: "Plus Jakarta Sans", sans-serif;
-  --font-mono: "Geist Mono", monospace;
+  --font-serif: "Noto Serif", "Noto Serif Khmer", serif;
+  --font-sans: "Noto Sans", "Noto Sans Khmer", sans-serif;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;

@@ -303,7 +303,7 @@ watch(open, (isOpen) => {
           <div class="space-y-4 pt-4">
             <div class="space-y-3 rounded-xl border border-default bg-elevated/40 p-4">
               <div class="flex items-center justify-between gap-2">
-                <p class="font-mono text-[11px] tracking-wider text-muted uppercase">
+                <p class="font-sans text-[11px] tracking-wider text-muted uppercase">
                   Universal join link
                 </p>
                 <UBadge
@@ -320,7 +320,7 @@ watch(open, (isOpen) => {
                   :model-value="joinUrl"
                   :placeholder="loading ? 'Generating…' : ''"
                   readonly
-                  :ui="{ root: 'flex-1', base: 'h-full font-mono text-xs' }"
+                  :ui="{ root: 'flex-1', base: 'h-full font-sans text-xs' }"
                 />
                 <UButton
                   :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
@@ -365,7 +365,7 @@ watch(open, (isOpen) => {
 
             <div class="grid grid-cols-2 gap-2">
               <div class="rounded-lg border border-default bg-default p-2.5">
-                <p class="font-mono text-[11px] tracking-wider text-dimmed uppercase">
+                <p class="font-sans text-[11px] tracking-wider text-dimmed uppercase">
                   Target room
                 </p>
                 <p class="mt-1 flex items-center gap-1.5 text-sm font-semibold text-highlighted">
@@ -374,10 +374,10 @@ watch(open, (isOpen) => {
                 </p>
               </div>
               <div class="rounded-lg border border-default bg-default p-2.5">
-                <p class="font-mono text-[11px] tracking-wider text-dimmed uppercase">
+                <p class="font-sans text-[11px] tracking-wider text-dimmed uppercase">
                   Active ledgers
                 </p>
-                <p class="mt-1 font-mono text-sm font-semibold text-highlighted">
+                <p class="mt-1 font-sans text-sm font-semibold text-highlighted">
                   {{ ledgerLabel }}
                 </p>
               </div>
@@ -408,7 +408,7 @@ watch(open, (isOpen) => {
                     placeholder="name@example.com"
                     size="lg"
                     autocomplete="off"
-                    :ui="{ root: 'w-full', base: 'font-mono text-xs' }"
+                    :ui="{ root: 'w-full', base: 'font-sans text-xs' }"
                   >
                     <template v-if="isValidEmail(row.email)" #trailing>
                       <UIcon name="i-lucide-circle-check" class="text-success" />
@@ -442,7 +442,7 @@ watch(open, (isOpen) => {
               </div>
               <div class="flex items-center justify-between gap-3 text-muted">
                 <span>Invite expires</span>
-                <span class="font-mono text-highlighted">7 days</span>
+                <span class="font-sans text-highlighted">7 days</span>
               </div>
             </div>
           </form>

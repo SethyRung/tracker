@@ -16,7 +16,11 @@ const saving = ref(false);
 const toast = useToast();
 const targets = computed(() => props.members.filter((member) => member.userId));
 const options = computed(() =>
-  targets.value.map((member) => ({ label: member.name, description: member.email, value: member.id })),
+  targets.value.map((member) => ({
+    label: member.name,
+    description: member.email,
+    value: member.id,
+  })),
 );
 const target = computed(() => targets.value.find((member) => member.id === targetId.value));
 watch(open, () => {
@@ -71,7 +75,7 @@ async function merge() {
             class="flex justify-between gap-4 text-sm"
           >
             <span class="font-semibold">{{ member.name }}</span>
-            <span class="text-right font-mono">{{
+            <span class="text-right font-sans">{{
               member.positions
                 .map((position) => `${position.currency} ${position.formatted}`)
                 .join(" · ")

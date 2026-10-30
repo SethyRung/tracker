@@ -156,7 +156,7 @@ async function onDeleted() {
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-default pb-6">
       <div class="space-y-2">
         <p class="text-xs font-medium tracking-wider text-muted uppercase">Household preferences</p>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+        <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
           Room Settings
         </h1>
         <p class="text-sm text-muted">
@@ -247,7 +247,7 @@ async function onDeleted() {
               >
                 <template #label="{ item }">
                   <span
-                    class="mb-3 flex size-8 items-center justify-center rounded-md bg-elevated font-mono text-lg text-highlighted"
+                    class="mb-3 flex size-8 items-center justify-center rounded-md bg-elevated font-sans text-lg text-highlighted"
                     >{{ item.symbol }}</span
                   >
                   {{ item.label }}
@@ -340,7 +340,7 @@ async function onDeleted() {
               <dt class="text-muted">Room ID</dt>
               <dd class="flex min-w-0 items-center gap-2">
                 <code
-                  class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs"
+                  class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-sans text-xs"
                   :title="roomId"
                   >{{ roomId }}</code
                 >
@@ -356,7 +356,7 @@ async function onDeleted() {
             </div>
             <div class="flex items-center justify-between gap-3">
               <dt class="text-muted">Active currencies</dt>
-              <dd class="font-mono text-xs">{{ settings.currencies }}</dd>
+              <dd class="font-sans text-xs">{{ settings.currencies }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
               <dt class="text-muted">Your role</dt>

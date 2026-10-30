@@ -175,7 +175,7 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
           @click="router.back"
         />
         <div>
-          <h1 class="font-pixel-circle text-2xl text-primary">{{ yyyymm }}</h1>
+          <h1 class="font-serif text-2xl text-primary">{{ yyyymm }}</h1>
           <p class="mt-1 text-xs text-toned">
             <UBadge :color="monthClosed ? 'neutral' : 'primary'" variant="subtle" size="xs">
               {{ monthClosed ? "Closed" : "Open" }}

@@ -40,7 +40,7 @@ const state = reactive<Partial<Schema>>({
 });
 
 const fieldUi = {
-  label: "font-mono text-xs font-semibold tracking-wider text-toned uppercase",
+  label: "font-sans text-xs font-semibold tracking-wider text-toned uppercase",
 };
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
@@ -130,7 +130,7 @@ onUnmounted(() => {
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between px-0.5">
-      <UBadge color="primary" variant="subtle" size="sm" class="font-mono tracking-wider uppercase">
+      <UBadge color="primary" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
         <span class="size-1.5 rounded-full bg-primary" />
         Account recovery
       </UBadge>
@@ -144,7 +144,7 @@ onUnmounted(() => {
           <UIcon name="i-lucide-key-round" class="size-5" />
         </span>
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
+          <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
             Reset your password
           </h1>
           <p class="mt-1 text-sm text-muted">
@@ -170,7 +170,7 @@ onUnmounted(() => {
               color="neutral"
               variant="outline"
               size="sm"
-              class="font-mono"
+              class="font-sans"
             />
           </template>
           <UInput
@@ -183,7 +183,7 @@ onUnmounted(() => {
             variant="outline"
             autocomplete="email"
             class="w-full"
-            :ui="{ base: 'bg-muted font-mono' }"
+            :ui="{ base: 'bg-muted font-sans' }"
           />
         </UFormField>
 
@@ -200,7 +200,7 @@ onUnmounted(() => {
         </UButton>
 
         <p
-          class="flex items-center justify-center gap-1.5 text-center font-mono text-[11px] text-dimmed"
+          class="flex items-center justify-center gap-1.5 text-center font-sans text-[11px] text-dimmed"
         >
           <UIcon name="i-lucide-timer" class="size-3.5" />
           60-second cooldown between requests
@@ -226,7 +226,7 @@ onUnmounted(() => {
       </div>
       <p class="text-xs leading-relaxed text-muted">
         Check the inbox for
-        <span class="rounded bg-muted px-1 py-0.5 font-mono font-medium text-highlighted">
+        <span class="rounded bg-muted px-1 py-0.5 font-sans font-medium text-highlighted">
           {{ submittedEmail }}
         </span>
         . The link expires after you use it.

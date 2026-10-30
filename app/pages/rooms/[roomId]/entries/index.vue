@@ -389,7 +389,7 @@ const columns: TableColumn<Entry>[] = [
     accessorKey: "date",
     header: "Date",
     cell: ({ row }) => row.original.dateFormatted,
-    meta: { class: { td: "font-mono text-xs whitespace-nowrap" } },
+    meta: { class: { td: "font-sans text-xs whitespace-nowrap" } },
   },
   { accessorKey: "payerName", header: "Paid by" },
   { accessorKey: "split", header: "Split breakdown" },
@@ -412,11 +412,11 @@ const columns: TableColumn<Entry>[] = [
       class="flex flex-col justify-between gap-4 border-b border-default pb-5 lg:flex-row lg:items-end"
     >
       <div class="min-w-0 space-y-1.5">
-        <p class="flex items-center gap-2 font-mono text-xs tracking-wider text-muted uppercase">
+        <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
           Room ledger <span>·</span>
           <span class="truncate normal-case">{{ currentRoom?.name }}</span>
         </p>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+        <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
           Household Ledger
         </h1>
         <p class="max-w-lg text-sm text-muted">
@@ -432,7 +432,7 @@ const columns: TableColumn<Entry>[] = [
             icon="i-lucide-calendar"
             :label="month.label"
             :disabled="status === 'pending'"
-            :ui="{ base: 'min-w-48', label: 'font-mono' }"
+            :ui="{ base: 'min-w-48', label: 'font-sans' }"
           />
 
           <template #content="{ close }">
@@ -496,7 +496,7 @@ const columns: TableColumn<Entry>[] = [
           size="sm"
           :ui="{
             root: 'w-full sm:w-auto',
-            trailingBadge: 'font-mono',
+            trailingBadge: 'font-sans',
           }"
         />
 
@@ -599,7 +599,7 @@ const columns: TableColumn<Entry>[] = [
                     {{ entry.shortDate }} · {{ entry.payerName }}
                   </p>
                   <p
-                    class="truncate font-mono text-xs"
+                    class="truncate font-sans text-xs"
                     :class="entry.customSplit ? 'text-warning' : 'text-dimmed'"
                     :title="entry.split"
                   >
@@ -609,7 +609,7 @@ const columns: TableColumn<Entry>[] = [
 
                 <div class="max-w-28 shrink-0 space-y-1 text-right">
                   <p
-                    class="font-mono text-sm font-semibold break-all text-highlighted tabular-nums"
+                    class="font-sans text-sm font-semibold break-all text-highlighted tabular-nums"
                   >
                     {{ entry.formattedAmount }}
                   </p>
@@ -635,7 +635,7 @@ const columns: TableColumn<Entry>[] = [
             :ui="{
               base: 'w-full min-w-240',
               thead: 'bg-muted/50',
-              th: 'font-mono text-xs tracking-wider uppercase text-muted',
+              th: 'font-sans text-xs tracking-wider uppercase text-muted',
               td: 'py-4',
               tr: 'hover:bg-muted/50',
             }"
@@ -696,7 +696,7 @@ const columns: TableColumn<Entry>[] = [
             </template>
 
             <template #amount-cell="{ row }">
-              <p class="font-mono font-semibold whitespace-nowrap text-highlighted tabular-nums">
+              <p class="font-sans font-semibold whitespace-nowrap text-highlighted tabular-nums">
                 {{ row.original.formattedAmount }}
               </p>
 
@@ -738,7 +738,7 @@ const columns: TableColumn<Entry>[] = [
             <span>{{ visible.footerSummary }}</span>
           </div>
 
-          <div class="flex flex-wrap gap-x-4 gap-y-1 font-mono tabular-nums">
+          <div class="flex flex-wrap gap-x-4 gap-y-1 font-sans tabular-nums">
             <div>
               USD subtotal:
               <strong class="font-semibold text-highlighted">{{ visible.subtotalUsd }}</strong>
@@ -758,10 +758,10 @@ const columns: TableColumn<Entry>[] = [
           :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }"
         >
           <div class="space-y-1.5">
-            <h2 class="font-mono text-xs tracking-wider text-muted uppercase">
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
               {{ currency }} monthly ledger
             </h2>
-            <p class="font-mono text-2xl font-semibold text-highlighted tabular-nums">
+            <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ money(ledger.totals[currency].amountMinor, currency) }}
             </p>
             <p class="text-xs text-muted">
@@ -771,14 +771,14 @@ const columns: TableColumn<Entry>[] = [
             </p>
           </div>
           <div
-            class="flex size-10 shrink-0 items-center justify-center rounded-md border border-default bg-muted font-mono text-toned"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md border border-default bg-muted font-sans text-toned"
           >
             {{ currency === "USD" ? "$" : "៛" }}
           </div>
         </UCard>
 
         <UCard :ui="{ body: 'space-y-3 p-5' }">
-          <h2 class="font-mono text-xs tracking-wider text-muted uppercase">
+          <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
             Your monthly net position
           </h2>
           <div
@@ -787,7 +787,7 @@ const columns: TableColumn<Entry>[] = [
             class="flex items-baseline justify-between gap-2 text-xs"
           >
             <span class="text-muted">{{ position.currency }}</span>
-            <span class="font-mono text-lg font-semibold tabular-nums" :class="position.colorClass">
+            <span class="font-sans text-lg font-semibold tabular-nums" :class="position.colorClass">
               {{ position.formatted }}
             </span>
           </div>

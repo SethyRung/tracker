@@ -27,6 +27,15 @@ export default defineNuxtConfig({
     clientBundle: { scan: true },
   },
 
+  fonts: {
+    families: [
+      { name: "Noto Sans", provider: "google" },
+      { name: "Noto Serif", provider: "google" },
+      { name: "Noto Sans Khmer", provider: "google" },
+      { name: "Noto Serif Khmer", provider: "google" },
+    ],
+  },
+
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {

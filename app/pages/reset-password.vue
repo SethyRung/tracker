@@ -52,11 +52,11 @@ const state = reactive<Partial<Schema>>({
 });
 
 const fieldUi = {
-  label: "font-mono text-xs font-semibold tracking-wider text-toned uppercase",
+  label: "font-sans text-xs font-semibold tracking-wider text-toned uppercase",
 };
 
 const inputUi = {
-  base: "bg-muted font-mono",
+  base: "bg-muted font-sans",
   trailing: "pe-1.5",
 };
 
@@ -99,7 +99,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between px-0.5">
-      <UBadge color="primary" variant="subtle" size="sm" class="font-mono tracking-wider uppercase">
+      <UBadge color="primary" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
         <span class="size-1.5 rounded-full bg-primary" />
         Account recovery
       </UBadge>
@@ -116,7 +116,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UIcon name="i-lucide-link-2-off" class="size-5" />
         </span>
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
+          <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
             Link expired
           </h1>
           <p class="mt-1 text-sm text-muted">
@@ -148,7 +148,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UIcon name="i-lucide-key-round" class="size-5" />
         </span>
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
+          <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
             Set a new password
           </h1>
           <p class="mt-1 text-sm text-muted">Choose a password for this household account.</p>

@@ -126,7 +126,7 @@ function webmailUrl(email: string) {
               color="warning"
               variant="subtle"
               size="sm"
-              class="font-mono tracking-wider uppercase"
+              class="font-sans tracking-wider uppercase"
             />
           </div>
 
@@ -136,13 +136,13 @@ function webmailUrl(email: string) {
             </template>
             <template v-else-if="phase === 'sent'">
               Check your inbox for the verification link.
-              <span class="font-mono text-highlighted">Cooldown: {{ cooldownLeft }}s</span>
+              <span class="font-sans text-highlighted">Cooldown: {{ cooldownLeft }}s</span>
             </template>
             <template v-else>
               You can track expenses, but roommate invites and room deletion are locked until your
               email is confirmed. Sent to
               <code
-                class="rounded border border-warning/30 bg-elevated px-1.5 py-0.5 font-mono text-xs text-warning"
+                class="rounded border border-warning/30 bg-elevated px-1.5 py-0.5 font-sans text-xs text-warning"
               >
                 {{ user?.email }} </code
               >.
@@ -176,7 +176,7 @@ function webmailUrl(email: string) {
           @click="onResend"
         />
         <div v-else class="flex w-full items-center justify-between gap-2 sm:w-auto">
-          <span class="font-mono text-xs text-muted sm:hidden">{{ cooldownLeft }}s</span>
+          <span class="font-sans text-xs text-muted sm:hidden">{{ cooldownLeft }}s</span>
           <UButton
             v-if="webmailHref"
             :to="webmailHref"

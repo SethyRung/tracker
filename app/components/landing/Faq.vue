@@ -29,7 +29,7 @@ const faqs = [
       <div class="mx-auto flex w-full max-w-(--ui-container) flex-col gap-8">
         <div>
           <h2
-            class="text-left text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
+            class="text-left font-serif text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
           >
             Frequently asked questions
           </h2>

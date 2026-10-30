@@ -26,7 +26,7 @@ const shares = [
                 color="neutral"
                 variant="outline"
                 size="sm"
-                class="shrink-0 font-mono"
+                class="shrink-0 font-sans"
               />
             </div>
             <p class="mt-1.5 text-xs leading-relaxed text-muted sm:text-sm">
@@ -36,7 +36,7 @@ const shares = [
             <div class="mt-4 flex h-2 gap-0.5">
               <span v-for="share in shares" :key="share.name" :class="[share.width, share.bar]" />
             </div>
-            <div class="mt-1.5 flex justify-between font-mono text-xs text-dimmed">
+            <div class="mt-1.5 flex justify-between font-sans text-xs text-dimmed">
               <span v-for="share in shares" :key="share.name">
                 {{ share.name }} {{ share.percent }}
               </span>

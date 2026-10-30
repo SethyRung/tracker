@@ -114,7 +114,7 @@ async function onAccept() {
           label="Household invitation"
           color="neutral"
           variant="outline"
-          class="font-mono tracking-wider uppercase"
+          class="font-sans tracking-wider uppercase"
         />
       </div>
 
@@ -126,7 +126,7 @@ async function onAccept() {
         </div>
 
         <div class="space-y-1.5 text-center">
-          <h1 class="text-2xl font-bold tracking-tight text-highlighted">
+          <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted">
             Join {{ preview.room.name }}
           </h1>
           <p class="text-sm text-muted">
@@ -144,7 +144,7 @@ async function onAccept() {
           :label="`Valid invite · ${token}`"
           color="success"
           variant="subtle"
-          class="font-mono"
+          class="font-sans"
         />
 
         <div class="divide-y divide-default rounded-lg bg-muted text-left">
@@ -154,7 +154,7 @@ async function onAccept() {
           </div>
           <div class="flex items-center justify-between gap-3 px-4 py-3">
             <span class="text-xs font-medium text-muted">Ledgers</span>
-            <UBadge :label="ledgerLabel" color="neutral" variant="outline" class="font-mono" />
+            <UBadge :label="ledgerLabel" color="neutral" variant="outline" class="font-sans" />
           </div>
           <div class="flex items-center justify-between gap-3 px-4 py-3">
             <span class="text-xs font-medium text-muted">Your role</span>
@@ -162,7 +162,7 @@ async function onAccept() {
               :label="preview.role === 'admin' ? 'Admin' : 'Member'"
               color="neutral"
               variant="subtle"
-              class="font-mono"
+              class="font-sans"
             />
           </div>
         </div>

@@ -278,7 +278,7 @@ async function signOutAllDevices() {
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-default pb-6">
       <div class="space-y-2">
         <p class="text-xs font-medium tracking-wider text-muted uppercase">User settings</p>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+        <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
           Account Profile &amp; Security
         </h1>
         <p class="text-sm text-muted">

@@ -61,7 +61,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             variant="outline"
             autocomplete="off"
             autofocus
-            :ui="{ root: 'w-full', base: 'font-mono' }"
+            :ui="{ root: 'w-full', base: 'font-sans' }"
           />
         </UFormField>
 

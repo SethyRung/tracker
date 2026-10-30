@@ -40,11 +40,11 @@ const state = reactive<Partial<Schema>>({
 });
 
 const fieldUi = {
-  label: "font-mono text-[11px] font-semibold tracking-wider text-toned uppercase",
+  label: "font-sans text-[11px] font-semibold tracking-wider text-toned uppercase",
 };
 
 const inputUi = {
-  base: "bg-muted font-mono",
+  base: "bg-muted font-sans",
 };
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
@@ -73,9 +73,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           color="neutral"
           variant="subtle"
           size="sm"
-          class="font-mono tracking-wider uppercase"
+          class="font-sans tracking-wider uppercase"
         />
-        <h1 class="text-[22px] font-bold tracking-tight text-highlighted sm:text-[26px]">
+        <h1 class="font-serif text-[22px] font-bold tracking-tight text-highlighted sm:text-[26px]">
           Welcome back
         </h1>
         <p class="text-sm text-muted">
@@ -157,7 +157,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       </UForm>
 
       <div
-        class="flex items-center justify-between border-t border-default pt-3 font-mono text-[11px] text-dimmed"
+        class="flex items-center justify-between border-t border-default pt-3 font-sans text-[11px] text-dimmed"
       >
         <span class="flex items-center gap-1.5">
           <span class="size-1.5 rounded-full bg-primary" />

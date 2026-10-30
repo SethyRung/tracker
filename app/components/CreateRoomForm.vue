@@ -249,7 +249,7 @@ async function goNext() {
                     color="neutral"
                     variant="subtle"
                     :label="c"
-                    class="font-mono"
+                    class="font-sans"
                   />
                 </div>
                 <span v-else class="text-sm text-dimmed">—</span>

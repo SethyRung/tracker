@@ -23,13 +23,13 @@ const ledgers = [
       <div class="mx-auto flex flex-col gap-8">
         <div>
           <div class="mb-3">
-            <p class="font-mono text-xs font-medium tracking-wider text-dimmed uppercase">
+            <p class="font-sans text-xs font-medium tracking-wider text-dimmed uppercase">
               One home. Two currencies.
             </p>
           </div>
 
           <h2
-            class="text-left text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
+            class="text-left font-serif text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
           >
             Life happens in dollars and riel
           </h2>
@@ -51,16 +51,16 @@ const ledgers = [
                   <UIcon :name="ledger.icon" class="size-4 shrink-0 text-toned" />
                   <span class="truncate">{{ ledger.name }}</span>
                 </p>
-                <p class="mt-1 font-mono text-xs text-dimmed">{{ ledger.currency }}</p>
+                <p class="mt-1 font-sans text-xs text-dimmed">{{ ledger.currency }}</p>
               </div>
               <div>
                 <p
-                  class="font-mono text-sm font-semibold text-highlighted tabular-nums sm:text-2xl"
+                  class="font-sans text-sm font-semibold text-highlighted tabular-nums sm:text-2xl"
                 >
                   {{ ledger.total }}
                 </p>
                 <p class="mt-1 text-xs text-muted sm:text-sm">
-                  <span class="font-mono font-semibold text-highlighted tabular-nums">
+                  <span class="font-sans font-semibold text-highlighted tabular-nums">
                     {{ ledger.share }}
                   </span>
                   each

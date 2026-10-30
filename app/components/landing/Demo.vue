@@ -58,7 +58,7 @@ const viewItems: TabsItem[] = [
             </span>
             <div class="min-w-0">
               <p class="truncate text-sm font-bold text-highlighted sm:text-base">Riverside home</p>
-              <p class="font-mono text-xs text-dimmed">3 roommates</p>
+              <p class="font-sans text-xs text-dimmed">3 roommates</p>
             </div>
           </div>
           <UBadge label="Sample month" color="neutral" variant="outline" size="sm" />
@@ -87,7 +87,7 @@ const viewItems: TabsItem[] = [
               <span class="size-1.5 shrink-0 rounded-full bg-accented" />
               <span class="truncate">{{ transfer.from }} pays {{ transfer.to }}</span>
             </span>
-            <span class="shrink-0 font-mono font-semibold text-highlighted tabular-nums">
+            <span class="shrink-0 font-sans font-semibold text-highlighted tabular-nums">
               {{ transfer.amount }}
             </span>
           </li>
@@ -103,7 +103,7 @@ const viewItems: TabsItem[] = [
               color="success"
               variant="subtle"
               size="sm"
-              class="font-mono tabular-nums"
+              class="font-sans tabular-nums"
             />
           </li>
         </ul>
@@ -120,7 +120,7 @@ const viewItems: TabsItem[] = [
               <span class="block truncate font-medium text-highlighted">{{ bill.name }}</span>
               <span class="text-muted">{{ bill.payer }} · {{ bill.share }}</span>
             </span>
-            <span class="shrink-0 font-mono font-semibold text-highlighted tabular-nums">
+            <span class="shrink-0 font-sans font-semibold text-highlighted tabular-nums">
               {{ bill.amount }}
             </span>
           </li>
@@ -129,7 +129,7 @@ const viewItems: TabsItem[] = [
     </UTabs>
 
     <template #footer>
-      <p class="flex items-center justify-center gap-1.5 text-center font-mono text-xs text-muted">
+      <p class="flex items-center justify-center gap-1.5 text-center font-sans text-xs text-muted">
         <UIcon name="i-lucide-arrow-right-left" class="size-3.5 shrink-0" />
         Two separate ledgers. No exchange rate.
       </p>

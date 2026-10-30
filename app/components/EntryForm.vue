@@ -561,7 +561,7 @@ async function resetToTemplate() {
           },
           formField: {
             ui: {
-              label: 'font-mono text-xs font-semibold tracking-wider text-muted uppercase',
+              label: 'font-sans text-xs font-semibold tracking-wider text-muted uppercase',
             },
           },
           input: {
@@ -607,7 +607,7 @@ async function resetToTemplate() {
             <div class="flex items-center gap-2">
               <UInput v-model="state.amountMajor" type="number">
                 <template #leading>
-                  <span class="font-mono text-xl font-bold text-highlighted sm:text-3xl">
+                  <span class="font-sans text-xl font-bold text-highlighted sm:text-3xl">
                     {{ currencySymbol }}
                   </span>
                 </template>
@@ -621,11 +621,11 @@ async function resetToTemplate() {
                 color="primary"
                 variant="pill"
                 class="shrink-0"
-                :ui="{ trigger: 'font-mono', label: 'font-semibold' }"
+                :ui="{ trigger: 'font-sans', label: 'font-semibold' }"
               />
             </div>
 
-            <p class="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] text-muted">
+            <p class="mt-1.5 flex items-center gap-1.5 font-sans text-[11px] text-muted">
               <UIcon name="i-lucide-info" class="size-3.5 text-primary" />
               {{ ledgerNote }}
             </p>
@@ -700,7 +700,7 @@ async function resetToTemplate() {
             <div class="space-y-2 rounded-md border border-default bg-muted/50 p-2">
               <div class="flex items-center justify-between gap-2 border-b border-default pb-2.5">
                 <p
-                  class="flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider text-toned uppercase"
+                  class="flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wider text-toned uppercase"
                 >
                   <UIcon name="i-lucide-users" class="size-3.5" />
                   Split with roommates
@@ -738,11 +738,11 @@ async function resetToTemplate() {
                     <div>
                       <p class="truncate text-sm font-semibold text-highlighted">
                         {{ memberName(member) }}
-                        <span v-if="isYou(member)" class="font-mono font-normal text-dimmed">
+                        <span v-if="isYou(member)" class="font-sans font-normal text-dimmed">
                           (You)
                         </span>
                       </p>
-                      <p class="font-mono text-muted">
+                      <p class="font-sans text-muted">
                         {{ shareText(member.id, isAttendee(member.id)) }}
                       </p>
                     </div>
@@ -753,16 +753,16 @@ async function resetToTemplate() {
                       type="number"
                       :model-value="weightPercent(member.id)"
                       :disabled="!isAttendee(member.id)"
-                      :ui="{ root: 'w-20', base: 'text-center font-mono font-bold' }"
+                      :ui="{ root: 'w-20', base: 'text-center font-sans font-bold' }"
                       @update:model-value="setPercent(member.id, $event)"
                     />
-                    <span class="font-mono text-xs text-dimmed">%</span>
+                    <span class="font-sans text-xs text-dimmed">%</span>
                   </div>
                 </li>
               </ul>
 
               <div class="flex items-center justify-between gap-2 pt-0.5 sm:justify-center">
-                <span class="font-mono text-xs text-muted sm:hidden">Allocation status</span>
+                <span class="font-sans text-xs text-muted sm:hidden">Allocation status</span>
 
                 <UBadge
                   :color="shareState.color"

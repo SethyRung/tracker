@@ -54,7 +54,7 @@ const links = [
       <p class="text-xs text-muted">© {{ year }} Tricker. Built for shared living.</p>
     </template>
 
-    <p class="font-mono text-xs text-dimmed">Separate rooms · USD + KHR</p>
+    <p class="font-sans text-xs text-dimmed">Separate rooms · USD + KHR</p>
 
     <template #right>
       <UColorModeButton color="neutral" variant="ghost" size="sm" class="sm:hidden" />

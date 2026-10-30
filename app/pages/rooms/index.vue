@@ -76,9 +76,9 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
       <div v-else class="space-y-6">
         <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div class="max-w-xl space-y-1">
-            <p class="font-mono text-xs tracking-wider text-toned uppercase">Households</p>
+            <p class="font-sans text-xs tracking-wider text-toned uppercase">Households</p>
 
-            <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+            <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
               Choose a room
             </h1>
 
@@ -105,7 +105,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
             :label="roomCountLabel"
             color="neutral"
             variant="outline"
-            class="w-fit font-mono"
+            class="w-fit font-sans"
           />
 
           <UInput
@@ -129,7 +129,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
               <UIcon name="i-lucide-house" class="size-5" />
             </span>
             <div class="min-w-0">
-              <p class="font-mono text-[11px] tracking-wider text-toned uppercase">Last visited</p>
+              <p class="font-sans text-[11px] tracking-wider text-toned uppercase">Last visited</p>
               <p class="truncate text-base font-bold text-highlighted">{{ lastRoom.name }}</p>
               <p class="text-xs text-muted">{{ ledgerLabel(lastRoom) }}</p>
             </div>
@@ -158,7 +158,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
         <template v-else>
           <div class="space-y-3 lg:hidden">
             <div
-              class="flex items-center justify-between font-mono text-[11px] tracking-wider text-dimmed uppercase"
+              class="flex items-center justify-between font-sans text-[11px] tracking-wider text-dimmed uppercase"
             >
               <span>All rooms</span>
               <span>{{ filteredRooms.length }} total</span>
@@ -226,7 +226,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
                     color="neutral"
                     variant="subtle"
                     size="sm"
-                    class="font-mono"
+                    class="font-sans"
                   />
                   <UBadge
                     v-if="r.id === lastRoomId"
