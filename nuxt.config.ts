@@ -15,7 +15,18 @@ export default defineNuxtConfig({
     "@nuxthub/core",
     "@nuxtjs/better-auth",
     "@nuxt/test-utils/module",
+    "@nuxtjs/i18n",
   ],
+
+  i18n: {
+    locales: [
+      { code: "km", language: "km-KH", file: "km.json" },
+      { code: "en", language: "en-US", file: "en.json" },
+    ],
+    defaultLocale: "km",
+    strategy: "no_prefix",
+    detectBrowserLanguage: { useCookie: true, fallbackLocale: "km" },
+  },
 
   ui: {
     theme: {

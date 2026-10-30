@@ -1,5 +1,30 @@
+<script setup lang="ts">
+import { en, km } from "@nuxt/ui/locale";
+import "dayjs/locale/km.js";
+
+const route = useRoute();
+const { locale } = useI18n();
+
+useHead({
+  htmlAttrs: {
+    lang: locale.value,
+    dir: "ltr",
+  },
+  style: [
+    {
+      key: "locale-fonts",
+      innerHTML: computed(() =>
+        locale.value === "km"
+          ? ':root { --font-sans: "Noto Sans Khmer", sans-serif; --font-serif: "Noto Serif Khmer", serif; }'
+          : "",
+      ),
+    },
+  ],
+});
+</script>
+
 <template>
-  <UApp>
+  <UApp :locale="uiLocale">
     <NuxtLoadingIndicator color="primary" />
 
     <NuxtLayout>
