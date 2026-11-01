@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import * as z from "zod";
 
+const { t } = useI18n();
+
 const open = defineModel<boolean>("open", { default: false });
 
 const { user, fetchSession } = useUserSession();
@@ -10,13 +12,13 @@ const toast = useToast();
 
 const schema = z.object({
   name: z
-    .string("Give your room a name")
+    .string(t("rooms.give_your_room_a_name"))
     .trim()
-    .min(1, "Give your room a name")
-    .max(80, "Keep it under 80 characters"),
+    .min(1, t("rooms.give_your_room_a_name"))
+    .max(80, t("common.keep_it_under_80_characters")),
   currencies: z
-    .array(z.enum(["USD", "KHR"], "Choose USD or KHR"), "Pick at least one currency")
-    .min(1, "Pick at least one currency"),
+    .array(z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")), t("rooms.pick_at_least_one_currency"))
+    .min(1, t("rooms.pick_at_least_one_currency")),
 });
 
 type Schema = z.output<typeof schema>;
@@ -29,22 +31,22 @@ const state = reactive<Schema>({
 const steps = [
   {
     icon: "i-lucide-house",
-    title: "Name",
-    description: "Name your room",
+    title: t("common.name"),
+    description: t("rooms.name_your_room"),
     value: "name" as const,
     slot: "name" as const,
   },
   {
     icon: "i-lucide-coins",
-    title: "Currencies",
+    title: t("rooms.currencies"),
     description: "USD / KHR",
     value: "currencies" as const,
     slot: "currencies" as const,
   },
   {
     icon: "i-lucide-check",
-    title: "Review",
-    description: "Create your room",
+    title: t("rooms.review"),
+    description: t("rooms.create_your_room"),
     value: "review" as const,
     slot: "review" as const,
   },
@@ -134,7 +136,7 @@ async function createRoom() {
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       description: getErrorMessage(e, "Could not create this room."),
     });
     return false;
@@ -180,8 +182,8 @@ async function goNext() {
         <UStepper ref="stepper" v-model="currentStep" :items="steps" disabled size="sm">
           <template #name>
             <div class="space-y-4">
-              <p class="text-sm text-muted">Welcome, {{ user?.name ?? "there" }}.</p>
-              <UFormField label="What do you call your home?" name="name" required>
+              <p class="text-sm text-muted">{{ $t("rooms.welcome") }} {{ user?.name ?? "there" }}.</p>
+              <UFormField :label="$t('rooms.what_do_you_call_your_home')" name="name" required>
                 <UInput
                   v-model="state.name"
                   size="lg"
@@ -197,11 +199,13 @@ async function goNext() {
             <div class="space-y-5">
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-3">
-                  <p class="text-sm font-medium text-default">What do you call your home?</p>
+                  <p class="text-sm font-medium text-default">
+                    {{ $t("rooms.what_do_you_call_your_home") }}
+                  </p>
                   <UBadge
                     v-if="state.name.trim()"
                     icon="i-lucide-check"
-                    label="Saved"
+                    :label="$t('rooms.saved')"
                     color="neutral"
                     variant="subtle"
                     size="sm"
@@ -210,14 +214,16 @@ async function goNext() {
                 <UInput :model-value="state.name" size="lg" disabled :ui="{ root: 'w-full' }" />
               </div>
 
-              <UFormField label="Active currencies" name="currencies" required>
+              <UFormField :label="$t('rooms.active_currencies')" name="currencies" required>
                 <UCheckboxGroup v-model="state.currencies" :items="currencyItems" variant="card" />
               </UFormField>
 
               <UCard variant="subtle">
                 <div class="flex items-center justify-between gap-3">
-                  <p class="text-sm font-semibold text-highlighted">Auto-seeded categories</p>
-                  <UBadge label="Default" color="neutral" variant="subtle" size="sm" />
+                  <p class="text-sm font-semibold text-highlighted">
+                    {{ $t("rooms.auto_seeded_categories") }}
+                  </p>
+                  <UBadge :label="$t('rooms.default')" color="neutral" variant="subtle" size="sm" />
                 </div>
                 <div class="mt-3 flex flex-wrap gap-1.5">
                   <UBadge
@@ -235,13 +241,13 @@ async function goNext() {
           <template #review>
             <UCard variant="subtle" :ui="{ body: 'divide-y divide-default p-0 sm:p-0' }">
               <div class="flex items-center justify-between gap-3 px-4 py-3">
-                <span class="text-sm text-muted">Name</span>
+                <span class="text-sm text-muted">{{ $t("common.name") }}</span>
                 <span class="text-right text-sm font-medium text-highlighted">
                   {{ state.name || "—" }}
                 </span>
               </div>
               <div class="flex items-center justify-between gap-3 px-4 py-3">
-                <span class="text-sm text-muted">Currencies</span>
+                <span class="text-sm text-muted">{{ $t("rooms.currencies") }}</span>
                 <div v-if="state.currencies.length" class="flex flex-wrap justify-end gap-1.5">
                   <UBadge
                     v-for="c in state.currencies"
@@ -255,7 +261,7 @@ async function goNext() {
                 <span v-else class="text-sm text-dimmed">—</span>
               </div>
               <div class="flex items-start justify-between gap-3 px-4 py-3">
-                <span class="text-sm text-muted">Categories</span>
+                <span class="text-sm text-muted">{{ $t("common.categories") }}</span>
                 <span class="text-right text-sm text-toned">
                   {{ seededCategories.join(" · ") }}
                 </span>
@@ -273,7 +279,7 @@ async function goNext() {
         <UButton
           v-if="stepper?.hasPrev"
           icon="i-lucide-arrow-left"
-          label="Back"
+          :label="$t('common.back')"
           color="neutral"
           variant="ghost"
           :disabled="roomCreated || submitting"

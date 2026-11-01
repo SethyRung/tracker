@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
 
+const { t, locale } = useI18n();
+
 useHead({ title: "Overview · Tricker" });
 
 const { roomId } = useScopedRoom();
 const { currentRoom, currentRole } = useRoomMemberships();
 const { user } = useUserSession();
 const currentMonth = monthKey();
-const monthLabel = toDayJS(currentMonth, "YYYY-MM").format("MMMM YYYY");
+const monthLabel = toDayJS(currentMonth, "YYYY-MM").locale(locale.value).format("MMMM YYYY");
 const isAdmin = computed(() => currentRole.value === "admin");
 const inviteOpen = ref(false);
 
@@ -58,12 +60,12 @@ watch(
     if (!failed || import.meta.server) return;
 
     toast.add({
-      title: "Could not load overview",
-      description: "Your room data is unavailable. Please try again.",
+      title: t("dashboard.could_not_load_overview"),
+      description: t("common.your_room_data_is_unavailable_please_try_again"),
       color: "error",
       icon: "i-lucide-circle-alert",
       actions: [
-        { label: "Try again", color: "error", variant: "outline", onClick: () => refresh() },
+        { label: t("common.try_again"), color: "error", variant: "outline", onClick: () => refresh() },
       ],
     });
   },
@@ -76,7 +78,7 @@ function money(amountMinor: number, currency: Currency) {
 
 function memberLabel(id: string) {
   const m = overview.value?.memberById.get(id);
-  return m ? m.nickname || m.userName || "Roommate" : "Former roommate";
+  return m ? m.nickname || m.userName || "Roommate" : t("common.former_roommate");
 }
 
 function categoryName(id: string | null) {
@@ -125,23 +127,24 @@ function exportCsv() {
             :color="overview.monthClosed ? 'neutral' : 'success'"
             variant="subtle"
             :icon="overview.monthClosed ? 'i-lucide-lock' : 'i-lucide-circle-dot'"
-            :label="`${monthLabel} · ${overview.monthClosed ? 'Closed' : 'Open'}`"
+            :label="`${monthLabel} · ${overview.monthClosed ? $t('common.closed') : 'Open'}`"
             class="rounded-full"
           />
         </div>
 
         <p class="text-sm text-muted">
           <span v-if="overview">
-            {{ overview.members.length }} roommate{{ overview.members.length === 1 ? "" : "s" }} ·
+            {{ overview.members.length }} {{ $t("dashboard.roommate")
+            }}{{ overview.members.length === 1 ? "" : "s" }} ·
           </span>
-          Parallel USD and KHR ledgers
+          {{ $t("dashboard.parallel_usd_and_khr_ledgers") }}
         </p>
       </div>
 
       <div class="flex flex-wrap gap-2">
         <UButton
           icon="i-lucide-download"
-          label="Export CSV"
+          :label="$t('common.export_csv')"
           color="neutral"
           variant="subtle"
           :disabled="!overview?.entries.length"
@@ -149,7 +152,7 @@ function exportCsv() {
         />
         <UButton
           icon="i-lucide-handshake"
-          label="Settle month"
+          :label="$t('dashboard.settle_month')"
           color="neutral"
           variant="subtle"
           :to="settlePath"
@@ -158,7 +161,7 @@ function exportCsv() {
           v-if="!overview?.monthClosed"
           class="hidden lg:inline-flex"
           icon="i-lucide-plus"
-          label="Add bill"
+          :label="$t('common.add_bill')"
           :to="`${entriesPath}?new=true`"
         />
       </div>
@@ -179,7 +182,7 @@ function exportCsv() {
         variant="subtle"
         icon="i-lucide-file-pen-line"
         :title="`${overview.draftCount} draft${overview.draftCount === 1 ? '' : 's'} to publish`"
-        description="Drafts are excluded from balances and ledger totals."
+        :description="$t('dashboard.drafts_are_excluded_from_balances_and_ledger_totals')"
         :actions="[
           { label: 'Review drafts', to: entriesPath, color: 'warning', variant: 'outline' },
         ]"
@@ -194,12 +197,12 @@ function exportCsv() {
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-              Your net balance
+              {{ $t("dashboard.your_net_balance") }}
             </h2>
             <UBadge
               color="neutral"
               variant="subtle"
-              label="Settled monthly"
+              :label="$t('dashboard.settled_monthly')"
               size="sm"
               class="rounded-full"
             />
@@ -215,10 +218,10 @@ function exportCsv() {
                 {{ position.currency }} ·
                 {{
                   position.balance > 0
-                    ? "You get back"
+                    ? $t("dashboard.you_get_back")
                     : position.balance < 0
-                      ? "You owe"
-                      : "You are even"
+                      ? $t("dashboard.you_owe")
+                      : $t("dashboard.you_are_even")
                 }}
               </span>
               <span
@@ -266,7 +269,9 @@ function exportCsv() {
                 class="size-4"
               />
             </span>
-            <h2 class="text-sm font-medium text-highlighted">{{ currency }} Ledger</h2>
+            <h2 class="text-sm font-medium text-highlighted">
+              {{ currency }} {{ $t("common.ledger") }}
+            </h2>
           </div>
           <div class="space-y-1">
             <p
@@ -275,16 +280,16 @@ function exportCsv() {
               {{ money(overview.ledgers[currency].amountMinor, currency) }}
             </p>
             <p class="text-xs text-muted">
-              {{ overview.ledgers[currency].count }} published bill{{
-                overview.ledgers[currency].count === 1 ? "" : "s"
-              }}
+              {{ overview.ledgers[currency].count }} {{ $t("dashboard.published_bill")
+              }}{{ overview.ledgers[currency].count === 1 ? "" : "s" }}
             </p>
           </div>
 
           <USeparator />
 
           <p class="text-xs text-muted">
-            {{ currency === "USD" ? "US dollar ledger" : "Cambodian riel ledger" }} · No conversion
+            {{ currency === "USD" ? "US dollar ledger" : "Cambodian riel ledger" }}
+            {{ $t("dashboard.no_conversion") }}
           </p>
         </UCard>
       </section>
@@ -301,11 +306,11 @@ function exportCsv() {
           <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-                Recent household bills
+                {{ $t("dashboard.recent_household_bills") }}
               </h2>
 
               <UButton
-                label="View ledger"
+                :label="$t('dashboard.view_ledger')"
                 :to="entriesPath"
                 color="neutral"
                 variant="link"
@@ -335,11 +340,11 @@ function exportCsv() {
                     class="mt-1 truncate text-xs text-muted"
                     :title="splitLabel(entry.weights, memberLabel)"
                   >
-                    Paid by {{ memberLabel(entry.paidByMembershipId) }} ·
+                    {{ $t("common.paid_by") }} {{ memberLabel(entry.paidByMembershipId) }} ·
                     {{ splitLabel(entry.weights, memberLabel) }}
                   </p>
                   <p class="mt-1 text-xs text-dimmed">
-                    {{ toDayJS(entry.date).tz(PHNOM_PENH_TZ).format("MMM D") }}
+                    {{ toDayJS(entry.date).tz(PHNOM_PENH_TZ).locale(locale).format("MMM D") }}
                   </p>
                 </div>
                 <div class="shrink-0 space-y-1 text-right">
@@ -347,7 +352,7 @@ function exportCsv() {
                     {{ money(entry.amountMinor, entry.currency) }}
                   </p>
                   <UBadge
-                    :label="entry.status === 'draft' ? 'Draft' : 'Published'"
+                    :label="entry.status === 'draft' ? $t('common.draft') : 'Published'"
                     :color="entry.status === 'draft' ? 'warning' : 'neutral'"
                     size="sm"
                     variant="subtle"
@@ -359,26 +364,26 @@ function exportCsv() {
 
           <div v-else class="space-y-3 px-4 py-12 text-center">
             <UIcon name="i-lucide-receipt" class="size-8 text-dimmed" />
-            <p class="text-sm font-medium text-highlighted">No bills this month</p>
+            <p class="text-sm font-medium text-highlighted">{{ $t("common.no_bills_this_month") }}</p>
             <p class="text-sm text-muted">
               {{
                 overview.monthClosed
-                  ? "This month is closed."
-                  : "Add your first bill to start tracking together."
+                  ? $t("dashboard.this_month_is_closed")
+                  : $t("dashboard.add_your_first_bill_to_start_tracking_together")
               }}
             </p>
             <UButton
               v-if="!overview.monthClosed"
               icon="i-lucide-plus"
-              label="Add a bill"
+              :label="$t('common.add_a_bill')"
               :to="`${entriesPath}?new=true`"
             />
           </div>
 
           <template v-if="overview.entries.length" #footer>
             <p class="text-center text-xs text-muted">
-              Showing {{ overview.recentEntries.length }} of {{ overview.entries.length }} bills in
-              {{ monthLabel }}.
+              {{ $t("dashboard.showing") }} {{ overview.recentEntries.length }} of
+              {{ overview.entries.length }} bills in {{ monthLabel }}.
             </p>
           </template>
         </UCard>
@@ -387,7 +392,7 @@ function exportCsv() {
           <UCard :ui="{ body: 'space-y-4 p-4 sm:p-5' }">
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-                Monthly net transfers
+                {{ $t("dashboard.monthly_net_transfers") }}
               </h2>
               <UIcon name="i-lucide-arrow-right-left" class="size-4 text-dimmed" />
             </div>
@@ -414,18 +419,22 @@ function exportCsv() {
               <p>
                 {{
                   overview.entries.some((e) => e.status === "published")
-                    ? "Everyone is even. No transfers needed."
-                    : "Transfers will appear once bills are published."
+                    ? $t("common.everyone_is_even_no_transfers_needed")
+                    : $t("dashboard.transfers_will_appear_once_bills_are_published")
                 }}
               </p>
             </div>
             <p class="text-xs leading-relaxed text-muted">
-              Calculated from published bills and each bill’s split. USD and KHR stay separate.
+              {{ $t("dashboard.calculated_from_published_bills_and_each_bill_s_split_usd_and_khr_stay") }}
             </p>
             <UButton
               block
               icon="i-lucide-handshake"
-              :label="overview.monthClosed ? 'View settlement' : 'Review settlement'"
+              :label="
+                overview.monthClosed
+                  ? $t('dashboard.view_settlement')
+                  : $t('dashboard.review_settlement')
+              "
               :to="settlePath"
             />
           </UCard>
@@ -433,9 +442,11 @@ function exportCsv() {
           <UCard :ui="{ body: 'space-y-4 p-4 sm:p-5' }">
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-                Roommates ({{ overview.members.length }})
+                {{ $t("rooms.roommates") }} ({{ overview.members.length }})
               </h2>
-              <span class="text-xs text-dimmed">{{ overview.members.length }} active</span>
+              <span class="text-xs text-dimmed"
+                >{{ overview.members.length }} {{ $t("dashboard.active_2") }}</span
+              >
             </div>
             <ul class="space-y-3">
               <li v-for="m in overview.members" :key="m.id" class="flex items-center gap-2.5">
@@ -443,22 +454,22 @@ function exportCsv() {
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-medium text-highlighted">
                     {{ memberLabel(m.id) }}
-                    <span v-if="m.userId === user?.id" class="text-xs font-normal text-muted"
-                      >(you)</span
-                    >
+                    <span v-if="m.userId === user?.id" class="text-xs font-normal text-muted">{{
+                      $t("dashboard.you_3")
+                    }}</span>
                   </p>
                   <p
                     v-if="m.userId === user?.id && user?.emailVerified === false"
                     class="text-xs text-warning"
                   >
-                    Email unverified
+                    {{ $t("common.email_unverified") }}
                   </p>
                 </div>
                 <UBadge
                   color="neutral"
                   variant="subtle"
                   size="sm"
-                  :label="m.role === 'admin' ? 'Admin' : 'Member'"
+                  :label="m.role === 'admin' ? 'Admin' : $t('common.member')"
                   class="rounded-full"
                 />
               </li>
@@ -466,7 +477,9 @@ function exportCsv() {
             <UTooltip
               v-if="isAdmin"
               :text="
-                user?.emailVerified === false ? 'Verify your email to invite roommates' : undefined
+                user?.emailVerified === false
+                  ? $t('common.verify_your_email_to_invite_roommates')
+                  : undefined
               "
             >
               <span class="block">
@@ -474,7 +487,7 @@ function exportCsv() {
                   block
                   :disabled="user?.emailVerified === false"
                   :icon="user?.emailVerified === false ? 'i-lucide-lock' : 'i-lucide-user-plus'"
-                  label="Invite roommate"
+                  :label="$t('common.invite_roommate')"
                   color="neutral"
                   variant="outline"
                   @click="inviteOpen = true"
@@ -483,7 +496,7 @@ function exportCsv() {
             </UTooltip>
             <UButton
               v-else
-              label="View roommates"
+              :label="$t('dashboard.view_roommates')"
               icon="i-lucide-users"
               color="neutral"
               variant="link"

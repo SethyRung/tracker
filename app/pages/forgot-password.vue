@@ -2,6 +2,8 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
 import * as z from "zod";
 
+const { t } = useI18n();
+
 definePageMeta({
   layout: "auth",
   auth: { only: "guest", redirectTo: "/" },
@@ -30,7 +32,7 @@ let cooldownTimer: ReturnType<typeof setInterval> | null = null;
 const inCooldown = computed(() => secondsLeft.value > 0);
 
 const schema = z.object({
-  email: z.email("Please enter a valid email address"),
+  email: z.email(t("auth.please_enter_a_valid_email_address")),
 });
 
 type Schema = z.output<typeof schema>;
@@ -54,8 +56,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     const client = useAuthClient();
     if (!client) {
       authError.value = {
-        title: "Could not send reset link",
-        description: "Try again in a moment.",
+        title: t("auth.could_not_send_reset_link"),
+        description: t("auth.try_again_in_a_moment"),
       };
       return;
     }
@@ -84,8 +86,8 @@ async function resendLink() {
     const client = useAuthClient();
     if (!client) {
       authError.value = {
-        title: "Could not send reset link",
-        description: "Try again in a moment.",
+        title: t("auth.could_not_send_reset_link"),
+        description: t("auth.try_again_in_a_moment"),
       };
       return;
     }
@@ -132,7 +134,7 @@ onUnmounted(() => {
     <div class="flex items-center justify-between px-0.5">
       <UBadge color="primary" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
         <span class="size-1.5 rounded-full bg-primary" />
-        Account recovery
+        {{ $t("auth.account_recovery") }}
       </UBadge>
     </div>
 
@@ -145,10 +147,10 @@ onUnmounted(() => {
         </span>
         <div>
           <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
-            Reset your password
+            {{ $t("auth.reset_your_password") }}
           </h1>
           <p class="mt-1 text-sm text-muted">
-            Enter your account email. We'll send a link to choose a new password.
+            {{ $t("auth.enter_your_account_email_we_ll_send_a_link_to_choose_a_new_password") }}
           </p>
         </div>
       </div>
@@ -163,7 +165,7 @@ onUnmounted(() => {
       />
 
       <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-        <UFormField name="email" label="Account email" required :ui="fieldUi">
+        <UFormField name="email" :label="$t('auth.account_email')" required :ui="fieldUi">
           <template #hint>
             <UBadge
               label="Better Auth"
@@ -195,7 +197,7 @@ onUnmounted(() => {
           :loading="isSubmitting"
           :disabled="inCooldown"
         >
-          Send reset link
+          {{ $t("auth.send_reset_link") }}
           <UIcon name="i-lucide-arrow-right" class="size-4" />
         </UButton>
 
@@ -203,13 +205,13 @@ onUnmounted(() => {
           class="flex items-center justify-center gap-1.5 text-center font-sans text-[11px] text-dimmed"
         >
           <UIcon name="i-lucide-timer" class="size-3.5" />
-          60-second cooldown between requests
+          {{ $t("auth.60_second_cooldown_between_requests") }}
         </p>
       </UForm>
 
       <div class="flex justify-center border-t border-default pt-2">
         <NuxtLink to="/sign-in" class="text-xs font-semibold text-primary hover:underline">
-          ← Back to sign in
+          {{ $t("auth.back_to_sign_in") }}
         </NuxtLink>
       </div>
     </section>
@@ -221,11 +223,11 @@ onUnmounted(() => {
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="size-2 rounded-full bg-success" />
-          <span class="text-xs font-semibold text-highlighted">Reset link sent</span>
+          <span class="text-xs font-semibold text-highlighted">{{ $t("auth.reset_link_sent") }}</span>
         </div>
       </div>
       <p class="text-xs leading-relaxed text-muted">
-        Check the inbox for
+        {{ $t("auth.check_the_inbox_for") }}
         <span class="rounded bg-muted px-1 py-0.5 font-sans font-medium text-highlighted">
           {{ submittedEmail }}
         </span>
@@ -243,7 +245,7 @@ onUnmounted(() => {
           @click="resendLink"
         />
         <UButton
-          label="Try another email"
+          :label="$t('auth.try_another_email')"
           color="neutral"
           variant="ghost"
           size="sm"

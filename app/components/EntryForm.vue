@@ -5,6 +5,8 @@ import type { FormSubmitEvent } from "@nuxt/ui";
 import { bpsToPercent, equalSplitBps, percentToBps, splitRemainderBps } from "#shared/types/weight";
 import type { text } from "drizzle-orm/sqlite-core";
 
+const { t, locale } = useI18n();
+
 interface Member {
   id: string;
   userId: string | null;
@@ -63,21 +65,23 @@ const memberById = computed(() => new Map(props.members.map((member) => [member.
 
 const schema = z.object({
   description: z
-    .string("Enter a description")
-    .max(500, "Description must be at most 500 characters")
+    .string(t("entries.enter_a_description"))
+    .max(500, t("entries.description_must_be_at_most_500_characters"))
     .optional(),
-  amountMajor: z.number("Enter a valid amount").positive("Amount must be greater than 0"),
-  currency: z.enum(["USD", "KHR"], "Choose USD or KHR"),
+  amountMajor: z
+    .number(t("common.enter_a_valid_amount"))
+    .positive(t("common.amount_must_be_greater_than_0")),
+  currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")),
   date: z
-    .string("Pick a date")
-    .min(1, "Pick a date")
-    .refine((d) => !Number.isNaN(new Date(d).getTime()), "Enter a valid date")
-    .refine((d) => new Date(d).getTime() <= Date.now(), "Date cannot be in the future"),
-  categoryId: z.string("Pick a category").min(1, "Pick a category"),
-  paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays"),
+    .string(t("entries.pick_a_date"))
+    .min(1, t("entries.pick_a_date"))
+    .refine((d) => !Number.isNaN(new Date(d).getTime()), t("entries.enter_a_valid_date"))
+    .refine((d) => new Date(d).getTime() <= Date.now(), t("entries.date_cannot_be_in_the_future")),
+  categoryId: z.string(t("entries.pick_a_category")).min(1, t("entries.pick_a_category")),
+  paidByMembershipId: z.string(t("common.pick_who_pays")).min(1, t("common.pick_who_pays")),
   attendees: z
-    .array(z.string("Pick a roommate"), "Pick at least one roommate")
-    .min(1, "Pick at least one roommate"),
+    .array(z.string(t("entries.pick_a_roommate")), t("entries.pick_at_least_one_roommate"))
+    .min(1, t("entries.pick_at_least_one_roommate")),
 });
 
 type Schema = z.output<typeof schema>;
@@ -115,7 +119,7 @@ const dateValue = computed({
 });
 
 function formatDateLabel(iso?: string) {
-  return iso ? toDayJS(iso).format("MMM D, YYYY") : "Pick a date";
+  return iso ? toDayJS(iso).locale(locale.value).format("MMM D, YYYY") : t("entries.pick_a_date");
 }
 
 function memberName(member: Member) {
@@ -189,8 +193,8 @@ const amountFormat = computed(() =>
     ? { maximumFractionDigits: 0 }
     : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
 );
-const ledgerNote = computed(
-  () => `Independent ${activeCurrency.value} ledger. Zero currency conversion distortion.`,
+const ledgerNote = computed(() =>
+  t("entries.independent_currency_ledger", { currency: activeCurrency.value }),
 );
 
 const displayCategories = computed(() => {
@@ -213,11 +217,11 @@ watch(displayCategories, (categories) => {
   }
 });
 
-const title = computed(() => (isEdit.value ? "Edit Bill Entry" : "New Bill Entry"));
+const title = computed(() => (isEdit.value ? t("entries.edit_bill_entry") : t("entries.new_bill_entry")));
 const description = computed(() =>
   isEdit.value
-    ? `Update this bill for ${roomName.value}. Changes apply to this entry only.`
-    : `Log a shared expense for ${roomName.value}`,
+    ? t("entries.update_bill_for_room", { room: roomName.value })
+    : t("entries.log_shared_expense_for_room", { room: roomName.value }),
 );
 
 const shareState = computed(() => {
@@ -234,16 +238,19 @@ const shareState = computed(() => {
 });
 
 const equalLabel = computed(() =>
-  (state.attendees?.length ?? 0) === 2 ? "Reset to equal (50/50)" : "Reset to equal",
+  (state.attendees?.length ?? 0) === 2
+    ? `${t("common.reset_to_equal")} (50/50)`
+    : t("common.reset_to_equal"),
 );
 
 function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
   return formatMoney({ amount_minor: amountMinor, currency });
 }
 
-const saveLabel = computed(
-  () =>
-    `Save Bill Entry (${moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0))})`,
+const saveLabel = computed(() =>
+  t("entries.save_bill_entry", {
+    amount: moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0)),
+  }),
 );
 
 function joinedTime(membershipId: string) {
@@ -414,14 +421,14 @@ watch(
     open.value = false;
     if (loadError) {
       toast.add({
-        title: "Could not load bill form",
-        description: "Your room data is unavailable. Please try again.",
+        title: t("entries.could_not_load_bill_form"),
+        description: t("common.your_room_data_is_unavailable_please_try_again"),
         color: "error",
         icon: "i-lucide-circle-alert",
         duration: 0,
         actions: [
           {
-            label: "Try again",
+            label: t("common.try_again"),
             onClick: async () => {
               emit("refresh");
               await nextTick();
@@ -432,8 +439,8 @@ watch(
       });
     } else {
       toast.add({
-        title: "This month is closed",
-        description: "Bills cannot be added to a closed month.",
+        title: t("entries.this_month_is_closed"),
+        description: t("entries.bills_cannot_be_added_to_a_closed_month"),
         color: "warning",
         icon: "i-lucide-lock",
       });
@@ -450,7 +457,7 @@ watch(enabledCurrencies, (items) => {
 function showError(error: unknown, fallback: string) {
   toast.add({
     icon: "i-lucide-circle-x",
-    title: "Error",
+    title: t("common.error"),
     description: getErrorMessage(error, fallback),
   });
 }
@@ -461,7 +468,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (!shareState.value.valid) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Shares must total 100%",
+      title: t("common.shares_must_total_100"),
       description: shareState.value.message,
     });
     return;
@@ -495,7 +502,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     open.value = false;
     toast.add({
       icon: "i-lucide-circle-check",
-      title: editing ? "Entry updated" : "Entry created",
+      title: editing ? t("entries.entry_updated") : t("entries.entry_created"),
     });
     emit("refresh");
   } catch (error) {
@@ -515,7 +522,7 @@ async function resetToTemplate() {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     populate(res.data);
-    toast.add({ icon: "i-lucide-rotate-ccw", title: "Reset to template" });
+    toast.add({ icon: "i-lucide-rotate-ccw", title: t("entries.reset_to_template") });
     emit("refresh");
   } catch (error) {
     showError(error, "Could not reset entry.");
@@ -550,7 +557,7 @@ async function resetToTemplate() {
     <slot />
 
     <template #body>
-      <div v-if="loading" class="space-y-5" role="status" aria-label="Loading bill form">
+      <div v-if="loading" class="space-y-5" role="status" :aria-label="$t('entries.loading_bill_form')">
         <USkeleton v-for="index in 4" :key="index" class="h-14 rounded-lg" />
       </div>
       <UTheme
@@ -589,8 +596,10 @@ async function resetToTemplate() {
           <UAlert
             v-if="isMaterialized"
             icon="i-lucide-repeat"
-            title="Auto-posted from a recurring template"
-            description="Your edits apply to this entry only and won't change the template. Future months keep using the template."
+            :title="$t('entries.auto_posted_from_a_recurring_template')"
+            :description="
+              $t('entries.your_edits_apply_to_this_entry_only_and_won_t_change_the_template_futu')
+            "
             variant="subtle"
             :actions="[
               {
@@ -603,7 +612,7 @@ async function resetToTemplate() {
             ]"
           />
 
-          <UFormField label="Amount & currency" name="amountMajor" required>
+          <UFormField :label="$t('common.amount_currency')" name="amountMajor" required>
             <div class="flex items-center gap-2">
               <UInput v-model="state.amountMajor" type="number">
                 <template #leading>
@@ -631,12 +640,15 @@ async function resetToTemplate() {
             </p>
           </UFormField>
 
-          <UFormField label="Description" name="description" hint="Optional">
-            <UTextarea v-model="state.description" placeholder="What was this expense for?" />
+          <UFormField :label="$t('entries.description')" name="description" :hint="$t('common.optional')">
+            <UTextarea
+              v-model="state.description"
+              :placeholder="$t('entries.what_was_this_expense_for')"
+            />
           </UFormField>
 
           <div class="grid grid-cols-2 gap-3">
-            <UFormField label="Date" name="date" required>
+            <UFormField :label="$t('entries.date')" name="date" required>
               <UPopover>
                 <UButton
                   icon="i-lucide-calendar"
@@ -657,7 +669,7 @@ async function resetToTemplate() {
               </UPopover>
             </UFormField>
 
-            <UFormField label="Paid by" name="paidByMembershipId" required>
+            <UFormField :label="$t('common.paid_by')" name="paidByMembershipId" required>
               <USelect
                 v-model="state.paidByMembershipId"
                 :items="memberItems"
@@ -672,12 +684,12 @@ async function resetToTemplate() {
             </UFormField>
           </div>
 
-          <UFormField label="Category" name="categoryId" required>
+          <UFormField :label="$t('common.category')" name="categoryId" required>
             <p v-if="!displayCategories.length" class="text-sm text-muted">
               {{ categories.length ? "No categories available." : "No categories yet." }}
               Recurring ones are managed on the
               <NuxtLink :to="`/rooms/${roomId}/categories`" class="text-primary underline">
-                categories
+                {{ $t("entries.categories_2") }}
               </NuxtLink>
               page. Once-a-month categories can be logged once per month.
             </p>
@@ -703,7 +715,7 @@ async function resetToTemplate() {
                   class="flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wider text-toned uppercase"
                 >
                   <UIcon name="i-lucide-users" class="size-3.5" />
-                  Split with roommates
+                  {{ $t("common.split_with_roommates") }}
                 </p>
                 <UButton
                   :label="equalLabel"
@@ -715,7 +727,9 @@ async function resetToTemplate() {
                 />
               </div>
 
-              <p v-if="members.length === 0" class="text-sm text-muted">No members yet.</p>
+              <p v-if="members.length === 0" class="text-sm text-muted">
+                {{ $t("common.no_members_yet") }}
+              </p>
               <ul v-else class="space-y-1">
                 <li
                   v-for="member in members"
@@ -739,7 +753,7 @@ async function resetToTemplate() {
                       <p class="truncate text-sm font-semibold text-highlighted">
                         {{ memberName(member) }}
                         <span v-if="isYou(member)" class="font-sans font-normal text-dimmed">
-                          (You)
+                          {{ $t("common.you_2") }}
                         </span>
                       </p>
                       <p class="font-sans text-muted">
@@ -762,7 +776,9 @@ async function resetToTemplate() {
               </ul>
 
               <div class="flex items-center justify-between gap-2 pt-0.5 sm:justify-center">
-                <span class="font-sans text-xs text-muted sm:hidden">Allocation status</span>
+                <span class="font-sans text-xs text-muted sm:hidden">{{
+                  $t("common.allocation_status")
+                }}</span>
 
                 <UBadge
                   :color="shareState.color"
@@ -781,7 +797,7 @@ async function resetToTemplate() {
     <template #footer="{ close }">
       <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <UButton
-          label="Cancel & Discard"
+          :label="$t('common.cancel_discard')"
           color="neutral"
           variant="ghost"
           class="order-2 justify-center md:order-1"

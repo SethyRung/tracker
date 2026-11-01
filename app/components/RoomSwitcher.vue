@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
 
+const { t } = useI18n();
+
 const { rooms, currentRoom, currentRoomId } = useRoomMemberships();
 
 const lastRoomId = useLastRoomId();
@@ -11,7 +13,7 @@ const otherRooms = computed(() => rooms.value.filter((r) => r.id !== currentRoom
 const items = computed<DropdownMenuItem[]>(() => {
   const list: DropdownMenuItem[] = [];
   if (otherRooms.value.length > 0) {
-    list.push({ label: "Switch room", type: "label" });
+    list.push({ label: t("rooms.switch_room"), type: "label" });
     for (const r of otherRooms.value) {
       list.push({
         label: r.name,
@@ -24,17 +26,17 @@ const items = computed<DropdownMenuItem[]>(() => {
     }
     list.push({ type: "separator" });
   }
-  list.push({ label: "All rooms", icon: "i-lucide-layout-grid", to: "/rooms" });
+  list.push({ label: t("rooms.all_rooms"), icon: "i-lucide-layout-grid", to: "/rooms" });
   if (currentRoom.value?.role === "admin" && currentRoomId.value) {
     list.push({
-      label: "Room settings",
+      label: t("rooms.room_settings_2"),
       icon: "i-lucide-settings",
       to: `/rooms/${currentRoomId.value}/settings`,
     });
     list.push({ type: "separator" });
   }
   list.push({
-    label: "Create new room",
+    label: t("rooms.create_new_room"),
     icon: "i-lucide-plus",
     onSelect: () => {
       nextTick(() => {
@@ -42,7 +44,7 @@ const items = computed<DropdownMenuItem[]>(() => {
       });
     },
   });
-  list.push({ label: "Join with invite code", icon: "i-lucide-ticket", to: "/rooms" });
+  list.push({ label: t("rooms.join_with_invite_code"), icon: "i-lucide-ticket", to: "/rooms" });
   return list;
 });
 </script>

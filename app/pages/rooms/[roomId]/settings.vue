@@ -3,6 +3,8 @@ import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 
+const { t } = useI18n();
+
 useHead({ title: "Room Settings · Tricker" });
 
 const { roomId } = useScopedRoom();
@@ -19,13 +21,13 @@ const {
 
 const schema = z.object({
   name: z
-    .string("Give your room a name")
+    .string(t("rooms.give_your_room_a_name"))
     .trim()
-    .min(1, "Give your room a name")
-    .max(80, "Keep it under 80 characters"),
+    .min(1, t("rooms.give_your_room_a_name"))
+    .max(80, t("common.keep_it_under_80_characters")),
   currencies: z
-    .array(z.enum(["USD", "KHR"], "Choose USD or KHR"), "Pick at least one currency")
-    .min(1, "Pick at least one currency"),
+    .array(z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")), t("rooms.pick_at_least_one_currency"))
+    .min(1, t("rooms.pick_at_least_one_currency")),
 });
 type Schema = z.output<typeof schema>;
 
@@ -64,7 +66,7 @@ const settings = computed(() => {
 
   const subtitle = room
     ? `${room.name} · ${room.memberCount} active roommate${room.memberCount === 1 ? "" : "s"}`
-    : "Manage your household";
+    : t("rooms.manage_your_household");
 
   return {
     isAdmin,
@@ -84,7 +86,7 @@ const settings = computed(() => {
       .join(" + "),
     subtitle,
     badge: {
-      label: isAdmin ? "Admin access" : "View only",
+      label: isAdmin ? "Admin access" : t("rooms.view_only"),
       icon: isAdmin ? "i-lucide-shield-check" : "i-lucide-lock",
       color: isAdmin ? ("primary" as const) : ("neutral" as const),
     },
@@ -122,11 +124,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     await refresh();
-    toast.add({ icon: "i-lucide-circle-check", title: "Room updated", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("rooms.room_updated"), color: "success" });
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Could not update room",
+      title: t("rooms.could_not_update_room"),
       color: "error",
       description: getErrorMessage(e, "Please try again."),
     });
@@ -138,9 +140,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 async function copyRoomId() {
   try {
     await copy(roomId.value);
-    toast.add({ title: "Room ID copied", icon: "i-lucide-copy", color: "success" });
+    toast.add({ title: t("rooms.room_id_copied"), icon: "i-lucide-copy", color: "success" });
   } catch {
-    toast.add({ title: "Could not copy room ID", color: "error" });
+    toast.add({ title: t("rooms.could_not_copy_room_id"), color: "error" });
   }
 }
 
@@ -155,9 +157,11 @@ async function onDeleted() {
   <UContainer class="max-w-6xl space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-default pb-6">
       <div class="space-y-2">
-        <p class="text-xs font-medium tracking-wider text-muted uppercase">Household preferences</p>
+        <p class="text-xs font-medium tracking-wider text-muted uppercase">
+          {{ $t("rooms.household_preferences") }}
+        </p>
         <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-          Room Settings
+          {{ $t("rooms.room_settings") }}
         </h1>
         <p class="text-sm text-muted">
           {{ settings.subtitle }}
@@ -180,8 +184,8 @@ async function onDeleted() {
     <UEmpty
       v-else-if="!currentRoom"
       icon="i-lucide-house"
-      title="Room settings unavailable"
-      description="We could not load this room. Please try again."
+      :title="$t('rooms.room_settings_unavailable')"
+      :description="$t('rooms.we_could_not_load_this_room_please_try_again')"
       :actions="[
         { label: 'Try again', onClick: () => refresh() },
         { label: 'Your rooms', to: '/rooms', color: 'neutral', variant: 'outline' },
@@ -195,26 +199,26 @@ async function onDeleted() {
           color="neutral"
           variant="subtle"
           icon="i-lucide-lock"
-          title="Only admins can change room settings"
-          description="You can view the room name and enabled currencies here."
+          :title="$t('rooms.only_admins_can_change_room_settings')"
+          :description="$t('rooms.you_can_view_the_room_name_and_enabled_currencies_here')"
         />
         <UCard class="order-1 rounded-xl" :ui="{ body: 'p-5 sm:p-6' }">
           <UForm :schema="schema" :state="state" class="space-y-6" @submit="onSubmit">
             <div class="flex items-start gap-3 border-b border-default pb-5">
               <UIcon name="i-lucide-sliders-horizontal" class="mt-0.5 size-5 shrink-0 text-muted" />
               <div class="space-y-1">
-                <h2 class="font-semibold text-highlighted">General Information</h2>
+                <h2 class="font-semibold text-highlighted">{{ $t("rooms.general_information") }}</h2>
                 <p class="text-sm text-muted">
-                  Room identity and currency ledgers shared by your household.
+                  {{ $t("rooms.room_identity_and_currency_ledgers_shared_by_your_household") }}
                 </p>
               </div>
             </div>
 
             <UFormField
-              label="Room name"
+              :label="$t('rooms.room_name')"
               name="name"
               required
-              help="Visible to everyone in this household."
+              :help="$t('rooms.visible_to_everyone_in_this_household')"
             >
               <UInput
                 v-model="state.name"
@@ -227,10 +231,10 @@ async function onDeleted() {
             </UFormField>
 
             <UFormField
-              label="Currency ledgers"
+              :label="$t('rooms.currency_ledgers')"
               name="currencies"
               required
-              description="Choose the currencies your household uses."
+              :description="$t('rooms.choose_the_currencies_your_household_uses')"
             >
               <UCheckboxGroup
                 v-model="state.currencies"
@@ -257,12 +261,12 @@ async function onDeleted() {
 
             <p class="flex items-start gap-2 text-xs leading-relaxed text-muted">
               <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
-              USD and KHR keep separate balances. Amounts are never converted between currencies.
+              {{ $t("rooms.usd_and_khr_keep_separate_balances_amounts_are_never_converted_between") }}
             </p>
             <div v-if="settings.isAdmin" class="flex justify-end border-t border-default pt-5">
               <UButton
                 type="submit"
-                label="Save room changes"
+                :label="$t('rooms.save_room_changes')"
                 icon="i-lucide-check"
                 size="lg"
                 :loading="submitting"
@@ -280,31 +284,30 @@ async function onDeleted() {
         >
           <div class="flex items-center gap-2 text-error">
             <UIcon name="i-lucide-triangle-alert" class="size-5" />
-            <h2 class="font-semibold">Danger Zone</h2>
+            <h2 class="font-semibold">{{ $t("rooms.danger_zone") }}</h2>
           </div>
           <p class="text-sm leading-relaxed text-muted">
-            Retire this household so it no longer appears in anyone's dashboard or room switcher.
-            History is kept for 30 days in case the room needs to be restored.
+            {{ $t("rooms.retire_this_household_so_it_no_longer_appears_in_anyone_s_dashboard_or") }}
           </p>
           <UAlert
             v-if="settings.emailUnverified"
             color="warning"
             variant="subtle"
             icon="i-lucide-mail"
-            title="Verify your email to delete this room"
-            description="Room deletion stays locked until your email is confirmed."
+            :title="$t('rooms.verify_your_email_to_delete_this_room')"
+            :description="$t('rooms.room_deletion_stays_locked_until_your_email_is_confirmed')"
           />
           <UAlert
             v-if="!settings.lastMember"
             color="warning"
             variant="subtle"
             icon="i-lucide-lock"
-            title="Remove other members first"
-            description="A room can only be deleted when you are its sole member."
+            :title="$t('rooms.remove_other_members_first')"
+            :description="$t('rooms.a_room_can_only_be_deleted_when_you_are_its_sole_member')"
           >
             <template #actions>
               <UButton
-                label="Manage room members"
+                :label="$t('rooms.manage_room_members')"
                 trailing-icon="i-lucide-arrow-right"
                 color="warning"
                 variant="link"
@@ -317,13 +320,13 @@ async function onDeleted() {
             <RoomsDeleteModal :room-id="roomId" :room-name="currentRoom.name" @deleted="onDeleted">
               <UButton
                 icon="i-lucide-trash-2"
-                label="Delete room"
+                :label="$t('rooms.delete_room')"
                 color="error"
                 variant="subtle"
                 :disabled="!settings.canDelete"
               />
             </RoomsDeleteModal>
-            <p class="text-xs text-muted">Requires verified email and 1 resident</p>
+            <p class="text-xs text-muted">{{ $t("rooms.requires_verified_email_and_1_resident") }}</p>
           </div>
         </UCard>
       </div>
@@ -333,11 +336,11 @@ async function onDeleted() {
           <h2
             class="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted uppercase"
           >
-            <UIcon name="i-lucide-info" class="size-4" /> Room Details
+            <UIcon name="i-lucide-info" class="size-4" /> {{ $t("rooms.room_details") }}
           </h2>
           <dl class="space-y-4 text-sm">
             <div class="space-y-1.5">
-              <dt class="text-muted">Room ID</dt>
+              <dt class="text-muted">{{ $t("rooms.room_id") }}</dt>
               <dd class="flex min-w-0 items-center gap-2">
                 <code
                   class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-sans text-xs"
@@ -346,7 +349,7 @@ async function onDeleted() {
                 >
                 <UButton
                   icon="i-lucide-copy"
-                  aria-label="Copy room ID"
+                  :aria-label="$t('rooms.copy_room_id')"
                   color="neutral"
                   variant="ghost"
                   size="xs"
@@ -355,18 +358,18 @@ async function onDeleted() {
               </dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <dt class="text-muted">Active currencies</dt>
+              <dt class="text-muted">{{ $t("rooms.active_currencies") }}</dt>
               <dd class="font-sans text-xs">{{ settings.currencies }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <dt class="text-muted">Your role</dt>
-              <dd>{{ settings.isAdmin ? "Admin" : "Member" }}</dd>
+              <dt class="text-muted">{{ $t("rooms.your_role") }}</dt>
+              <dd>{{ settings.isAdmin ? "Admin" : $t("common.member") }}</dd>
             </div>
             <div
               v-if="settings.administrators.length"
               class="space-y-2 border-t border-default pt-4"
             >
-              <dt class="text-muted">Room administrators</dt>
+              <dt class="text-muted">{{ $t("rooms.room_administrators") }}</dt>
               <dd
                 v-for="member in settings.administrators"
                 :key="member.id"
@@ -374,7 +377,7 @@ async function onDeleted() {
               >
                 <UAvatar :src="member.avatarSrc" :alt="member.name" size="2xs" />
                 <span class="min-w-0 truncate">{{ member.name }}</span>
-                <UBadge v-if="member.isYou" label="You" variant="subtle" size="sm" />
+                <UBadge v-if="member.isYou" :label="$t('rooms.you')" variant="subtle" size="sm" />
               </dd>
             </div>
           </dl>
@@ -386,7 +389,7 @@ async function onDeleted() {
               {{ settings.occupantsTitle }}
             </h2>
             <UButton
-              label="Manage"
+              :label="$t('rooms.manage')"
               :to="`/rooms/${roomId}/members`"
               color="neutral"
               variant="link"
@@ -396,7 +399,7 @@ async function onDeleted() {
           <USkeleton v-if="membersStatus === 'pending' && !settings.members.length" class="h-24" />
           <UButton
             v-else-if="!isSuccessResponse(membersData)"
-            label="Retry loading members"
+            :label="$t('rooms.retry_loading_members')"
             color="neutral"
             variant="outline"
             @click="refreshMembers()"
@@ -411,20 +414,22 @@ async function onDeleted() {
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium text-highlighted">
                   {{ member.name }}
-                  <span v-if="member.isYou" class="text-xs text-muted">(You)</span>
+                  <span v-if="member.isYou" class="text-xs text-muted">{{ $t("common.you_2") }}</span>
                 </p>
                 <p class="mt-0.5 text-xs text-muted">
                   {{ member.roleDisplay }}
                 </p>
               </div>
-              <span class="size-1.5 shrink-0 rounded-full bg-success" aria-label="Active" />
+              <span
+                class="size-1.5 shrink-0 rounded-full bg-success"
+                :aria-label="$t('common.active')"
+              />
             </li>
           </ul>
         </UCard>
         <p class="flex items-start gap-2 px-1 text-xs leading-relaxed text-muted">
           <UIcon name="i-lucide-shield-check" class="size-4 shrink-0" />
-          Every split uses integer amounts to keep shared balances accurate, down to the last cent
-          or riel.
+          {{ $t("rooms.every_split_uses_integer_amounts_to_keep_shared_balances_accurate_down") }}
         </p>
       </aside>
     </div>

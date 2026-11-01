@@ -1,5 +1,7 @@
 <script setup lang="ts">
-useHead({ htmlAttrs: { lang: "en" } });
+const { t, locale } = useI18n();
+
+useHead({ htmlAttrs: { lang: locale } });
 
 const { signOut } = useUserSession();
 
@@ -17,10 +19,14 @@ const hasRoom = computed(() => roomId.value.length > 0);
 const isAccount = computed(() => route.path === "/account");
 
 const navItems = computed(() => [
-  { icon: "i-lucide-layout-dashboard", label: "Overview", to: `/rooms/${roomId.value}/dashboard` },
-  { icon: "i-lucide-receipt-text", label: "Ledger", to: `/rooms/${roomId.value}/entries` },
-  { icon: "i-lucide-shapes", label: "Categories", to: `/rooms/${roomId.value}/categories` },
-  { icon: "i-lucide-users", label: "Members", to: `/rooms/${roomId.value}/members` },
+  {
+    icon: "i-lucide-layout-dashboard",
+    label: t("common.overview"),
+    to: `/rooms/${roomId.value}/dashboard`,
+  },
+  { icon: "i-lucide-receipt-text", label: t("common.ledger"), to: `/rooms/${roomId.value}/entries` },
+  { icon: "i-lucide-shapes", label: t("common.categories"), to: `/rooms/${roomId.value}/categories` },
+  { icon: "i-lucide-users", label: t("common.members"), to: `/rooms/${roomId.value}/members` },
 ]);
 </script>
 
@@ -33,7 +39,9 @@ const navItems = computed(() => [
         <USeparator v-if="hasRoom || isAccount" orientation="vertical" class="h-8" />
 
         <RoomSwitcher />
-        <span v-if="isAccount" class="hidden text-sm text-muted sm:block"> Account Settings </span>
+        <span v-if="isAccount" class="hidden text-sm text-muted sm:block">
+          {{ $t("common.account_settings") }}
+        </span>
       </template>
 
       <UNavigationMenu
@@ -47,12 +55,14 @@ const navItems = computed(() => [
       />
 
       <template #right>
+        <LanguageSwitcher />
+
         <UButton
           icon="i-lucide-user"
           to="/account"
           color="neutral"
           variant="ghost"
-          aria-label="Account"
+          :aria-label="$t('common.account')"
         />
 
         <UColorModeButton color="neutral" variant="ghost" />
@@ -61,7 +71,7 @@ const navItems = computed(() => [
           icon="i-lucide-log-out"
           color="neutral"
           variant="ghost"
-          aria-label="Sign out"
+          :aria-label="$t('common.sign_out')"
           @click="onSignOut()"
         />
       </template>
@@ -75,7 +85,7 @@ const navItems = computed(() => [
 
     <nav
       v-if="hasRoom"
-      aria-label="Room navigation"
+      :aria-label="$t('common.room_navigation')"
       class="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-default/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <div class="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
@@ -101,7 +111,7 @@ const navItems = computed(() => [
             <UButton
               :to="`/rooms/${roomId}/entries?new=true`"
               icon="i-lucide-plus"
-              aria-label="Add new bill"
+              :aria-label="$t('common.add_new_bill')"
               class="size-12 justify-center rounded-full border-4 border-default p-0 text-highlighted shadow-md motion-safe:transition-transform motion-safe:active:scale-90"
               :ui="{ leadingIcon: 'size-6' }"
             />

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t } = useI18n();
+
 const { rooms, status } = useRoomMemberships();
 const lastRoomId = useLastRoomId();
 
@@ -46,7 +48,7 @@ function roomInitial(name: string) {
 }
 
 function roomMeta(r: (typeof rooms.value)[number]) {
-  return `${r.memberCount} member${r.memberCount === 1 ? "" : "s"} · ${r.role === "admin" ? "Admin" : "Member"}`;
+  return `${r.memberCount} member${r.memberCount === 1 ? "" : "s"} · ${r.role === "admin" ? "Admin" : t("common.member")}`;
 }
 
 function ledgerLabel(r: (typeof rooms.value)[number]) {
@@ -76,27 +78,33 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
       <div v-else class="space-y-6">
         <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div class="max-w-xl space-y-1">
-            <p class="font-sans text-xs tracking-wider text-toned uppercase">Households</p>
+            <p class="font-sans text-xs tracking-wider text-toned uppercase">
+              {{ $t("rooms.households") }}
+            </p>
 
             <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-              Choose a room
+              {{ $t("rooms.choose_a_room") }}
             </h1>
 
             <p class="text-sm text-muted">
-              Manage multiple shared living spaces across separate currency ledgers.
+              {{ $t("rooms.manage_multiple_shared_living_spaces_across_separate_currency_ledgers") }}
             </p>
           </div>
 
           <div class="flex items-center gap-2">
             <UButton
               icon="i-lucide-ticket"
-              label="Join room"
+              :label="$t('rooms.join_room')"
               color="neutral"
               variant="outline"
               @click="joinOpen = true"
             />
 
-            <UButton icon="i-lucide-plus" label="Create room" @click="createOpen = true" />
+            <UButton
+              icon="i-lucide-plus"
+              :label="$t('rooms.create_room')"
+              @click="createOpen = true"
+            />
           </div>
         </div>
 
@@ -111,7 +119,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
           <UInput
             v-model="query"
             icon="i-lucide-search"
-            placeholder="Search rooms"
+            :placeholder="$t('rooms.search_rooms')"
             color="neutral"
             variant="outline"
             class="w-full sm:max-w-xs"
@@ -129,7 +137,9 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
               <UIcon name="i-lucide-house" class="size-5" />
             </span>
             <div class="min-w-0">
-              <p class="font-sans text-[11px] tracking-wider text-toned uppercase">Last visited</p>
+              <p class="font-sans text-[11px] tracking-wider text-toned uppercase">
+                {{ $t("rooms.last_visited") }}
+              </p>
               <p class="truncate text-base font-bold text-highlighted">{{ lastRoom.name }}</p>
               <p class="text-xs text-muted">{{ ledgerLabel(lastRoom) }}</p>
             </div>
@@ -141,8 +151,8 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
             class="w-full justify-center font-semibold sm:w-auto sm:shrink-0"
             @click="openRoom(lastRoom.id)"
           >
-            <span class="sm:hidden">Continue in {{ lastRoom.name }}</span>
-            <span class="hidden sm:inline">Continue to dashboard</span>
+            <span class="sm:hidden">{{ $t("rooms.continue_in") }} {{ lastRoom.name }}</span>
+            <span class="hidden sm:inline">{{ $t("rooms.continue_to_dashboard") }}</span>
             <UIcon name="i-lucide-arrow-right" class="size-4" />
           </UButton>
         </section>
@@ -150,8 +160,8 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
         <UEmpty
           v-if="filteredRooms.length === 0"
           icon="i-lucide-search"
-          title="No matching rooms"
-          description="Try a different name."
+          :title="$t('rooms.no_matching_rooms')"
+          :description="$t('rooms.try_a_different_name')"
           variant="subtle"
         />
 
@@ -160,8 +170,8 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
             <div
               class="flex items-center justify-between font-sans text-[11px] tracking-wider text-dimmed uppercase"
             >
-              <span>All rooms</span>
-              <span>{{ filteredRooms.length }} total</span>
+              <span>{{ $t("rooms.all_rooms") }}</span>
+              <span>{{ filteredRooms.length }} {{ $t("rooms.total") }}</span>
             </div>
 
             <ul
@@ -183,7 +193,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
                       <p class="truncate text-sm font-semibold text-highlighted">{{ r.name }}</p>
                       <UBadge
                         v-if="r.id === lastRoomId"
-                        label="Last used"
+                        :label="$t('rooms.last_used')"
                         color="primary"
                         variant="subtle"
                         size="xs"
@@ -230,7 +240,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
                   />
                   <UBadge
                     v-if="r.id === lastRoomId"
-                    label="Last used"
+                    :label="$t('rooms.last_used')"
                     color="primary"
                     variant="subtle"
                     size="sm"
@@ -239,7 +249,7 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
               </div>
 
               <UButton
-                label="Open room"
+                :label="$t('rooms.open_room')"
                 trailing-icon="i-lucide-chevron-right"
                 :color="r.id === lastRoomId ? 'primary' : 'neutral'"
                 :variant="r.id === lastRoomId ? 'solid' : 'soft'"
@@ -257,14 +267,14 @@ function ledgerLabel(r: (typeof rooms.value)[number]) {
               </div>
 
               <div>
-                <p class="font-semibold text-highlighted">Create a new room</p>
+                <p class="font-semibold text-highlighted">{{ $t("rooms.create_a_new_room") }}</p>
                 <p class="mt-1 text-sm text-muted">
-                  Start a shared ledger for a new apartment or house.
+                  {{ $t("rooms.start_a_shared_ledger_for_a_new_apartment_or_house") }}
                 </p>
               </div>
 
               <UButton
-                label="Create room"
+                :label="$t('rooms.create_room')"
                 icon="i-lucide-plus"
                 color="neutral"
                 variant="outline"

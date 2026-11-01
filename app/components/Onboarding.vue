@@ -2,6 +2,8 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
 import * as z from "zod";
 
+const { t } = useI18n();
+
 const { user } = useUserSession();
 
 const firstName = computed(() => user.value?.name?.trim().split(/\s+/)[0] || "there");
@@ -10,9 +12,9 @@ const createOpen = ref(false);
 
 const schema = z.object({
   inviteInput: z
-    .string("Paste your invite code or link")
+    .string(t("rooms.paste_your_invite_code_or_link"))
     .trim()
-    .min(1, "Paste your invite code or link"),
+    .min(1, t("rooms.paste_your_invite_code_or_link")),
 });
 type Schema = z.output<typeof schema>;
 
@@ -22,19 +24,19 @@ const joinError = ref("");
 const features = [
   {
     icon: "i-lucide-arrow-left-right",
-    title: "Dual Ledgers",
+    title: t("rooms.dual_ledgers"),
     description:
       "USD and KHR stay strictly separate with zero exchange rate confusion or forced conversion.",
   },
   {
     icon: "i-lucide-pie-chart",
-    title: "Custom Splits",
+    title: t("rooms.custom_splits"),
     description:
       "Split rent, wifi, or dinners equally or by exact percentage weights and attendees.",
   },
   {
     icon: "i-lucide-receipt",
-    title: "Month Settlement",
+    title: t("rooms.month_settlement"),
     description:
       "Single-tap net transfer calculations so roommates settle debts with minimal transactions.",
   },
@@ -57,18 +59,17 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
     <div class="max-w-2xl space-y-3">
       <UBadge color="success" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
         <span class="size-1.5 rounded-full bg-success" />
-        Account active
+        {{ $t("rooms.account_active") }}
       </UBadge>
       <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-4xl">
-        Welcome to Tricker, {{ firstName }}
+        {{ $t("rooms.welcome_to_tricker_2") }} {{ firstName }}
         <UIcon
           name="i-lucide-hand"
           class="inline-block size-6 align-middle text-primary sm:size-8"
         />
       </h1>
       <p class="text-sm text-muted sm:text-base">
-        You don't have any household rooms yet. To start tracking shared bills and splitting
-        expenses, create a home or join an existing one.
+        {{ $t("rooms.you_don_t_have_any_household_rooms_yet_to_start_tracking_shared_bills_") }}
       </p>
     </div>
 
@@ -83,34 +84,35 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
             <UIcon name="i-lucide-house-plus" class="size-5" />
           </span>
           <UBadge
-            label="Recommended"
+            :label="$t('rooms.recommended')"
             color="primary"
             variant="subtle"
             size="sm"
             class="font-sans"
           />
         </div>
-        <h2 class="mt-4 text-base font-bold text-highlighted">Create a new household</h2>
+        <h2 class="mt-4 text-base font-bold text-highlighted">
+          {{ $t("rooms.create_a_new_household") }}
+        </h2>
         <p class="mt-1 text-sm text-muted">
-          Set up an apartment or house ledger with parallel USD and KHR currencies, automated bill
-          categories, and invite your roommates.
+          {{ $t("rooms.set_up_an_apartment_or_house_ledger_with_parallel_usd_and_khr_currenci") }}
         </p>
         <div class="mt-4 flex flex-wrap gap-2">
           <span
             class="inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 font-sans text-[11px] text-toned"
           >
             <UIcon name="i-lucide-arrow-left-right" class="size-3.5" />
-            USD + KHR ledgers
+            {{ $t("rooms.usd_khr_ledgers") }}
           </span>
           <span
             class="inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 font-sans text-[11px] text-toned"
           >
             <UIcon name="i-lucide-tags" class="size-3.5" />
-            Auto categories
+            {{ $t("rooms.auto_categories") }}
           </span>
         </div>
         <UButton size="lg" block class="mt-5 font-bold" @click="createOpen = true">
-          Create room
+          {{ $t("rooms.create_room") }}
           <UIcon name="i-lucide-arrow-right" class="size-4" />
         </UButton>
       </section>
@@ -125,22 +127,24 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
             <UIcon name="i-lucide-users" class="size-5" />
           </span>
           <UBadge
-            label="Invite code"
+            :label="$t('rooms.invite_code')"
             color="neutral"
             variant="outline"
             size="sm"
             class="font-sans"
           />
         </div>
-        <h2 class="mt-4 text-base font-bold text-highlighted">Join an existing room</h2>
+        <h2 class="mt-4 text-base font-bold text-highlighted">
+          {{ $t("rooms.join_an_existing_room") }}
+        </h2>
         <p class="mt-1 text-sm text-muted">
-          Did your housemate already create a room? Paste their invite link or code to join.
+          {{ $t("rooms.did_your_housemate_already_create_a_room_paste_their_invite_link_or_co") }}
         </p>
 
         <UForm :schema="schema" :state="state" class="mt-auto space-y-3 pt-5" @submit="onJoin">
           <UFormField
             name="inviteInput"
-            label="Invite code or link"
+            :label="$t('rooms.invite_code_or_link')"
             required
             :ui="{ label: 'sr-only' }"
           >
@@ -148,7 +152,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
               <UInput
                 v-model="state.inviteInput"
                 icon="i-lucide-ticket"
-                placeholder="Code or link"
+                :placeholder="$t('rooms.code_or_link')"
                 size="lg"
                 color="neutral"
                 variant="outline"
@@ -158,7 +162,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
               />
               <UButton
                 type="submit"
-                label="Continue"
+                :label="$t('rooms.continue')"
                 trailing-icon="i-lucide-arrow-right"
                 color="neutral"
                 variant="solid"
@@ -183,7 +187,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
         class="flex items-center gap-1.5 font-sans text-[11px] tracking-wider text-dimmed uppercase"
       >
         <UIcon name="i-lucide-info" class="size-3.5" />
-        How it works
+        {{ $t("rooms.how_it_works") }}
       </p>
       <div class="grid gap-3 md:grid-cols-3">
         <article
@@ -199,7 +203,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
     </section>
 
     <p class="pt-2 text-center text-xs text-dimmed">
-      Signed in as
+      {{ $t("rooms.signed_in_as") }}
       <span class="font-sans text-muted">{{ user?.email }}</span>
     </p>
 

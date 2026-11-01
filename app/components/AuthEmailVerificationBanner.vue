@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t } = useI18n();
+
 const COOLDOWN_MS = 60_000;
 
 const { user } = useUserSession();
@@ -70,7 +72,7 @@ async function onResend() {
   }
   toast.add({
     icon: "i-lucide-circle-x",
-    title: "Could not send verification email",
+    title: t("auth.could_not_send_verification_email"),
     description: resendVerification.error.value?.message ?? "Try again in a minute.",
   });
 }
@@ -122,7 +124,7 @@ function webmailUrl(email: string) {
             </p>
             <UBadge
               v-if="phase === 'idle'"
-              label="Restricted mode"
+              :label="$t('auth.restricted_mode')"
               color="warning"
               variant="subtle"
               size="sm"
@@ -132,11 +134,13 @@ function webmailUrl(email: string) {
 
           <p class="mt-0.5 text-sm leading-relaxed text-toned">
             <template v-if="phase === 'sending'">
-              Contacting the mail provider. This usually takes a moment.
+              {{ $t("auth.contacting_the_mail_provider_this_usually_takes_a_moment") }}
             </template>
             <template v-else-if="phase === 'sent'">
-              Check your inbox for the verification link.
-              <span class="font-sans text-highlighted">Cooldown: {{ cooldownLeft }}s</span>
+              {{ $t("auth.check_your_inbox_for_the_verification_link") }}
+              <span class="font-sans text-highlighted"
+                >{{ $t("auth.cooldown") }} {{ cooldownLeft }}s</span
+              >
             </template>
             <template v-else>
               You can track expenses, but roommate invites and room deletion are locked until your
@@ -156,7 +160,7 @@ function webmailUrl(email: string) {
           color="neutral"
           variant="ghost"
           size="xs"
-          aria-label="Dismiss"
+          :aria-label="$t('auth.dismiss')"
           class="shrink-0 sm:hidden"
           @click="dismissed = true"
         />
@@ -184,7 +188,7 @@ function webmailUrl(email: string) {
             color="neutral"
             variant="outline"
             size="sm"
-            label="Open webmail"
+            :label="$t('auth.open_webmail')"
             trailing-icon="i-lucide-external-link"
             external
           />
@@ -196,7 +200,7 @@ function webmailUrl(email: string) {
           color="neutral"
           variant="ghost"
           size="xs"
-          aria-label="Dismiss"
+          :aria-label="$t('auth.dismiss')"
           class="hidden shrink-0 sm:inline-flex"
           @click="dismissed = true"
         />

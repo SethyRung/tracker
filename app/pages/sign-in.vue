@@ -2,6 +2,8 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
 import * as z from "zod";
 
+const { t } = useI18n();
+
 definePageMeta({
   layout: "auth",
   auth: { only: "guest", redirectTo: "/" },
@@ -26,9 +28,11 @@ const authError = computed(() => humaniseAuthError(signIn.error.value));
 const isSubmitting = computed(() => signIn.status.value === "pending");
 
 const schema = z.object({
-  email: z.email("Please enter a valid email address"),
-  password: z.string("Password is required").min(8, "Password must be at least 8 characters"),
-  remember: z.boolean("Choose whether to stay signed in"),
+  email: z.email(t("auth.please_enter_a_valid_email_address")),
+  password: z
+    .string(t("auth.password_is_required"))
+    .min(8, t("common.password_must_be_at_least_8_characters")),
+  remember: z.boolean(t("auth.choose_whether_to_stay_signed_in")),
 });
 
 type Schema = z.output<typeof schema>;
@@ -58,7 +62,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (signIn.error.value) return;
 
   toast.add({
-    title: "Welcome back",
+    title: t("auth.welcome_back"),
     color: "success",
   });
 }
@@ -69,17 +73,17 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <section class="space-y-6 rounded-2xl border border-default bg-default p-5 shadow-xl sm:p-8">
       <div class="space-y-1.5">
         <UBadge
-          label="Clearinghouse auth"
+          :label="$t('auth.clearinghouse_auth')"
           color="neutral"
           variant="subtle"
           size="sm"
           class="font-sans tracking-wider uppercase"
         />
         <h1 class="font-serif text-[22px] font-bold tracking-tight text-highlighted sm:text-[26px]">
-          Welcome back
+          {{ $t("auth.welcome_back") }}
         </h1>
         <p class="text-sm text-muted">
-          Sign in to access your parallel USD and KHR household ledgers.
+          {{ $t("auth.sign_in_to_access_your_parallel_usd_and_khr_household_ledgers") }}
         </p>
       </div>
 
@@ -93,7 +97,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       />
 
       <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-        <UFormField name="email" label="Email address" required :ui="fieldUi">
+        <UFormField name="email" :label="$t('auth.email_address')" required :ui="fieldUi">
           <UInput
             v-model="state.email"
             type="email"
@@ -107,20 +111,20 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           />
         </UFormField>
 
-        <UFormField name="password" label="Password" required :ui="fieldUi">
+        <UFormField name="password" :label="$t('auth.password')" required :ui="fieldUi">
           <template #hint>
             <NuxtLink
               to="/forgot-password"
               class="text-xs font-semibold text-primary hover:underline"
             >
-              Forgot password?
+              {{ $t("auth.forgot_password") }}
             </NuxtLink>
           </template>
 
           <UInput
             v-model="state.password"
             :type="showPassword ? 'text' : 'password'"
-            placeholder="Enter your password"
+            :placeholder="$t('auth.enter_your_password')"
             size="lg"
             color="neutral"
             variant="outline"
@@ -134,7 +138,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 color="neutral"
                 variant="ghost"
                 size="xs"
-                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-label="showPassword ? $t('auth.hide_password') : $t('auth.show_password')"
                 @click="showPassword = !showPassword"
               />
             </template>
@@ -144,14 +148,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <UFormField name="remember">
           <UCheckbox
             v-model="state.remember"
-            label="Remember this device"
+            :label="$t('auth.remember_this_device')"
             color="primary"
             :ui="{ label: 'text-sm font-medium text-muted' }"
           />
         </UFormField>
 
         <UButton type="submit" size="lg" block class="font-bold" :loading="isSubmitting">
-          Sign in to Tricker
+          {{ $t("auth.sign_in_to_tricker") }}
           <UIcon name="i-lucide-arrow-right" class="size-4" />
         </UButton>
       </UForm>
@@ -161,7 +165,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       >
         <span class="flex items-center gap-1.5">
           <span class="size-1.5 rounded-full bg-primary" />
-          Separate ledgers
+          {{ $t("auth.separate_ledgers") }}
         </span>
         <span>USD · KHR</span>
       </div>
@@ -170,9 +174,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <section
       class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
     >
-      <span>New to Tricker? Join your roommates</span>
+      <span>{{ $t("auth.new_to_tricker_join_your_roommates") }}</span>
       <NuxtLink to="/sign-up" class="shrink-0 font-semibold text-primary hover:underline">
-        Create account
+        {{ $t("auth.create_account") }}
       </NuxtLink>
     </section>
   </div>

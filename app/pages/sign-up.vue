@@ -3,6 +3,8 @@ import type { FormSubmitEvent } from "@nuxt/ui";
 import { normalizePhone } from "#shared/utils/contact";
 import * as z from "zod";
 
+const { t } = useI18n();
+
 definePageMeta({
   layout: "auth",
   auth: { only: "guest", redirectTo: "/" },
@@ -28,13 +30,17 @@ const authError = computed(() => humaniseAuthError(signUp.error.value));
 const isSubmitting = computed(() => signUp.status.value === "pending");
 
 const schema = z.object({
-  firstName: z.string("First name is required").trim().min(1, "First name is required"),
-  lastName: z.string("Last name is required").trim().min(1, "Last name is required"),
-  email: z.email("Please enter a valid email address"),
-  phone: z.string().refine((value) => !!normalizePhone(value), "Use an international phone number"),
-  password: z.string("Password is required").min(8, "Password must be at least 8 characters"),
-  terms: z.boolean("You must agree to the terms to continue").refine((val) => val === true, {
-    message: "You must agree to the terms to continue",
+  firstName: z.string(t("auth.first_name_is_required")).trim().min(1, t("auth.first_name_is_required")),
+  lastName: z.string(t("auth.last_name_is_required")).trim().min(1, t("auth.last_name_is_required")),
+  email: z.email(t("auth.please_enter_a_valid_email_address")),
+  phone: z
+    .string()
+    .refine((value) => !!normalizePhone(value), t("common.use_an_international_phone_number")),
+  password: z
+    .string(t("auth.password_is_required"))
+    .min(8, t("common.password_must_be_at_least_8_characters")),
+  terms: z.boolean(t("auth.you_must_agree_to_the_terms_to_continue")).refine((val) => val === true, {
+    message: t("auth.you_must_agree_to_the_terms_to_continue"),
   }),
 });
 
@@ -71,8 +77,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (signUp.error.value) return;
 
   toast.add({
-    title: "Welcome to Tricker",
-    description: "Account created successfully.",
+    title: t("auth.welcome_to_tricker"),
+    description: t("auth.account_created_successfully"),
     color: "success",
   });
 }
@@ -83,17 +89,17 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <section class="space-y-6 rounded-2xl border border-default bg-default p-5 shadow-xl sm:p-8">
       <div class="space-y-1.5">
         <UBadge
-          label="New household account"
+          :label="$t('auth.new_household_account')"
           color="neutral"
           variant="subtle"
           size="sm"
           class="font-sans tracking-wider uppercase"
         />
         <h1 class="font-serif text-[22px] font-bold tracking-tight text-highlighted sm:text-[26px]">
-          Create your account
+          {{ $t("auth.create_your_account") }}
         </h1>
         <p class="text-sm text-muted">
-          Start a Tricker account for shared USD and KHR household bills.
+          {{ $t("auth.start_a_tricker_account_for_shared_usd_and_khr_household_bills") }}
         </p>
       </div>
 
@@ -108,10 +114,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
       <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
         <div class="grid grid-cols-2 gap-3">
-          <UFormField name="firstName" label="First name" required :ui="fieldUi">
+          <UFormField name="firstName" :label="$t('auth.first_name')" required :ui="fieldUi">
             <UInput
               v-model="state.firstName"
-              placeholder="First name"
+              :placeholder="$t('auth.first_name')"
               size="lg"
               color="neutral"
               variant="outline"
@@ -121,10 +127,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             />
           </UFormField>
 
-          <UFormField name="lastName" label="Last name" required :ui="fieldUi">
+          <UFormField name="lastName" :label="$t('auth.last_name')" required :ui="fieldUi">
             <UInput
               v-model="state.lastName"
-              placeholder="Last name"
+              :placeholder="$t('auth.last_name')"
               size="lg"
               color="neutral"
               variant="outline"
@@ -135,7 +141,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           </UFormField>
         </div>
 
-        <UFormField name="email" label="Email address" required :ui="fieldUi">
+        <UFormField name="email" :label="$t('auth.email_address')" required :ui="fieldUi">
           <UInput
             v-model="state.email"
             type="email"
@@ -151,10 +157,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
         <UFormField
           name="phone"
-          label="Phone number"
+          :label="$t('common.phone_number')"
           required
           :ui="fieldUi"
-          description="Include the country code, for example +855."
+          :description="$t('common.include_the_country_code_for_example_855')"
         >
           <UInput
             v-model="state.phone"
@@ -169,11 +175,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           />
         </UFormField>
 
-        <UFormField name="password" label="Password" required :ui="fieldUi">
+        <UFormField name="password" :label="$t('auth.password')" required :ui="fieldUi">
           <UInput
             v-model="state.password"
             :type="showPassword ? 'text' : 'password'"
-            placeholder="Create a password"
+            :placeholder="$t('auth.create_a_password')"
             size="lg"
             color="neutral"
             variant="outline"
@@ -187,7 +193,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 color="neutral"
                 variant="ghost"
                 size="xs"
-                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-label="showPassword ? $t('auth.hide_password') : $t('auth.show_password')"
                 @click="showPassword = !showPassword"
               />
             </template>
@@ -198,13 +204,13 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <div class="flex items-start gap-2.5">
             <UCheckbox v-model="state.terms" color="primary" class="mt-0.5" />
             <span class="text-xs leading-relaxed text-muted">
-              I agree to the Terms of Service, Privacy Policy, and Household Rules.
+              {{ $t("auth.i_agree_to_the_terms_of_service_privacy_policy_and_household_rules") }}
             </span>
           </div>
         </UFormField>
 
         <UButton type="submit" size="lg" block class="font-bold" :loading="isSubmitting">
-          Create account
+          {{ $t("auth.create_account") }}
           <UIcon name="i-lucide-arrow-right" class="size-4" />
         </UButton>
       </UForm>
@@ -214,7 +220,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       >
         <span class="flex items-center gap-1.5">
           <span class="size-1.5 rounded-full bg-primary" />
-          Separate ledgers
+          {{ $t("auth.separate_ledgers") }}
         </span>
         <span>USD · KHR</span>
       </div>
@@ -223,9 +229,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <section
       class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
     >
-      <span>Already have an account?</span>
+      <span>{{ $t("auth.already_have_an_account") }}</span>
       <NuxtLink to="/sign-in" class="shrink-0 font-semibold text-primary hover:underline">
-        Sign in
+        {{ $t("auth.sign_in") }}
       </NuxtLink>
     </section>
   </div>

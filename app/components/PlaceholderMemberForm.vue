@@ -5,6 +5,8 @@ import type { ApiResponse } from "#shared/types/response";
 import { MEMBER_COLORS } from "#shared/types/member-color";
 import { normalizePhone } from "#shared/utils/contact";
 
+const { t } = useI18n();
+
 const props = defineProps<{
   roomId: string;
   member?: {
@@ -20,12 +22,15 @@ const emit = defineEmits<{ refresh: [] }>();
 const toast = useToast();
 const saving = ref(false);
 const schema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(80),
-  email: z.string().trim().email("Enter a valid email").or(z.literal("")),
+  name: z.string().trim().min(1, t("common.name_is_required")).max(80),
+  email: z.string().trim().email(t("members.enter_a_valid_email")).or(z.literal("")),
   phone: z
     .string()
     .trim()
-    .refine((value) => !value || !!normalizePhone(value), "Use an international phone number"),
+    .refine(
+      (value) => !value || !!normalizePhone(value),
+      t("common.use_an_international_phone_number"),
+    ),
   color: z.string(),
 });
 const state = reactive({ name: "", email: "", phone: "", color: "" });
@@ -64,13 +69,13 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     open.value = false;
     emit("refresh");
     toast.add({
-      title: props.member ? "Roommate updated" : "Roommate added",
+      title: props.member ? t("members.roommate_updated") : t("members.roommate_added"),
       color: "success",
       icon: "i-lucide-circle-check",
     });
   } catch (error) {
     toast.add({
-      title: "Could not save roommate",
+      title: t("members.could_not_save_roommate"),
       description: getErrorMessage(error, "Please try again."),
       color: "error",
     });
@@ -83,8 +88,8 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
 <template>
   <Panel
     v-model:open="open"
-    :title="member ? 'Edit roommate' : 'Add roommate'"
-    description="Add someone now; they can join the room later."
+    :title="member ? $t('members.edit_roommate') : $t('members.add_roommate')"
+    :description="$t('members.add_someone_now_they_can_join_the_room_later')"
   >
     <template #body>
       <UForm
@@ -94,20 +99,20 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
         class="space-y-4"
         @submit="onSubmit"
       >
-        <UFormField label="Name" name="name" required
+        <UFormField :label="$t('common.name')" name="name" required
           ><UInput v-model="state.name" class="w-full" autofocus
         /></UFormField>
-        <UFormField label="Email" name="email" hint="Optional"
+        <UFormField :label="$t('common.email')" name="email" :hint="$t('common.optional')"
           ><UInput v-model="state.email" type="email" class="w-full"
         /></UFormField>
         <UFormField
-          label="Phone"
+          :label="$t('members.phone')"
           name="phone"
-          hint="Optional"
-          description="Include the country code, for example +855."
+          :hint="$t('common.optional')"
+          :description="$t('common.include_the_country_code_for_example_855')"
           ><UInput v-model="state.phone" type="tel" class="w-full"
         /></UFormField>
-        <UFormField label="Color" name="color" hint="Optional">
+        <UFormField :label="$t('members.color')" name="color" :hint="$t('common.optional')">
           <div class="flex flex-wrap gap-2">
             <button
               v-for="color in MEMBER_COLORS"
@@ -128,10 +133,10 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     </template>
     <template #footer="{ close }">
       <div class="flex w-full justify-end gap-2">
-        <UButton label="Cancel" color="neutral" variant="ghost" @click="close" /><UButton
+        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="close" /><UButton
           type="submit"
           form="placeholder-member-form"
-          label="Save"
+          :label="$t('members.save')"
           :loading="saving"
         />
       </div>

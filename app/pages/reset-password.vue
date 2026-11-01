@@ -2,6 +2,8 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
 import * as z from "zod";
 
+const { t } = useI18n();
+
 definePageMeta({
   layout: "auth",
   auth: { only: "guest", redirectTo: "/" },
@@ -34,13 +36,15 @@ const hasToken = computed(() => token.value.trim().length > 0);
 
 const schema = z
   .object({
-    password: z.string("Password is required").min(8, "Password must be at least 8 characters"),
+    password: z
+      .string(t("auth.password_is_required"))
+      .min(8, t("common.password_must_be_at_least_8_characters")),
     confirmPassword: z
-      .string("Please confirm your password")
-      .min(8, "Please confirm your password"),
+      .string(t("common.please_confirm_your_password"))
+      .min(8, t("common.please_confirm_your_password")),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: t("common.passwords_do_not_match"),
     path: ["confirmPassword"],
   });
 
@@ -71,8 +75,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     const client = useAuthClient();
     if (!client) {
       authError.value = {
-        title: "Could not update password",
-        description: "Try again in a moment.",
+        title: t("auth.could_not_update_password"),
+        description: t("auth.try_again_in_a_moment"),
       };
       return;
     }
@@ -83,7 +87,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     });
 
     toast.add({
-      title: "Password updated",
+      title: t("auth.password_updated"),
       color: "success",
     });
 
@@ -101,7 +105,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <div class="flex items-center justify-between px-0.5">
       <UBadge color="primary" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
         <span class="size-1.5 rounded-full bg-primary" />
-        Account recovery
+        {{ $t("auth.account_recovery") }}
       </UBadge>
     </div>
 
@@ -117,22 +121,22 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </span>
         <div>
           <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
-            Link expired
+            {{ $t("auth.link_expired") }}
           </h1>
           <p class="mt-1 text-sm text-muted">
-            This reset link is invalid, already used, or has expired.
+            {{ $t("auth.this_reset_link_is_invalid_already_used_or_has_expired") }}
           </p>
         </div>
       </div>
 
       <UButton to="/forgot-password" size="lg" block class="font-bold">
-        Request a new link
+        {{ $t("auth.request_a_new_link") }}
         <UIcon name="i-lucide-arrow-right" class="size-4" />
       </UButton>
 
       <div class="flex justify-center border-t border-default pt-2">
         <NuxtLink to="/sign-in" class="text-xs font-semibold text-primary hover:underline">
-          ← Back to sign in
+          {{ $t("auth.back_to_sign_in") }}
         </NuxtLink>
       </div>
     </section>
@@ -149,9 +153,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </span>
         <div>
           <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
-            Set a new password
+            {{ $t("auth.set_a_new_password") }}
           </h1>
-          <p class="mt-1 text-sm text-muted">Choose a password for this household account.</p>
+          <p class="mt-1 text-sm text-muted">
+            {{ $t("auth.choose_a_password_for_this_household_account") }}
+          </p>
         </div>
       </div>
 
@@ -165,11 +171,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       />
 
       <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-        <UFormField name="password" label="New password" required :ui="fieldUi">
+        <UFormField name="password" :label="$t('common.new_password')" required :ui="fieldUi">
           <UInput
             v-model="state.password"
             :type="showPassword ? 'text' : 'password'"
-            placeholder="Create a new password"
+            :placeholder="$t('auth.create_a_new_password')"
             size="lg"
             color="neutral"
             variant="outline"
@@ -183,18 +189,23 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 color="neutral"
                 variant="ghost"
                 size="xs"
-                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-label="showPassword ? $t('auth.hide_password') : $t('auth.show_password')"
                 @click="showPassword = !showPassword"
               />
             </template>
           </UInput>
         </UFormField>
 
-        <UFormField name="confirmPassword" label="Confirm password" required :ui="fieldUi">
+        <UFormField
+          name="confirmPassword"
+          :label="$t('auth.confirm_password')"
+          required
+          :ui="fieldUi"
+        >
           <UInput
             v-model="state.confirmPassword"
             :type="showConfirmPassword ? 'text' : 'password'"
-            placeholder="Confirm your password"
+            :placeholder="$t('auth.confirm_your_password')"
             size="lg"
             color="neutral"
             variant="outline"
@@ -218,14 +229,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </UFormField>
 
         <UButton type="submit" size="lg" block class="font-bold" :loading="isSubmitting">
-          Update password
+          {{ $t("common.update_password") }}
           <UIcon name="i-lucide-arrow-right" class="size-4" />
         </UButton>
       </UForm>
 
       <div class="flex justify-center border-t border-default pt-2">
         <NuxtLink to="/sign-in" class="text-xs font-semibold text-primary hover:underline">
-          ← Back to sign in
+          {{ $t("auth.back_to_sign_in") }}
         </NuxtLink>
       </div>
     </section>

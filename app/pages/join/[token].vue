@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t } = useI18n();
+
 type InvitePreview = {
   room: { id: string; name: string; usdEnabled: boolean; khrEnabled: boolean };
   inviterName: string | null;
@@ -81,7 +83,7 @@ async function onAccept() {
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: e instanceof Error ? e.message : "Could not join this room.",
+      title: e instanceof Error ? e.message : t("rooms.could_not_join_this_room"),
     });
   } finally {
     submitting.value = false;
@@ -99,19 +101,19 @@ async function onAccept() {
     <div v-else-if="!preview" class="space-y-4">
       <UEmpty
         icon="i-lucide-link-2-off"
-        title="Invite unavailable"
+        :title="$t('rooms.invite_unavailable')"
         :description="errorMessage || 'This invite link is no longer valid.'"
         variant="subtle"
       />
       <div class="flex justify-center">
-        <UButton label="Back to rooms" color="neutral" variant="outline" to="/rooms" />
+        <UButton :label="$t('rooms.back_to_rooms')" color="neutral" variant="outline" to="/rooms" />
       </div>
     </div>
 
     <div v-else class="space-y-4">
       <div class="flex justify-center">
         <UBadge
-          label="Household invitation"
+          :label="$t('rooms.household_invitation')"
           color="neutral"
           variant="outline"
           class="font-sans tracking-wider uppercase"
@@ -127,15 +129,17 @@ async function onAccept() {
 
         <div class="space-y-1.5 text-center">
           <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted">
-            Join {{ preview.room.name }}
+            {{ $t("rooms.join") }} {{ preview.room.name }}
           </h1>
           <p class="text-sm text-muted">
             <template v-if="preview.inviterName">
-              You've been invited by
+              {{ $t("rooms.you_ve_been_invited_by") }}
               <span class="font-semibold text-highlighted">{{ preview.inviterName }}</span>
               to share household expenses.
             </template>
-            <template v-else>You've been invited to share household expenses.</template>
+            <template v-else>{{
+              $t("rooms.you_ve_been_invited_to_share_household_expenses")
+            }}</template>
           </p>
         </div>
 
@@ -149,17 +153,17 @@ async function onAccept() {
 
         <div class="divide-y divide-default rounded-lg bg-muted text-left">
           <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <span class="text-xs font-medium text-muted">Roommates</span>
+            <span class="text-xs font-medium text-muted">{{ $t("rooms.roommates") }}</span>
             <span class="text-right text-sm font-semibold text-highlighted">{{ memberLabel }}</span>
           </div>
           <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <span class="text-xs font-medium text-muted">Ledgers</span>
+            <span class="text-xs font-medium text-muted">{{ $t("rooms.ledgers") }}</span>
             <UBadge :label="ledgerLabel" color="neutral" variant="outline" class="font-sans" />
           </div>
           <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <span class="text-xs font-medium text-muted">Your role</span>
+            <span class="text-xs font-medium text-muted">{{ $t("rooms.your_role") }}</span>
             <UBadge
-              :label="preview.role === 'admin' ? 'Admin' : 'Member'"
+              :label="preview.role === 'admin' ? 'Admin' : $t('common.member')"
               color="neutral"
               variant="subtle"
               class="font-sans"
@@ -176,7 +180,7 @@ async function onAccept() {
 
         <div class="space-y-2">
           <UButton
-            :label="preview.alreadyMember ? 'Open room' : 'Accept and join'"
+            :label="preview.alreadyMember ? $t('rooms.open_room') : 'Accept and join'"
             size="lg"
             block
             :loading="submitting"
@@ -184,7 +188,12 @@ async function onAccept() {
           />
 
           <div class="flex justify-center">
-            <UButton label="Decline invitation" color="neutral" variant="link" to="/rooms" />
+            <UButton
+              :label="$t('rooms.decline_invitation')"
+              color="neutral"
+              variant="link"
+              to="/rooms"
+            />
           </div>
         </div>
       </UCard>

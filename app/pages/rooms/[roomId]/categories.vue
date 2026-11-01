@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ContextMenuItem, DropdownMenuItem, TableColumn } from "@nuxt/ui";
 
+const { t, locale } = useI18n();
+
 useHead({ title: "Categories · Tricker" });
 
 const { roomId } = useScopedRoom();
@@ -8,7 +10,7 @@ const { currentRoom, currentRole, status: membershipStatus } = useRoomMembership
 const route = useRoute();
 const toast = useToast();
 const currentMonth = monthKey();
-const monthLabel = toDayJS(currentMonth, "YYYY-MM").format("MMM YYYY");
+const monthLabel = toDayJS(currentMonth, "YYYY-MM").locale(locale.value).format("MMM YYYY");
 
 const filters = reactive({ type: "all", search: "" });
 
@@ -36,9 +38,9 @@ const { data: overviewData, refresh: refreshOverview } = useLazyFetch(
 );
 
 const typeMeta = {
-  unlimited: { label: "Unlimited", color: "neutral" as const },
-  once: { label: "Once / mo", color: "warning" as const },
-  recurring: { label: "Recurring", color: "success" as const },
+  unlimited: { label: t("categories.unlimited"), color: "neutral" as const },
+  once: { label: t("categories.once_mo"), color: "warning" as const },
+  recurring: { label: t("common.recurring"), color: "success" as const },
 };
 const typeRank = { recurring: 0, once: 1, unlimited: 2 } as const;
 
@@ -46,7 +48,10 @@ function nextRun(dayOfMonth: number, postedThisMonth: boolean) {
   const today = now();
   let cursor = today.startOf("month");
   if (postedThisMonth || today.date() > dayOfMonth) cursor = cursor.add(1, "month");
-  return cursor.date(Math.min(dayOfMonth, cursor.daysInMonth())).format("MMM DD, YYYY");
+  return cursor
+    .date(Math.min(dayOfMonth, cursor.daysInMonth()))
+    .locale(locale.value)
+    .format("MMM DD, YYYY");
 }
 
 const directory = computed(() => {
@@ -58,7 +63,7 @@ const directory = computed(() => {
   const memberById = new Map(members.map((member) => [member.id, member]));
   const memberName = (id: string) => {
     const member = memberById.get(id);
-    return member ? member.nickname || member.userName || "Roommate" : "Former roommate";
+    return member ? member.nickname || member.userName || "Roommate" : t("common.former_roommate");
   };
   const monthEntries = overview?.entries ?? [];
 
@@ -75,7 +80,7 @@ const directory = computed(() => {
         published.find((entry) => entry.id === category.currentEntryId) ??
         published.find((entry) => template && entry.templateId === template.id);
       const snapshot = template?.memberSnapshot ?? [];
-      const split = snapshot.length ? splitLabel(snapshot, memberName) : "Set on each bill";
+      const split = snapshot.length ? splitLabel(snapshot, memberName) : t("categories.set_on_each_bill");
       const splitSummary =
         snapshot.length === 2
           ? `${snapshot.map((weight) => Math.round(weight.weightBps / 100)).join("/")} split`
@@ -85,19 +90,21 @@ const directory = computed(() => {
       let policyDetail = "Split is set on each bill";
       let monthTitle = published.length
         ? `${published.length} bill${published.length === 1 ? "" : "s"}`
-        : "No bills";
+        : t("categories.no_bills");
       let monthDetail = published.length ? totalsLabel(published) : undefined;
       let monthColor: "success" | "warning" | "neutral" = "neutral";
       let monthIcon: string | undefined;
 
       if (category.recurringType === "recurring") {
-        policy = template ? `Auto-posts on the ${dayOrdinal(template.dayOfMonth)}` : "No template";
+        policy = template
+          ? `Auto-posts on the ${dayOrdinal(template.dayOfMonth)}`
+          : t("categories.no_template");
         policyDetail = template
           ? [
               money(template.amountMinor, template.currency),
               template.paidByMembershipId
                 ? memberName(template.paidByMembershipId)
-                : "Payer not set",
+                : t("categories.payer_not_set"),
               snapshot.length ? splitSummary : "",
               template.isActive ? "" : "Paused",
             ]
@@ -105,7 +112,7 @@ const directory = computed(() => {
               .join(" · ")
           : "Add an amount and split to auto-post";
         if (posted) {
-          monthTitle = `Posted ${toDayJS(String(posted.date)).tz(PHNOM_PENH_TZ).format("MMM DD")}`;
+          monthTitle = `Posted ${toDayJS(String(posted.date)).tz(PHNOM_PENH_TZ).locale(locale.value).format("MMM DD")}`;
           monthDetail = template ? `Next ${nextRun(template.dayOfMonth, true)}` : undefined;
           monthColor = "success";
           monthIcon = "i-lucide-circle-check";
@@ -124,7 +131,9 @@ const directory = computed(() => {
         }
       } else if (category.recurringType === "once") {
         policy = "One bill per month";
-        policyDetail = published.length ? "Locked for new entries" : "Open for one bill";
+        policyDetail = published.length
+          ? t("categories.locked_for_new_entries")
+          : t("categories.open_for_one_bill");
         const logged = published[0];
         if (logged) {
           monthTitle = entryTitle(logged.notes, category.name);
@@ -145,10 +154,10 @@ const directory = computed(() => {
         icon: categoryIcon(category.name),
         subtitle:
           category.recurringType === "recurring"
-            ? "Auto-posted each month"
+            ? t("categories.auto_posted_each_month")
             : category.recurringType === "once"
-              ? "One bill per month"
-              : "Any number of bills",
+              ? t("categories.one_bill_per_month")
+              : t("categories.any_number_of_bills"),
         policy,
         policyDetail,
         split,
@@ -181,7 +190,7 @@ const directory = computed(() => {
     once: once.length,
     activeDetail: firstActive?.template
       ? `${firstActive.name} · ${money(firstActive.template.amountMinor, firstActive.template.currency)} / mo`
-      : "No active templates",
+      : t("categories.no_active_templates"),
     onceDetail:
       once.length === 0
         ? "No once-a-month rules"
@@ -189,14 +198,14 @@ const directory = computed(() => {
           ? `${once[0]!.name} single-entry rule`
           : `${once.length} single-entry rules`,
     filterItems: [
-      { label: "All", value: "all" },
+      { label: t("categories.all"), value: "all" },
       {
-        label: "Recurring",
+        label: t("common.recurring"),
         value: "recurring",
       },
-      { label: "Once / mo", value: "once" },
+      { label: t("categories.once_mo"), value: "once" },
       {
-        label: "Unlimited",
+        label: t("categories.unlimited"),
         value: "unlimited",
       },
     ],
@@ -285,14 +294,14 @@ watch(
   (failed) => {
     if (!failed || import.meta.server) return;
     toast.add({
-      title: "Could not load categories",
-      description: "Your room data is unavailable. Please try again.",
+      title: t("categories.could_not_load_categories"),
+      description: t("common.your_room_data_is_unavailable_please_try_again"),
       duration: 0,
       color: "error",
       icon: "i-lucide-circle-alert",
       actions: [
         {
-          label: "Try again",
+          label: t("common.try_again"),
           color: "error",
           variant: "outline",
           onClick: () => refreshCategories(),
@@ -317,10 +326,10 @@ async function onRemoveCategory(close: () => void) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await refreshAll();
-    toast.add({ icon: "i-lucide-circle-check", title: "Category removed", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("categories.category_removed"), color: "success" });
   } catch (error) {
     toast.add({
-      title: "Could not remove category",
+      title: t("categories.could_not_remove_category"),
       description: getErrorMessage(error, "Please try again."),
       color: "error",
     });
@@ -332,7 +341,7 @@ function categoryActions(row: CategoryRow): DropdownMenuItem[] {
   return [
     { label: "Edit", icon: "i-lucide-pencil", onSelect: () => openEdit(row) },
     {
-      label: "Remove",
+      label: t("common.remove"),
       icon: "i-lucide-trash",
       color: "error",
       onSelect: () => {
@@ -347,12 +356,12 @@ function contextActions(row: CategoryRow): ContextMenuItem[] {
 }
 
 const columns: TableColumn<CategoryRow>[] = [
-  { id: "name", header: "Category" },
-  { id: "rule", header: "Posting rule" },
+  { id: "name", header: t("common.category") },
+  { id: "rule", header: t("categories.posting_rule") },
   { id: "policy", header: "Schedule / cap" },
-  { id: "split", header: "Default split" },
+  { id: "split", header: t("categories.default_split") },
   { id: "month", header: monthLabel },
-  { id: "actions", header: "Actions", meta: { class: { th: "sr-only", td: "text-right" } } },
+  { id: "actions", header: t("common.actions"), meta: { class: { th: "sr-only", td: "text-right" } } },
 ];
 </script>
 
@@ -363,22 +372,21 @@ const columns: TableColumn<CategoryRow>[] = [
     >
       <div class="min-w-0 space-y-1.5">
         <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
-          Expense rules <span>·</span>
+          {{ $t("categories.expense_rules") }} <span>·</span>
           <span class="truncate normal-case">{{ currentRoom?.name }}</span>
         </p>
         <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-          Categories
+          {{ $t("common.categories") }}
         </h1>
         <p class="max-w-lg text-sm text-muted">
-          How bills are scheduled, capped, or auto-posted. Splits on one-off bills are set per
-          entry.
+          {{ $t("categories.how_bills_are_scheduled_capped_or_auto_posted_splits_on_one_off_bills_") }}
         </p>
       </div>
 
       <UButton
         v-if="permissions.isAdmin"
         icon="i-lucide-plus"
-        label="Add category"
+        :label="$t('categories.add_category')"
         class="hidden lg:inline-flex"
         @click="openCreate"
       />
@@ -407,13 +415,13 @@ const columns: TableColumn<CategoryRow>[] = [
           <UInput
             v-model="filters.search"
             icon="i-lucide-search"
-            placeholder="Search categories…"
+            :placeholder="$t('categories.search_categories')"
             class="flex-1 sm:w-56"
           />
           <UButton
             v-if="permissions.isAdmin"
             icon="i-lucide-plus"
-            label="Add"
+            :label="$t('common.add')"
             class="lg:hidden"
             @click="openCreate"
           />
@@ -441,7 +449,7 @@ const columns: TableColumn<CategoryRow>[] = [
           </p>
           <UButton
             v-if="directory.rows.length"
-            label="Clear filters"
+            :label="$t('common.clear_filters')"
             color="neutral"
             variant="outline"
             @click="clearFilters"
@@ -449,7 +457,7 @@ const columns: TableColumn<CategoryRow>[] = [
           <UButton
             v-else-if="permissions.isAdmin"
             icon="i-lucide-plus"
-            label="Add category"
+            :label="$t('categories.add_category')"
             @click="openCreate"
           />
         </div>
@@ -593,7 +601,9 @@ const columns: TableColumn<CategoryRow>[] = [
       <section class="grid gap-4 lg:grid-cols-3">
         <UCard :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }">
           <div class="min-w-0 space-y-1.5">
-            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">Configured</h2>
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
+              {{ $t("categories.configured") }}
+            </h2>
             <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ directory.rows.length }}
             </p>
@@ -610,7 +620,9 @@ const columns: TableColumn<CategoryRow>[] = [
 
         <UCard :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }">
           <div class="min-w-0 space-y-1.5">
-            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">Recurring</h2>
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
+              {{ $t("common.recurring") }}
+            </h2>
             <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ directory.active }}
             </p>
@@ -625,7 +637,9 @@ const columns: TableColumn<CategoryRow>[] = [
 
         <UCard :ui="{ body: 'flex h-full items-center justify-between gap-3 p-5' }">
           <div class="min-w-0 space-y-1.5">
-            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">Once a month</h2>
+            <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
+              {{ $t("categories.once_a_month") }}
+            </h2>
             <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ directory.once }}
             </p>
@@ -651,7 +665,7 @@ const columns: TableColumn<CategoryRow>[] = [
     <RemoveModal
       v-model:open="interaction.removeOpen"
       :title="`Remove ${interaction.categoryToRemove?.name ?? 'category'}?`"
-      description="Existing entries keep their label, but new entries can't use this category."
+      :description="$t('categories.existing_entries_keep_their_label_but_new_entries_can_t_use_this_categ')"
       :on-delete="onRemoveCategory"
     />
   </UContainer>

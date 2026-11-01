@@ -2,13 +2,15 @@
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 
+const { t } = useI18n();
+
 const open = defineModel<boolean>("open", { default: false });
 
 const schema = z.object({
   inviteInput: z
-    .string("Paste your invite code or link")
+    .string(t("rooms.paste_your_invite_code_or_link"))
     .trim()
-    .min(1, "Paste your invite code or link"),
+    .min(1, t("rooms.paste_your_invite_code_or_link")),
 });
 type Schema = z.output<typeof schema>;
 
@@ -38,8 +40,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 <template>
   <Panel
     v-model:open="open"
-    title="Join a household"
-    description="Paste the invite code or link. You'll confirm the room before joining."
+    :title="$t('rooms.join_a_household')"
+    :description="$t('rooms.paste_the_invite_code_or_link_you_ll_confirm_the_room_before_joining')"
   >
     <slot />
 
@@ -51,11 +53,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         class="space-y-4"
         @submit="onSubmit"
       >
-        <UFormField label="Invite code or link" name="inviteInput" required>
+        <UFormField :label="$t('rooms.invite_code_or_link')" name="inviteInput" required>
           <UInput
             v-model="state.inviteInput"
             icon="i-lucide-ticket"
-            placeholder="Code or link"
+            :placeholder="$t('rooms.code_or_link')"
             size="lg"
             color="neutral"
             variant="outline"
@@ -77,11 +79,17 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
     <template #footer="{ close }">
       <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <UButton label="Cancel" color="neutral" variant="ghost" :block="!isMD" @click="close" />
+        <UButton
+          :label="$t('common.cancel')"
+          color="neutral"
+          variant="ghost"
+          :block="!isMD"
+          @click="close"
+        />
         <UButton
           type="submit"
           form="join-room-form"
-          label="Continue"
+          :label="$t('rooms.continue')"
           trailing-icon="i-lucide-arrow-right"
           size="lg"
           :block="!isMD"

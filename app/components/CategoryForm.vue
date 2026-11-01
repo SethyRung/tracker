@@ -4,6 +4,8 @@ import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { bpsToPercent, equalSplitBps, percentToBps, splitRemainderBps } from "#shared/types/weight";
 
+const { t } = useI18n();
+
 interface Member {
   id: string;
   userId: string | null;
@@ -56,55 +58,63 @@ const recurringTypeItems: Array<{
   value: RecurringType;
   icon: string;
 }> = [
-  { label: "Unlimited", value: "unlimited", icon: "i-lucide-infinity" },
-  { label: "Once / mo", value: "once", icon: "i-lucide-shield" },
-  { label: "Recurring", value: "recurring", icon: "i-lucide-repeat" },
+  { label: t("categories.unlimited"), value: "unlimited", icon: "i-lucide-infinity" },
+  { label: t("categories.once_mo"), value: "once", icon: "i-lucide-shield" },
+  { label: t("common.recurring"), value: "recurring", icon: "i-lucide-repeat" },
 ];
 
 const schema = z
   .object({
     name: z
-      .string("Name is required")
+      .string(t("common.name_is_required"))
       .trim()
-      .min(1, "Name is required")
-      .max(40, "Keep it under 40 characters"),
-    recurringType: z.enum(["unlimited", "once", "recurring"], "Posting rule is required"),
-    currency: z.enum(["USD", "KHR"], "Choose USD or KHR").optional(),
-    amountMajor: z.number("Enter a valid amount").optional(),
+      .min(1, t("common.name_is_required"))
+      .max(40, t("categories.keep_it_under_40_characters")),
+    recurringType: z.enum(["unlimited", "once", "recurring"], t("categories.posting_rule_is_required")),
+    currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")).optional(),
+    amountMajor: z.number(t("common.enter_a_valid_amount")).optional(),
     dayOfMonth: z
-      .number("Pick a day of the month")
-      .int("Choose a whole-number day")
-      .min(1, "Choose a day from 1 to 31")
-      .max(31, "Choose a day from 1 to 31")
+      .number(t("categories.pick_a_day_of_the_month"))
+      .int(t("categories.choose_a_whole_number_day"))
+      .min(1, t("categories.choose_a_day_from_1_to_31"))
+      .max(31, t("categories.choose_a_day_from_1_to_31"))
       .optional(),
-    isActive: z.boolean("Choose whether this recurring bill is active").optional(),
-    paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays").optional(),
-    syncCurrentEntry: z.boolean("Choose whether to update this month’s bill").optional(),
+    isActive: z.boolean(t("categories.choose_whether_this_recurring_bill_is_active")).optional(),
+    paidByMembershipId: z.string(t("common.pick_who_pays")).min(1, t("common.pick_who_pays")).optional(),
+    syncCurrentEntry: z.boolean(t("categories.choose_whether_to_update_this_month_s_bill")).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.recurringType !== "recurring") return;
     if (data.currency == null) {
-      ctx.addIssue({ code: "custom", path: ["currency"], message: "Choose USD or KHR" });
+      ctx.addIssue({ code: "custom", path: ["currency"], message: t("common.choose_usd_or_khr") });
     }
     if (data.amountMajor == null || data.amountMajor <= 0) {
       ctx.addIssue({
         code: "custom",
         path: ["amountMajor"],
-        message: "Amount must be greater than 0",
+        message: t("common.amount_must_be_greater_than_0"),
       });
     }
     if (data.dayOfMonth == null) {
-      ctx.addIssue({ code: "custom", path: ["dayOfMonth"], message: "Pick a day of the month" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["dayOfMonth"],
+        message: t("categories.pick_a_day_of_the_month"),
+      });
     }
     if (typeof data.isActive !== "boolean") {
       ctx.addIssue({
         code: "custom",
         path: ["isActive"],
-        message: "Choose whether this recurring bill is active",
+        message: t("categories.choose_whether_this_recurring_bill_is_active"),
       });
     }
     if (!data.paidByMembershipId) {
-      ctx.addIssue({ code: "custom", path: ["paidByMembershipId"], message: "Pick who pays" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["paidByMembershipId"],
+        message: t("common.pick_who_pays"),
+      });
     }
   });
 
@@ -146,9 +156,9 @@ const canSyncCurrentEntry = computed(
   () => !!props.category?.currentEntryId && isEdit.value && state.recurringType === "recurring",
 );
 
-const title = computed(() => (isEdit.value ? "Edit Category" : "New Category"));
+const title = computed(() => (isEdit.value ? t("categories.edit_category") : t("categories.new_category")));
 const description = computed(() => {
-  if (!isEdit.value) return `Add a spending category for ${roomName.value}.`;
+  if (!isEdit.value) return t("categories.add_spending_category_for_room", { room: roomName.value });
 
   return `Update this category for ${roomName.value}.`;
 });
@@ -214,8 +224,8 @@ function defaultCurrency(): Currency {
 }
 
 const currencySymbol = computed(() => (activeCurrency.value === "KHR" ? "៛" : "$"));
-const ledgerNote = computed(
-  () => `Independent ${activeCurrency.value} ledger. Zero currency conversion distortion.`,
+const ledgerNote = computed(() =>
+  t("entries.independent_currency_ledger", { currency: activeCurrency.value }),
 );
 
 const typeHelp = computed(() => {
@@ -227,7 +237,7 @@ const typeHelp = computed(() => {
     case "recurring":
       return `Auto-posts on the ${dayOrdinal(state.dayOfMonth ?? 1)} at 00:00 ICT. Edit while the month is open.`;
     default:
-      return "Choose how bills in this category are allowed to post.";
+      return t("categories.choose_how_bills_are_allowed_to_post");
   }
 });
 
@@ -245,7 +255,7 @@ const shareState = computed(() => {
 });
 
 const equalLabel = computed(() =>
-  (state.attendees?.length ?? 0) === 2 ? "Reset to equal (50/50)" : "Reset to equal",
+  (state.attendees?.length ?? 0) === 2 ? "Reset to equal (50/50)" : t("common.reset_to_equal"),
 );
 
 function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
@@ -253,7 +263,7 @@ function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
 }
 
 const saveLabel = computed(() => {
-  const verb = isEdit.value ? "Save Category" : "Create Category";
+  const verb = isEdit.value ? t("categories.save_category") : t("categories.create_category");
   if (state.recurringType !== "recurring") return verb;
   return `${verb} (${moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0))})`;
 });
@@ -448,7 +458,7 @@ watch(enabledCurrencies, (items) => {
 function showError(error: unknown, fallback: string) {
   toast.add({
     icon: "i-lucide-circle-x",
-    title: "Error",
+    title: t("common.error"),
     description: getErrorMessage(error, fallback),
   });
 }
@@ -459,7 +469,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (isRecurring(data) && !shareState.value.valid) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Shares must total 100%",
+      title: t("common.shares_must_total_100"),
       description: shareState.value.message,
     });
     return;
@@ -503,7 +513,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     open.value = false;
     toast.add({
       icon: "i-lucide-circle-check",
-      title: editing ? "Category updated" : "Category created",
+      title: editing ? t("categories.category_updated") : t("categories.category_created"),
     });
     emit("refresh");
   } catch (error) {
@@ -562,16 +572,18 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UAlert
             v-if="isEdit && category?.recurringType === 'recurring'"
             icon="i-lucide-repeat"
-            title="Recurring template"
-            description="Edits change future auto-posts. This month's bill stays as posted unless you update it too."
+            :title="$t('categories.recurring_template')"
+            :description="
+              $t('categories.edits_change_future_auto_posts_this_month_s_bill_stays_as_posted_unles')
+            "
             variant="subtle"
           />
 
-          <UFormField label="Category name" name="name" required>
+          <UFormField :label="$t('categories.category_name')" name="name" required>
             <UInput v-model="state.name" autofocus placeholder="e.g. Rent" />
           </UFormField>
 
-          <UFormField label="Posting rule" name="recurringType" required>
+          <UFormField :label="$t('categories.posting_rule')" name="recurringType" required>
             <div class="grid grid-cols-3 gap-2">
               <UButton
                 v-for="item in recurringTypeItems"
@@ -593,7 +605,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           </UFormField>
 
           <template v-if="state.recurringType === 'recurring'">
-            <UFormField label="Amount & currency" name="amountMajor" required>
+            <UFormField :label="$t('common.amount_currency')" name="amountMajor" required>
               <div class="flex items-center gap-2">
                 <UInput v-model="state.amountMajor" type="number">
                   <template #leading>
@@ -622,7 +634,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             </UFormField>
 
             <div class="grid grid-cols-2 gap-3">
-              <UFormField label="Day of month" name="dayOfMonth" required>
+              <UFormField :label="$t('categories.day_of_month')" name="dayOfMonth" required>
                 <UPopover>
                   <UButton
                     icon="i-lucide-calendar"
@@ -646,7 +658,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 </UPopover>
               </UFormField>
 
-              <UFormField label="Paid by" name="paidByMembershipId" required>
+              <UFormField :label="$t('common.paid_by')" name="paidByMembershipId" required>
                 <USelect
                   v-model="state.paidByMembershipId"
                   :items="memberItems"
@@ -661,9 +673,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             </div>
 
             <UFormField
-              label="Active"
+              :label="$t('common.active')"
               name="isActive"
-              description="Paused templates stop auto-posting."
+              :description="$t('categories.paused_templates_stop_auto_posting')"
               orientation="horizontal"
             >
               <USwitch v-model="state.isActive" />
@@ -671,9 +683,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
             <UFormField
               v-if="canSyncCurrentEntry"
-              label="Update this month's entry too"
+              :label="$t('categories.update_this_month_s_entry_too')"
               name="syncCurrentEntry"
-              description="Also update the bill already posted this month."
+              :description="$t('categories.also_update_the_bill_already_posted_this_month')"
               orientation="horizontal"
             >
               <USwitch v-model="state.syncCurrentEntry" />
@@ -686,7 +698,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     class="flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wider text-toned uppercase"
                   >
                     <UIcon name="i-lucide-users" class="size-3.5" />
-                    Split with roommates
+                    {{ $t("common.split_with_roommates") }}
                   </p>
                   <UButton
                     :label="equalLabel"
@@ -698,7 +710,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   />
                 </div>
 
-                <p v-if="members.length === 0" class="text-sm text-muted">No members yet.</p>
+                <p v-if="members.length === 0" class="text-sm text-muted">
+                  {{ $t("common.no_members_yet") }}
+                </p>
                 <ul v-else class="space-y-1">
                   <li
                     v-for="member in members"
@@ -720,7 +734,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                         <p class="truncate text-sm font-semibold text-highlighted">
                           {{ memberName(member) }}
                           <span v-if="isYou(member)" class="font-sans font-normal text-dimmed">
-                            (You)
+                            {{ $t("common.you_2") }}
                           </span>
                         </p>
                         <p class="font-sans text-muted">
@@ -743,7 +757,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 </ul>
 
                 <div class="flex items-center justify-between gap-2 pt-0.5 sm:justify-center">
-                  <span class="font-sans text-xs text-muted sm:hidden">Allocation status</span>
+                  <span class="font-sans text-xs text-muted sm:hidden">{{
+                    $t("common.allocation_status")
+                  }}</span>
                   <UBadge
                     :color="shareState.color"
                     :icon="shareState.icon"
@@ -762,7 +778,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <template #footer="{ close }">
       <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <UButton
-          label="Cancel & Discard"
+          :label="$t('common.cancel_discard')"
           color="neutral"
           variant="ghost"
           class="order-2 justify-center md:order-1"

@@ -6,7 +6,7 @@ export function entryTitle(notes: string | null | undefined, categoryName: strin
 }
 
 export function entryDateLabel(iso: string) {
-  return toDayJS(iso).format("MMM DD");
+  return toDayJS(iso).locale("km").format("MMM DD");
 }
 
 export function categoryIcon(name: string) {

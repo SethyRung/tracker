@@ -3,6 +3,8 @@ import type { ContextMenuItem, DropdownMenuItem, TableColumn } from "@nuxt/ui";
 import { CalendarDate, today } from "@internationalized/date";
 import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
 
+const { t, locale } = useI18n();
+
 useHead({ title: "Ledger · Tricker" });
 
 const { roomId } = useScopedRoom();
@@ -15,7 +17,7 @@ const month = computed(() => {
   const key = isValidMonthKey(route.query.month) ? (route.query.month as string) : currentMonth;
   return {
     key,
-    label: toDayJS(key, "YYYY-MM").format("MMM YYYY"),
+    label: toDayJS(key, "YYYY-MM").locale(locale.value).format("MMM YYYY"),
   };
 });
 const initialDate = computed(() =>
@@ -60,7 +62,7 @@ const ledger = computed(() => {
   const categoryById = new Map(result.categories.map((category) => [category.id, category]));
   const memberName = (id: string) => {
     const member = memberById.get(id);
-    return member ? member.nickname || member.userName || "Roommate" : "Former roommate";
+    return member ? member.nickname || member.userName || "Roommate" : t("common.former_roommate");
   };
   const entries = result.entries
     .slice()
@@ -76,7 +78,7 @@ const ledger = computed(() => {
         ...entry,
         title: entryTitle(entry.notes, categoryName),
         categoryName,
-        subtitle: recurring ? "Monthly recurring bill" : categoryName,
+        subtitle: recurring ? t("entries.monthly_recurring_bill") : categoryName,
         icon: categoryIcon(categoryName),
         payerName: memberName(entry.paidByMembershipId),
         split: splitLabel(entry.weights, memberName),
@@ -87,24 +89,27 @@ const ledger = computed(() => {
               ? "1 person"
               : entry.weights.length
                 ? `${customSplit ? "Custom" : "Equal"} split · ${entry.weights.length} people`
-                : "No split",
+                : t("entries.no_split"),
         customSplit,
         recurring,
         formattedAmount: money(entry.amountMinor, entry.currency),
-        dateFormatted: toDayJS(entry.date).tz(PHNOM_PENH_TZ).format("MMM DD, YYYY"),
-        shortDate: toDayJS(entry.date).tz(PHNOM_PENH_TZ).format("MMM D"),
+        dateFormatted: toDayJS(entry.date)
+          .tz(PHNOM_PENH_TZ)
+          .locale(locale.value)
+          .format("MMM DD, YYYY"),
+        shortDate: toDayJS(entry.date).tz(PHNOM_PENH_TZ).locale(locale.value).format("MMM D"),
         badge:
           entry.status === "draft"
-            ? { label: "Draft", color: "warning" as const }
+            ? { label: t("common.draft"), color: "warning" as const }
             : recurring
-              ? { label: "Recurring", color: "success" as const }
+              ? { label: t("common.recurring"), color: "success" as const }
               : undefined,
       };
     });
   const totals = summarizeOverviewEntries(entries);
   const currentMember = result.members.find((member) => member.userId === user.value?.id);
   const categoryFilterItems = [
-    { id: "all", label: "All categories", count: entries.length, icon: undefined },
+    { id: "all", label: t("entries.all_categories"), count: entries.length, icon: undefined },
     ...result.categories.map((category) => ({
       id: category.id,
       label: category.name,
@@ -131,7 +136,7 @@ const ledger = computed(() => {
     totals,
     monthClosed: result.snapshot.status === "closed",
     currencyItems: [
-      { label: "All entries", value: "all" },
+      { label: t("entries.all_entries"), value: "all" },
       { label: "USD", value: "USD" },
       { label: "KHR", value: "KHR" },
     ],
@@ -283,13 +288,13 @@ watch(
   (failed) => {
     if (!failed || import.meta.server || interaction.formOpen) return;
     toast.add({
-      title: "Could not load ledger",
-      description: "Your room data is unavailable. Please try again.",
+      title: t("entries.could_not_load_ledger"),
+      description: t("common.your_room_data_is_unavailable_please_try_again"),
       duration: 0,
       color: "error",
       icon: "i-lucide-circle-alert",
       actions: [
-        { label: "Try again", color: "error", variant: "outline", onClick: () => refresh() },
+        { label: t("common.try_again"), color: "error", variant: "outline", onClick: () => refresh() },
       ],
     });
   },
@@ -306,10 +311,10 @@ async function onRemoveEntry(close: () => void) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await refresh();
-    toast.add({ icon: "i-lucide-circle-check", title: "Bill deleted", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("entries.bill_deleted"), color: "success" });
   } catch (error) {
     toast.add({
-      title: "Could not delete bill",
+      title: t("entries.could_not_delete_bill"),
       description: getErrorMessage(error, "Please try again."),
       color: "error",
     });
@@ -331,10 +336,10 @@ async function onPublish(entry: Entry) {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     await refresh();
-    toast.add({ icon: "i-lucide-circle-check", title: "Bill published", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("entries.bill_published"), color: "success" });
   } catch (error) {
     toast.add({
-      title: "Could not publish bill",
+      title: t("entries.could_not_publish_bill"),
       description: getErrorMessage(error, "Please try again."),
       color: "error",
     });
@@ -348,15 +353,19 @@ function entryActions(entry: Entry): DropdownMenuItem[] {
   if (canEdit(entry)) {
     if (permissions.value.isAdmin && entry.status === "draft") {
       items.push({
-        label: "Publish bill",
+        label: t("entries.publish_bill"),
         icon: "i-lucide-send",
         onSelect: () => onPublish(entry),
       });
     }
-    items.push({ label: "Edit bill", icon: "i-lucide-pencil", onSelect: () => editEntry(entry) });
+    items.push({
+      label: t("entries.edit_bill"),
+      icon: "i-lucide-pencil",
+      onSelect: () => editEntry(entry),
+    });
     if (entry.recurring && permissions.value.isAdmin) {
       items.push({
-        label: "Edit template",
+        label: t("entries.edit_template"),
         icon: "i-lucide-repeat-2",
         onSelect: () =>
           navigateTo(
@@ -367,7 +376,7 @@ function entryActions(entry: Entry): DropdownMenuItem[] {
       });
     }
     items.push({
-      label: "Delete bill",
+      label: t("entries.delete_bill"),
       icon: "i-lucide-trash",
       color: "error",
       onSelect: () => {
@@ -383,16 +392,16 @@ function contextActions(entry: Entry): ContextMenuItem[] {
 }
 
 const columns: TableColumn<Entry>[] = [
-  { accessorKey: "title", header: "Description" },
-  { accessorKey: "categoryName", header: "Category" },
+  { accessorKey: "title", header: t("entries.description") },
+  { accessorKey: "categoryName", header: t("common.category") },
   {
     accessorKey: "date",
-    header: "Date",
+    header: t("entries.date"),
     cell: ({ row }) => row.original.dateFormatted,
     meta: { class: { td: "font-sans text-xs whitespace-nowrap" } },
   },
-  { accessorKey: "payerName", header: "Paid by" },
-  { accessorKey: "split", header: "Split breakdown" },
+  { accessorKey: "payerName", header: t("common.paid_by") },
+  { accessorKey: "split", header: t("entries.split_breakdown") },
   {
     id: "amount",
     header: "Amount",
@@ -400,7 +409,7 @@ const columns: TableColumn<Entry>[] = [
   },
   {
     id: "actions",
-    header: "Actions",
+    header: t("common.actions"),
     meta: { class: { th: "sr-only", td: "text-right" } },
   },
 ];
@@ -413,14 +422,14 @@ const columns: TableColumn<Entry>[] = [
     >
       <div class="min-w-0 space-y-1.5">
         <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
-          Room ledger <span>·</span>
+          {{ $t("entries.room_ledger") }} <span>·</span>
           <span class="truncate normal-case">{{ currentRoom?.name }}</span>
         </p>
         <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-          Household Ledger
+          {{ $t("entries.household_ledger") }}
         </h1>
         <p class="max-w-lg text-sm text-muted">
-          All shared expenses. Parallel USD and KHR ledgers, with no conversion.
+          {{ $t("entries.all_shared_expenses_parallel_usd_and_khr_ledgers_with_no_conversion") }}
         </p>
       </div>
 
@@ -450,7 +459,7 @@ const columns: TableColumn<Entry>[] = [
         <UButton
           class="hidden lg:inline-flex"
           icon="i-lucide-plus"
-          label="Add bill"
+          :label="$t('common.add_bill')"
           :disabled="status === 'success' && !!ledger?.monthClosed"
           @click="addEntry"
         />
@@ -471,7 +480,7 @@ const columns: TableColumn<Entry>[] = [
         color="neutral"
         variant="subtle"
         icon="i-lucide-lock"
-        title="This month is read-only"
+        :title="$t('entries.this_month_is_read_only')"
         :description="
           permissions.isAdmin
             ? 'Reopen the month from settlement to make changes.'
@@ -504,13 +513,13 @@ const columns: TableColumn<Entry>[] = [
           <UInput
             v-model="filters.search"
             icon="i-lucide-search"
-            placeholder="Search entries…"
+            :placeholder="$t('entries.search_entries')"
             class="flex-1 sm:w-56"
           />
 
           <UButton
             icon="i-lucide-download"
-            label="Export CSV"
+            :label="$t('common.export_csv')"
             color="neutral"
             variant="outline"
             :disabled="!visible.entries.length"
@@ -543,7 +552,7 @@ const columns: TableColumn<Entry>[] = [
         <div v-if="!visible.entries.length" class="space-y-3 px-4 py-14 text-center">
           <UIcon name="i-lucide-receipt-text" class="size-9 text-dimmed" />
           <h2 class="text-sm font-semibold text-highlighted">
-            {{ ledger.entries.length ? "No matching bills" : "No bills this month" }}
+            {{ ledger.entries.length ? "No matching bills" : $t("common.no_bills_this_month") }}
           </h2>
           <p class="text-sm text-muted">
             {{
@@ -556,14 +565,14 @@ const columns: TableColumn<Entry>[] = [
           </p>
           <UButton
             v-if="ledger.entries.length"
-            label="Clear filters"
+            :label="$t('common.clear_filters')"
             color="neutral"
             variant="outline"
             @click="clearFilters"
           />
           <UButton
             v-else-if="!ledger.monthClosed"
-            label="Add a bill"
+            :label="$t('common.add_a_bill')"
             icon="i-lucide-plus"
             @click="addEntry"
           />
@@ -759,15 +768,14 @@ const columns: TableColumn<Entry>[] = [
         >
           <div class="space-y-1.5">
             <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
-              {{ currency }} monthly ledger
+              {{ currency }} {{ $t("entries.monthly_ledger") }}
             </h2>
             <p class="font-sans text-2xl font-semibold text-highlighted tabular-nums">
               {{ money(ledger.totals[currency].amountMinor, currency) }}
             </p>
             <p class="text-xs text-muted">
-              {{ ledger.totals[currency].count }} published expense{{
-                ledger.totals[currency].count === 1 ? "" : "s"
-              }}
+              {{ ledger.totals[currency].count }} {{ $t("entries.published_expense")
+              }}{{ ledger.totals[currency].count === 1 ? "" : "s" }}
             </p>
           </div>
           <div
@@ -779,7 +787,7 @@ const columns: TableColumn<Entry>[] = [
 
         <UCard :ui="{ body: 'space-y-3 p-5' }">
           <h2 class="font-sans text-xs tracking-wider text-muted uppercase">
-            Your monthly net position
+            {{ $t("entries.your_monthly_net_position") }}
           </h2>
           <div
             v-for="position in ledger.positions"
@@ -795,7 +803,7 @@ const columns: TableColumn<Entry>[] = [
             :to="`/rooms/${roomId}/settle/${month.key}`"
             class="text-xs text-muted hover:text-highlighted"
           >
-            Review settlement →
+            {{ $t("entries.review_settlement") }}
           </NuxtLink>
         </UCard>
       </section>
@@ -818,8 +826,8 @@ const columns: TableColumn<Entry>[] = [
 
     <RemoveModal
       v-model:open="interaction.removeOpen"
-      title="Delete this bill?"
-      description="This bill and its split will be permanently removed from the room."
+      :title="$t('entries.delete_this_bill')"
+      :description="$t('entries.this_bill_and_its_split_will_be_permanently_removed_from_the_room')"
       :on-delete="onRemoveEntry"
     />
   </UContainer>

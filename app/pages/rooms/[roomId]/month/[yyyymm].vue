@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t, locale } = useI18n();
+
 useHead({ title: "Month · Tricker" });
 
 const { roomId } = useScopedRoom();
@@ -101,13 +103,13 @@ async function toggleMonth() {
     await refreshMonth();
     toast.add({
       icon: "i-lucide:circle-check",
-      title: action === "close" ? "Month closed" : "Month reopened",
+      title: action === "close" ? t("common.month_closed") : t("common.month_reopened"),
     });
   } catch (e) {
     toast.add({
       icon: "i-lucide:circle-x",
-      title: "Error",
-      description: e instanceof Error ? e.message : "Could not update month.",
+      title: t("common.error"),
+      description: e instanceof Error ? e.message : t("common.could_not_update_month"),
     });
   } finally {
     closingMonth.value = false;
@@ -145,7 +147,7 @@ function formatAmount(currency: string, amountMinor: number) {
 }
 
 function formatDate(iso: string) {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale.value === "km" ? "km-KH" : "en-US", {
     month: "short",
     day: "numeric",
     timeZone: "Asia/Phnom_Penh",
@@ -171,14 +173,14 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
           color="neutral"
           variant="ghost"
           size="sm"
-          aria-label="Back"
+          :aria-label="$t('common.back')"
           @click="router.back"
         />
         <div>
           <h1 class="font-serif text-2xl text-primary">{{ yyyymm }}</h1>
           <p class="mt-1 text-xs text-toned">
             <UBadge :color="monthClosed ? 'neutral' : 'primary'" variant="subtle" size="xs">
-              {{ monthClosed ? "Closed" : "Open" }}
+              {{ monthClosed ? $t("common.closed") : "Open" }}
             </UBadge>
           </p>
         </div>
@@ -186,7 +188,7 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
       <div class="flex items-center gap-2">
         <UButton
           icon="i-lucide-scale"
-          label="Settle"
+          :label="$t('months.settle')"
           color="neutral"
           variant="outline"
           :to="`/rooms/${roomId}/settle/${yyyymm}`"
@@ -194,7 +196,7 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
         <UButton
           v-if="isAdmin"
           :icon="monthClosed ? 'i-lucide-lock-open' : 'i-lucide-lock'"
-          :label="monthClosed ? 'Reopen' : 'Close month'"
+          :label="monthClosed ? 'Reopen' : $t('common.close_month')"
           :color="monthClosed ? 'neutral' : 'primary'"
           variant="outline"
           :loading="closingMonth"
@@ -208,8 +210,8 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
       color="warning"
       variant="subtle"
       icon="i-lucide-lock"
-      title="Month closed"
-      description="No edits, deletes, or publishes until an admin reopens this month."
+      :title="$t('common.month_closed')"
+      :description="$t('months.no_edits_deletes_or_publishes_until_an_admin_reopens_this_month')"
       class="mb-4"
     />
 
@@ -222,7 +224,7 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
       <UCard class="mb-4">
         <template #header>
           <h2 class="text-xs font-semibold tracking-wide text-toned uppercase">
-            Totals this month
+            {{ $t("months.totals_this_month") }}
           </h2>
         </template>
         <div class="grid grid-cols-2 gap-3">
@@ -265,7 +267,7 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
               <span class="text-xs text-toned">{{ formatDate(e.date) }}</span>
               <span class="text-sm font-medium text-default">· {{ catName(e.categoryId) }}</span>
               <UBadge v-if="e.status === 'draft'" color="warning" variant="subtle" size="xs">
-                Draft
+                {{ $t("common.draft") }}
               </UBadge>
             </div>
             <NuxtLink
@@ -277,14 +279,16 @@ function splitSummary(e: { weights: Array<{ weightBps: number }> }) {
             <div class="flex items-center justify-between text-xs text-toned">
               <span>
                 {{ formatAmount(e.currency, e.amountMinor) }}
-                paid by {{ memberLabel(e.paidByMembershipId) }}
+                {{ $t("months.paid_by_2") }} {{ memberLabel(e.paidByMembershipId) }}
               </span>
               <span>{{ splitSummary(e) }}</span>
             </div>
           </li>
         </ul>
 
-        <p v-else class="py-6 text-center text-sm text-toned">No entries this month.</p>
+        <p v-else class="py-6 text-center text-sm text-toned">
+          {{ $t("months.no_entries_this_month") }}
+        </p>
       </UCard>
     </template>
   </UContainer>

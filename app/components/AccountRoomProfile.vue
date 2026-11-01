@@ -4,6 +4,8 @@ import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 import { MEMBER_COLORS } from "#shared/types/member-color";
 
+const { t } = useI18n();
+
 export interface RoomMembershipProfile {
   id: string;
   roomId: string;
@@ -21,10 +23,10 @@ const saving = ref(false);
 
 const schema = z.object({
   nickname: z
-    .string("Enter a nickname or leave it blank")
+    .string(t("common.enter_a_nickname_or_leave_it_blank"))
     .trim()
-    .max(80, "Keep it under 80 characters"),
-  color: z.string("Pick a color").regex(/^#[0-9a-fA-F]{6}$/, "Pick a color"),
+    .max(80, t("common.keep_it_under_80_characters")),
+  color: z.string(t("account.pick_a_color")).regex(/^#[0-9a-fA-F]{6}$/, t("account.pick_a_color")),
 });
 type Schema = z.output<typeof schema>;
 
@@ -49,7 +51,7 @@ const roleBadge = computed(() => {
   if (!props.membership.role) return null;
   const isAdmin = props.membership.role === "admin";
   return {
-    label: isAdmin ? "Admin" : "Member",
+    label: isAdmin ? "Admin" : t("common.member"),
     color: isAdmin ? ("primary" as const) : ("neutral" as const),
   };
 });
@@ -66,12 +68,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       },
     );
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
-    toast.add({ icon: "i-lucide-circle-check", title: "Room profile updated", color: "success" });
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("account.room_profile_updated"),
+      color: "success",
+    });
     emit("saved");
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Could not update room profile",
+      title: t("account.could_not_update_room_profile"),
       color: "error",
       description: getErrorMessage(e, "Please try again."),
     });
@@ -107,19 +113,19 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <UFormField
-        label="Room nickname"
+        :label="$t('account.room_nickname')"
         name="nickname"
-        help="Leave blank to use your account name."
+        :help="$t('account.leave_blank_to_use_your_account_name')"
       >
         <UInput
           v-model="state.nickname"
           class="w-full"
-          placeholder="Your account name"
+          :placeholder="$t('account.your_account_name')"
           :maxlength="80"
         />
       </UFormField>
 
-      <UFormField label="Avatar accent color" name="color">
+      <UFormField :label="$t('account.avatar_accent_color')" name="color">
         <div class="flex flex-wrap items-center gap-2 pt-1">
           <button
             v-for="color in MEMBER_COLORS"
@@ -143,7 +149,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UPopover>
             <UButton
               icon="i-lucide-palette"
-              aria-label="Choose custom accent color"
+              :aria-label="$t('account.choose_custom_accent_color')"
               color="neutral"
               variant="outline"
               size="xs"
@@ -160,7 +166,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <div class="flex justify-end">
       <UButton
         type="submit"
-        label="Save room profile"
+        :label="$t('account.save_room_profile')"
         icon="i-lucide-check"
         color="neutral"
         variant="outline"

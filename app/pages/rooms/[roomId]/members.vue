@@ -38,6 +38,8 @@ type MemberRow = {
 import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 
+const { t, locale } = useI18n();
+
 useHead({ title: "Members · Tricker" });
 
 const { roomId } = useScopedRoom();
@@ -56,7 +58,7 @@ const permissions = computed(() => ({
 }));
 
 const inviteTooltip = computed(() =>
-  permissions.value.canInvite ? undefined : "Verify your email to invite roommates",
+  permissions.value.canInvite ? undefined : t("common.verify_your_email_to_invite_roommates"),
 );
 
 const AVATAR_UI = {
@@ -131,23 +133,30 @@ const directory = computed(() => {
         canEdit,
         canRemove,
         avatarUi: isYou ? AVATAR_UI.you : AVATAR_UI.other,
-        joinedLabel: toDayJS(member.joinedAt).tz(PHNOM_PENH_TZ).format("MMM DD, YYYY"),
+        joinedLabel: toDayJS(member.joinedAt)
+          .tz(PHNOM_PENH_TZ)
+          .locale(locale.value)
+          .format("MMM DD, YYYY"),
         positions,
-        roleLabel: !member.userId ? "Not joined" : member.role === "admin" ? "Admin" : "Member",
+        roleLabel: !member.userId
+          ? t("members.not_joined")
+          : member.role === "admin"
+            ? "Admin"
+            : t("common.member"),
         roleColor: member.role === "admin" ? ("primary" as const) : ("neutral" as const),
         actions: [],
       };
 
       if (canEdit) {
         row.actions.push({
-          label: row.userId ? "Edit nickname" : "Edit roommate",
+          label: row.userId ? t("members.edit_nickname") : t("members.edit_roommate"),
           icon: "i-lucide-pencil",
           onSelect: () => openNickname(row),
         });
       }
       if (canRemove) {
         row.actions.push({
-          label: "Remove",
+          label: t("common.remove"),
           icon: "i-lucide-trash",
           color: "error",
           onSelect: () => {
@@ -158,7 +167,7 @@ const directory = computed(() => {
 
       if (permissions.value.isAdmin && !row.userId) {
         row.actions.push({
-          label: "Merge with roommate",
+          label: t("members.merge_with_roommate"),
           icon: "i-lucide-merge",
           onSelect: () => {
             interaction.memberToMerge = row;
@@ -189,10 +198,10 @@ const visible = computed(() => {
 const emptyState = computed(() => {
   const hasMembers = (directory.value?.rows.length ?? 0) > 0;
   return {
-    title: hasMembers ? "No matching roommates" : "No roommates yet",
+    title: hasMembers ? t("members.no_matching_roommates") : t("members.no_roommates_yet"),
     description: hasMembers
-      ? "Try another name or email."
-      : "Invite a roommate to share this room.",
+      ? t("members.try_another_name_or_email")
+      : t("members.invite_a_roommate_to_share_this_room"),
     canClear: hasMembers,
   };
 });
@@ -255,14 +264,14 @@ watch(
   (failed) => {
     if (!failed || import.meta.server) return;
     toast.add({
-      title: "Could not load members",
-      description: "Your room data is unavailable. Please try again.",
+      title: t("members.could_not_load_members"),
+      description: t("common.your_room_data_is_unavailable_please_try_again"),
       duration: 0,
       color: "error",
       icon: "i-lucide-circle-alert",
       actions: [
         {
-          label: "Try again",
+          label: t("common.try_again"),
           color: "error",
           variant: "outline",
           onClick: () => refreshMembers(),
@@ -290,10 +299,10 @@ async function onRemoveMember(close: () => void) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await refreshAll();
-    toast.add({ icon: "i-lucide-circle-check", title: "Roommate removed", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("members.roommate_removed"), color: "success" });
   } catch (error) {
     toast.add({
-      title: "Could not remove roommate",
+      title: t("members.could_not_remove_roommate"),
       description: getErrorMessage(error, "Please try again."),
       color: "error",
     });
@@ -301,12 +310,20 @@ async function onRemoveMember(close: () => void) {
 }
 
 const columns: TableColumn<MemberRow>[] = [
-  { id: "member", header: "Member" },
-  { id: "email", header: "Email" },
-  { id: "role", header: "Role" },
-  { id: "joined", header: "Joined" },
-  { id: "position", header: "Position", meta: { class: { th: "text-right", td: "text-right" } } },
-  { id: "actions", header: "Actions", meta: { class: { th: "text-right", td: "text-right" } } },
+  { id: "member", header: t("common.member") },
+  { id: "email", header: t("common.email") },
+  { id: "role", header: t("members.role") },
+  { id: "joined", header: t("members.joined") },
+  {
+    id: "position",
+    header: t("members.position"),
+    meta: { class: { th: "text-right", td: "text-right" } },
+  },
+  {
+    id: "actions",
+    header: t("common.actions"),
+    meta: { class: { th: "text-right", td: "text-right" } },
+  },
 ];
 </script>
 
@@ -317,23 +334,23 @@ const columns: TableColumn<MemberRow>[] = [
     >
       <div class="min-w-0 space-y-1.5">
         <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
-          Household <span>·</span>
+          {{ $t("common.household") }} <span>·</span>
           <span class="truncate normal-case">{{ roomName }}</span>
         </p>
         <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-          Members
+          {{ $t("common.members") }}
         </h1>
-        <p class="max-w-lg text-sm text-muted">
-          Roommates in
-          <span class="font-medium text-default">{{ roomName }}</span
-          >, and who can invite or remove them.
-        </p>
+        <i18n-t keypath="members.roommates_in_room_description" tag="p" class="max-w-lg text-sm text-muted">
+          <template #room>
+            <span class="font-medium text-default">{{ roomName }}</span>
+          </template>
+        </i18n-t>
       </div>
 
       <div v-if="permissions.isAdmin" class="hidden gap-2 lg:flex">
         <UButton
           icon="i-lucide-plus"
-          label="Add roommate"
+          :label="$t('members.add_roommate')"
           color="neutral"
           variant="outline"
           @click="
@@ -345,7 +362,7 @@ const columns: TableColumn<MemberRow>[] = [
           <div class="hidden lg:inline-flex">
             <UButton
               icon="i-lucide-user-plus"
-              label="Invite roommate"
+              :label="$t('common.invite_roommate')"
               :disabled="!permissions.canInvite"
               @click="interaction.inviteOpen = true"
             />
@@ -364,13 +381,13 @@ const columns: TableColumn<MemberRow>[] = [
         <UInput
           v-model="filters.search"
           icon="i-lucide-search"
-          placeholder="Filter members or emails…"
+          :placeholder="$t('members.filter_members_or_emails')"
           class="min-w-0 flex-1 sm:w-56 sm:flex-none"
         />
         <UButton
           v-if="permissions.isAdmin"
           icon="i-lucide-plus"
-          label="Add"
+          :label="$t('common.add')"
           color="neutral"
           variant="outline"
           class="lg:hidden"
@@ -383,7 +400,7 @@ const columns: TableColumn<MemberRow>[] = [
           <div class="inline-flex lg:hidden">
             <UButton
               icon="i-lucide-user-plus"
-              label="Invite"
+              :label="$t('members.invite')"
               :disabled="!permissions.canInvite"
               @click="interaction.inviteOpen = true"
             />
@@ -398,7 +415,7 @@ const columns: TableColumn<MemberRow>[] = [
           <p class="text-sm text-muted">{{ emptyState.description }}</p>
           <UButton
             v-if="emptyState.canClear"
-            label="Clear search"
+            :label="$t('members.clear_search')"
             color="neutral"
             variant="outline"
             @click="filters.search = ''"
@@ -426,13 +443,13 @@ const columns: TableColumn<MemberRow>[] = [
                     @click="openNickname(row)"
                   >
                     {{ row.name }}
-                    <span v-if="row.isYou" class="font-sans text-xs font-normal text-dimmed"
-                      >(You)</span
-                    >
+                    <span v-if="row.isYou" class="font-sans text-xs font-normal text-dimmed">{{
+                      $t("common.you_2")
+                    }}</span>
                   </component>
                   <p class="truncate font-sans text-xs text-muted">{{ row.emailDisplay }}</p>
                   <p class="font-sans text-[11px] text-dimmed">
-                    {{ row.userId ? `Joined ${row.joinedLabel}` : "Not joined" }}
+                    {{ row.userId ? `Joined ${row.joinedLabel}` : $t("members.not_joined") }}
                   </p>
                 </div>
                 <div class="max-w-28 shrink-0 space-y-1 text-right">
@@ -487,7 +504,7 @@ const columns: TableColumn<MemberRow>[] = [
                 >
                   {{ row.original.name }}
                   <span v-if="row.original.isYou" class="font-sans text-xs font-normal text-dimmed">
-                    (You)
+                    {{ $t("common.you_2") }}
                   </span>
                 </component>
               </div>
@@ -507,7 +524,7 @@ const columns: TableColumn<MemberRow>[] = [
 
             <template #joined-cell="{ row }">
               <span class="font-sans text-xs text-muted">{{
-                row.original.userId ? row.original.joinedLabel : "Not joined"
+                row.original.userId ? row.original.joinedLabel : $t("members.not_joined")
               }}</span>
             </template>
 
@@ -532,7 +549,7 @@ const columns: TableColumn<MemberRow>[] = [
                   icon="i-lucide-ellipsis"
                   color="neutral"
                   variant="ghost"
-                  aria-label="Member actions"
+                  :aria-label="$t('members.member_actions')"
                 />
               </UDropdownMenu>
             </template>

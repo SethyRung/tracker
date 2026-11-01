@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import * as z from "zod";
 
+const { t } = useI18n();
+
 const props = defineProps<{ roomId: string }>();
 const open = defineModel<boolean>("open", { default: false });
 
@@ -74,13 +76,13 @@ const validityLabel = computed(() => {
   if (!expiresAt.value) return "Valid for 7 days";
   const hours = toDayJS(expiresAt.value).diff(toDayJS(new Date().toISOString()), "hour");
   const days = Math.max(1, Math.ceil(hours / 24));
-  return days === 1 ? "Valid for 1 day" : `Valid for ${days} days`;
+  return days === 1 ? t("members.valid_for_1_day") : `Valid for ${days} days`;
 });
 
 const tabItems = computed(() => [
-  { label: "Share link", icon: "i-lucide-link", value: "link", slot: "link" },
+  { label: t("members.share_link"), icon: "i-lucide-link", value: "link", slot: "link" },
   {
-    label: "Email invites",
+    label: t("members.email_invites"),
     icon: "i-lucide-mail",
     value: "email",
     slot: "email",
@@ -151,7 +153,7 @@ async function createInviteLink() {
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       description: e instanceof Error ? e.message : "Could not create invite link.",
     });
   } finally {
@@ -169,13 +171,13 @@ async function rotateLink() {
     copied.value = false;
     toast.add({
       icon: "i-lucide-circle-check",
-      title: "Invite link rotated",
-      description: "Previous unused links no longer work.",
+      title: t("members.invite_link_rotated"),
+      description: t("members.previous_unused_links_no_longer_work"),
     });
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       description: e instanceof Error ? e.message : "Could not rotate the invite link.",
     });
   } finally {
@@ -188,15 +190,15 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(joinUrl.value);
     copied.value = true;
-    toast.add({ icon: "i-lucide-circle-check", title: "Copied" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("members.copied") });
     setTimeout(() => {
       copied.value = false;
     }, 2000);
   } catch {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Could not copy",
-      description: "Select the link and copy it manually.",
+      title: t("members.could_not_copy"),
+      description: t("members.select_the_link_and_copy_it_manually"),
     });
   }
 }
@@ -238,8 +240,9 @@ async function onSubmit() {
       toast.add({
         color: "error",
         icon: "i-lucide-circle-x",
-        title: "No invites sent",
-        description: failed.length > 0 ? `Failed: ${formatEmails(failed)}` : "Please try again.",
+        title: t("members.no_invites_sent"),
+        description:
+          failed.length > 0 ? `Failed: ${formatEmails(failed)}` : t("common.please_try_again"),
       });
       return;
     }
@@ -248,7 +251,7 @@ async function onSubmit() {
       toast.add({
         color: "warning",
         icon: "i-lucide-triangle-alert",
-        title: "Some invites failed",
+        title: t("members.some_invites_failed"),
         description: `Sent to ${formatEmails(successful)}. Failed: ${formatEmails(failed)}`,
       });
       return;
@@ -257,14 +260,14 @@ async function onSubmit() {
     toast.add({
       color: "success",
       icon: "i-lucide-circle-check",
-      title: "Invites sent",
+      title: t("members.invites_sent"),
       description: formatEmails(successful),
     });
     open.value = false;
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       description: e instanceof Error ? e.message : "Could not send invites.",
     });
   } finally {
@@ -281,8 +284,8 @@ watch(open, (isOpen) => {
 <template>
   <Panel
     v-model:open="open"
-    title="Invite roommates"
-    :description="`Bring housemates into ${roomName} to track shared bills.`"
+    :title="$t('members.invite_roommates')"
+    :description="$t('members.bring_housemates_into_room', { room: roomName })"
     :modal="{ ui: { content: 'max-w-lg', footer: 'block' } }"
     :drawer="{ ui: { footer: 'block' } }"
   >
@@ -304,7 +307,7 @@ watch(open, (isOpen) => {
             <div class="space-y-3 rounded-xl border border-default bg-elevated/40 p-4">
               <div class="flex items-center justify-between gap-2">
                 <p class="font-sans text-[11px] tracking-wider text-muted uppercase">
-                  Universal join link
+                  {{ $t("members.universal_join_link") }}
                 </p>
                 <UBadge
                   color="success"
@@ -335,7 +338,7 @@ watch(open, (isOpen) => {
               <div class="flex items-center justify-between gap-2 border-t border-default pt-2">
                 <UButton
                   icon="i-lucide-refresh-cw"
-                  label="Rotate link"
+                  :label="$t('members.rotate_link')"
                   color="neutral"
                   variant="ghost"
                   size="xs"
@@ -345,7 +348,7 @@ watch(open, (isOpen) => {
                 />
                 <UButton
                   icon="i-lucide-share"
-                  label="Share"
+                  :label="$t('members.share')"
                   color="neutral"
                   variant="ghost"
                   size="xs"
@@ -359,14 +362,14 @@ watch(open, (isOpen) => {
               color="warning"
               variant="subtle"
               icon="i-lucide-shield"
-              title="Zero-approval link"
-              :description="`Anyone with this link can join ${roomName} directly, without admin approval.`"
+              :title="$t('members.zero_approval_link')"
+              :description="$t('members.anyone_with_link_can_join_room', { room: roomName })"
             />
 
             <div class="grid grid-cols-2 gap-2">
               <div class="rounded-lg border border-default bg-default p-2.5">
                 <p class="font-sans text-[11px] tracking-wider text-dimmed uppercase">
-                  Target room
+                  {{ $t("members.target_room") }}
                 </p>
                 <p class="mt-1 flex items-center gap-1.5 text-sm font-semibold text-highlighted">
                   <span class="size-1.5 shrink-0 rounded-full bg-primary" />
@@ -375,7 +378,7 @@ watch(open, (isOpen) => {
               </div>
               <div class="rounded-lg border border-default bg-default p-2.5">
                 <p class="font-sans text-[11px] tracking-wider text-dimmed uppercase">
-                  Active ledgers
+                  {{ $t("members.active_ledgers") }}
                 </p>
                 <p class="mt-1 font-sans text-sm font-semibold text-highlighted">
                   {{ ledgerLabel }}
@@ -388,7 +391,7 @@ watch(open, (isOpen) => {
         <template #email>
           <form id="invite-form" class="space-y-4 pt-4" @submit.prevent="onSubmit">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-sm font-medium text-highlighted">Invite by email</p>
+              <p class="text-sm font-medium text-highlighted">{{ $t("members.invite_by_email") }}</p>
               <UBadge
                 v-if="readyCount"
                 color="primary"
@@ -419,7 +422,7 @@ watch(open, (isOpen) => {
                   icon="i-lucide-trash"
                   color="error"
                   variant="ghost"
-                  aria-label="Remove email"
+                  :aria-label="$t('members.remove_email')"
                   :disabled="emails.length === 1 && !row.email"
                   @click="removeEmail(row.id)"
                 />
@@ -430,19 +433,19 @@ watch(open, (isOpen) => {
               color="primary"
               variant="soft"
               icon="i-lucide-plus"
-              label="Add another email"
+              :label="$t('members.add_another_email')"
               :disabled="emails.length >= 20"
               @click="addEmail"
             />
 
             <div class="space-y-1.5 rounded-xl border border-default bg-elevated/40 p-3 text-sm">
               <div class="flex items-center justify-between gap-3 text-muted">
-                <span>Role on join</span>
-                <span class="font-medium text-highlighted">Member</span>
+                <span>{{ $t("members.role_on_join") }}</span>
+                <span class="font-medium text-highlighted">{{ $t("common.member") }}</span>
               </div>
               <div class="flex items-center justify-between gap-3 text-muted">
-                <span>Invite expires</span>
-                <span class="font-sans text-highlighted">7 days</span>
+                <span>{{ $t("members.invite_expires") }}</span>
+                <span class="font-sans text-highlighted">{{ $t("members.7_days") }}</span>
               </div>
             </div>
           </form>
@@ -453,7 +456,7 @@ watch(open, (isOpen) => {
     <template #footer="{ close }">
       <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
         <UButton
-          label="Cancel"
+          :label="$t('common.cancel')"
           color="neutral"
           variant="ghost"
           :disabled="submitting"
@@ -470,7 +473,7 @@ watch(open, (isOpen) => {
           :loading="submitting"
           :disabled="readyCount === 0 || hasInvalid"
         />
-        <UButton v-else label="Done" :block="!isMD" @click="close" />
+        <UButton v-else :label="$t('members.done')" :block="!isMD" @click="close" />
       </div>
     </template>
   </Panel>

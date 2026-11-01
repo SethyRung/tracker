@@ -7,10 +7,7 @@ interface RemoveModalProps {
 </script>
 
 <script setup lang="ts">
-const props = withDefaults(defineProps<RemoveModalProps>(), {
-  title: "Delete this data?",
-  description: "This data will be permanently removed from the room.",
-});
+const props = defineProps<RemoveModalProps>();
 const open = defineModel<boolean>("open", { default: false });
 
 const { isMD } = useBreakpoints();
@@ -31,19 +28,21 @@ async function onConfirm(close: () => void) {
 <template>
   <Panel
     v-model:open="open"
-    :title="props.title"
+    :title="props.title ?? $t('common.delete_this_data')"
     :modal="{ ui: { footer: 'justify-end' } }"
   >
     <slot />
 
     <template #body>
-      <p class="text-toned">{{ props.description }}</p>
+      <p class="text-toned">
+        {{ props.description ?? $t("common.this_data_will_be_permanently_removed_from_the_room") }}
+      </p>
     </template>
 
     <template #footer="{ close }">
       <UButton
         v-if="isMD"
-        label="Cancel"
+        :label="$t('common.cancel')"
         color="neutral"
         variant="ghost"
         :disabled="busy"
@@ -51,7 +50,7 @@ async function onConfirm(close: () => void) {
       />
 
       <UButton
-        label="Delete"
+        :label="$t('common.delete')"
         color="error"
         :block="!isMD"
         :loading="busy"

@@ -4,6 +4,7 @@ import "dayjs/locale/km.js";
 
 const route = useRoute();
 const { locale } = useI18n();
+const uiLocale = computed(() => (route.path === "/" || locale.value === "en" ? en : km));
 
 useHead({
   htmlAttrs: {

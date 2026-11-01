@@ -4,6 +4,8 @@ import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 import { normalizePhone } from "#shared/utils/contact";
 
+const { t, locale } = useI18n();
+
 useHead({ title: "Account Settings · Tricker" });
 
 const { user, session, fetchSession, signOut, updateUser } = useUserSession();
@@ -16,13 +18,16 @@ const account = computed(() => (isSuccessResponse(data.value) ? data.value.data 
 
 const nameSchema = z.object({
   name: z
-    .string("Name is required")
+    .string(t("common.name_is_required"))
     .trim()
-    .min(1, "Name is required")
-    .max(80, "Keep it under 80 characters"),
+    .min(1, t("common.name_is_required"))
+    .max(80, t("common.keep_it_under_80_characters")),
   phone: z
     .string()
-    .refine((value) => !value || !!normalizePhone(value), "Use an international phone number"),
+    .refine(
+      (value) => !value || !!normalizePhone(value),
+      t("common.use_an_international_phone_number"),
+    ),
 });
 type NameSchema = z.output<typeof nameSchema>;
 
@@ -60,18 +65,22 @@ const profile = computed(() => {
     roomsCountLabel: `${memberships.length} room${memberships.length === 1 ? "" : "s"}`,
     roomsListLabel: memberships.map((membership) => membership.roomName).join(", "),
     memberSince: user.value?.createdAt
-      ? toDayJS(new Date(user.value.createdAt).toISOString()).tz(PHNOM_PENH_TZ).format("MMMM YYYY")
+      ? toDayJS(new Date(user.value.createdAt).toISOString())
+          .tz(PHNOM_PENH_TZ)
+          .locale(locale.value)
+          .format("MMMM YYYY")
       : null,
     sessionStarted: session.value?.createdAt
       ? toDayJS(new Date(session.value.createdAt).toISOString())
           .tz(PHNOM_PENH_TZ)
+          .locale(locale.value)
           .format("MMM D, YYYY")
       : null,
   };
 });
 
 const verificationBadge = computed(() => ({
-  label: user.value?.emailVerified ? "Verified account" : "Email unverified",
+  label: user.value?.emailVerified ? t("account.verified_account") : t("common.email_unverified"),
   icon: user.value?.emailVerified ? "i-lucide-circle-check" : "i-lucide-mail",
   color: user.value?.emailVerified ? ("success" as const) : ("warning" as const),
 }));
@@ -80,12 +89,12 @@ const passwordVisibility = computed(() => ({
   current: {
     type: interaction.showCurrent ? "text" : "password",
     icon: interaction.showCurrent ? "i-lucide-eye-off" : "i-lucide-eye",
-    label: interaction.showCurrent ? "Hide current password" : "Show current password",
+    label: interaction.showCurrent ? t("account.hide_current_password") : t("account.show_current_password"),
   },
   next: {
     type: interaction.showNew ? "text" : "password",
     icon: interaction.showNew ? "i-lucide-eye-off" : "i-lucide-eye",
-    label: interaction.showNew ? "Hide new password" : "Show new password",
+    label: interaction.showNew ? t("account.hide_new_password") : t("account.show_new_password"),
   },
 }));
 
@@ -109,7 +118,7 @@ function onPickAvatar(event: Event) {
   if (!file.type.startsWith("image/")) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Use an image file",
+      title: t("account.use_an_image_file"),
       color: "error",
       description: "Avatars must be an image such as JPG, PNG, or WebP.",
     });
@@ -118,7 +127,7 @@ function onPickAvatar(event: Event) {
   if (file.size > MAX_AVATAR_BYTES) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Image too large",
+      title: t("account.image_too_large"),
       color: "error",
       description: "Avatars must be 1 MB or smaller.",
     });
@@ -139,11 +148,11 @@ async function uploadAvatar(file: File) {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     await Promise.all([refresh(), fetchSession({ force: true })]);
-    toast.add({ icon: "i-lucide-circle-check", title: "Photo updated", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("account.photo_updated"), color: "success" });
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       color: "error",
       description: e instanceof Error ? e.message : "Could not upload your photo.",
     });
@@ -155,18 +164,18 @@ async function uploadAvatar(file: File) {
 const passwordSchema = z
   .object({
     currentPassword: z
-      .string("Current password is required")
-      .min(1, "Current password is required"),
+      .string(t("account.current_password_is_required"))
+      .min(1, t("account.current_password_is_required")),
     newPassword: z
-      .string("New password is required")
-      .min(8, "Password must be at least 8 characters")
-      .max(128, "Keep it under 128 characters"),
+      .string(t("account.new_password_is_required"))
+      .min(8, t("common.password_must_be_at_least_8_characters"))
+      .max(128, t("account.keep_it_under_128_characters")),
     confirmPassword: z
-      .string("Please confirm your password")
-      .min(8, "Please confirm your password"),
+      .string(t("common.please_confirm_your_password"))
+      .min(8, t("common.please_confirm_your_password")),
   })
   .refine((value) => value.newPassword === value.confirmPassword, {
-    message: "Passwords do not match",
+    message: t("common.passwords_do_not_match"),
     path: ["confirmPassword"],
   });
 type PasswordSchema = z.output<typeof passwordSchema>;
@@ -187,11 +196,11 @@ async function onSaveName(event: FormSubmitEvent<NameSchema>) {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     await Promise.all([refresh(), fetchSession({ force: true })]);
-    toast.add({ icon: "i-lucide-circle-check", title: "Name updated", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("account.name_updated"), color: "success" });
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       color: "error",
       description: getErrorMessage(e, "Could not update your name."),
     });
@@ -212,7 +221,7 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
       },
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
-    toast.add({ icon: "i-lucide-circle-check", title: "Password changed", color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("account.password_changed"), color: "success" });
     await signOut({
       onSuccess: async () => {
         await navigateTo("/");
@@ -221,7 +230,7 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
+      title: t("common.error"),
       color: "error",
       description: e instanceof Error ? e.message : "Could not change your password.",
     });
@@ -236,12 +245,12 @@ async function removeAvatar() {
   try {
     await updateUser({ image: null });
     await Promise.all([refresh(), fetchSession({ force: true })]);
-    toast.add({ title: "Photo removed", icon: "i-lucide-circle-check", color: "success" });
+    toast.add({ title: t("account.photo_removed"), icon: "i-lucide-circle-check", color: "success" });
   } catch (e) {
     toast.add({
-      title: "Could not remove photo",
+      title: t("account.could_not_remove_photo"),
       color: "error",
-      description: e instanceof Error ? e.message : "Please try again.",
+      description: e instanceof Error ? e.message : t("common.please_try_again"),
     });
   } finally {
     interaction.avatarAction = null;
@@ -263,9 +272,9 @@ async function signOutAllDevices() {
     });
   } catch (e) {
     toast.add({
-      title: "Could not sign out all devices",
+      title: t("account.could_not_sign_out_all_devices"),
       color: "error",
-      description: e instanceof Error ? e.message : "Please try again.",
+      description: e instanceof Error ? e.message : t("common.please_try_again"),
     });
   } finally {
     interaction.signingOut = false;
@@ -277,12 +286,14 @@ async function signOutAllDevices() {
   <UContainer class="max-w-6xl space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-default pb-6">
       <div class="space-y-2">
-        <p class="text-xs font-medium tracking-wider text-muted uppercase">User settings</p>
+        <p class="text-xs font-medium tracking-wider text-muted uppercase">
+          {{ $t("account.user_settings") }}
+        </p>
         <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-          Account Profile &amp; Security
+          {{ $t("account.account_profile_security") }}
         </h1>
         <p class="text-sm text-muted">
-          Manage your public profile, household nicknames, and password.
+          {{ $t("account.manage_your_public_profile_household_nicknames_and_password") }}
         </p>
       </div>
       <UBadge
@@ -301,8 +312,8 @@ async function signOutAllDevices() {
     <UEmpty
       v-else-if="!account"
       icon="i-lucide-user"
-      title="Account unavailable"
-      description="We could not load your profile. Please try again."
+      :title="$t('account.account_unavailable')"
+      :description="$t('account.we_could_not_load_your_profile_please_try_again')"
       :actions="[{ label: 'Try again', onClick: () => refresh() }]"
     />
     <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
@@ -310,9 +321,9 @@ async function signOutAllDevices() {
         <UCard class="rounded-xl" :ui="{ body: 'p-5 sm:p-6' }">
           <UForm :schema="nameSchema" :state="nameState" class="space-y-6" @submit="onSaveName">
             <div class="space-y-1">
-              <h2 class="font-semibold text-highlighted">Identity</h2>
+              <h2 class="font-semibold text-highlighted">{{ $t("account.identity") }}</h2>
               <p class="text-sm text-muted">
-                Your public name and profile picture across all households.
+                {{ $t("account.your_public_name_and_profile_picture_across_all_households") }}
               </p>
             </div>
 
@@ -327,7 +338,7 @@ async function signOutAllDevices() {
               <div class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <UButton
-                    label="Upload photo"
+                    :label="$t('account.upload_photo')"
                     icon="i-lucide-upload"
                     color="neutral"
                     variant="outline"
@@ -338,7 +349,7 @@ async function signOutAllDevices() {
                   />
                   <UButton
                     v-if="account.image"
-                    label="Remove"
+                    :label="$t('common.remove')"
                     color="neutral"
                     variant="ghost"
                     size="sm"
@@ -347,12 +358,12 @@ async function signOutAllDevices() {
                     @click="removeAvatar"
                   />
                 </div>
-                <p class="text-xs text-muted">JPG, PNG, or WebP. Max 1 MB.</p>
+                <p class="text-xs text-muted">{{ $t("account.jpg_png_or_webp_max_1_mb") }}</p>
                 <input
                   ref="fileInput"
                   type="file"
                   accept="image/*"
-                  aria-label="Upload profile photo"
+                  :aria-label="$t('account.upload_profile_photo')"
                   class="sr-only"
                   @change="onPickAvatar"
                 />
@@ -360,9 +371,9 @@ async function signOutAllDevices() {
             </div>
 
             <UFormField
-              label="Email"
+              :label="$t('common.email')"
               name="email"
-              help="Your email is used to sign in and cannot be changed here."
+              :help="$t('account.your_email_is_used_to_sign_in_and_cannot_be_changed_here')"
             >
               <UInput
                 :model-value="account.email"
@@ -373,7 +384,7 @@ async function signOutAllDevices() {
                 size="lg"
               />
             </UFormField>
-            <UFormField label="Display name" name="name" required>
+            <UFormField :label="$t('account.display_name')" name="name" required>
               <UInput
                 v-model="nameState.name"
                 autocomplete="name"
@@ -384,9 +395,9 @@ async function signOutAllDevices() {
               />
             </UFormField>
             <UFormField
-              label="Phone number"
+              :label="$t('common.phone_number')"
               name="phone"
-              description="Include the country code, for example +855."
+              :description="$t('common.include_the_country_code_for_example_855')"
             >
               <UInput
                 v-model="nameState.phone"
@@ -400,7 +411,7 @@ async function signOutAllDevices() {
             </UFormField>
             <UButton
               type="submit"
-              label="Save changes"
+              :label="$t('account.save_changes')"
               icon="i-lucide-check"
               :loading="interaction.savingName"
               :disabled="!profile.nameDirty"
@@ -411,9 +422,9 @@ async function signOutAllDevices() {
 
         <UCard class="rounded-xl" :ui="{ body: 'space-y-5 p-5 sm:p-6' }">
           <div class="space-y-1">
-            <h2 class="font-semibold text-highlighted">Room Profiles</h2>
+            <h2 class="font-semibold text-highlighted">{{ $t("account.room_profiles") }}</h2>
             <p class="text-sm text-muted">
-              Customize your nickname and avatar color in each household.
+              {{ $t("account.customize_your_nickname_and_avatar_color_in_each_household") }}
             </p>
           </div>
           <AccountRoomProfile
@@ -427,10 +438,12 @@ async function signOutAllDevices() {
             class="rounded-lg border border-dashed border-default p-5 text-center"
           >
             <UIcon name="i-lucide-house" class="size-6 text-muted" />
-            <p class="mt-2 text-sm text-muted">Join a room to set how you appear to housemates.</p>
+            <p class="mt-2 text-sm text-muted">
+              {{ $t("account.join_a_room_to_set_how_you_appear_to_housemates") }}
+            </p>
             <UButton
               to="/rooms"
-              label="Find your household"
+              :label="$t('account.find_your_household')"
               color="neutral"
               variant="outline"
               class="mt-4"
@@ -446,13 +459,15 @@ async function signOutAllDevices() {
             @submit="onChangePassword"
           >
             <div class="space-y-1">
-              <h2 class="font-semibold text-highlighted">Password &amp; Security</h2>
+              <h2 class="font-semibold text-highlighted">{{ $t("account.password_security") }}</h2>
               <p class="text-sm text-muted">
-                You'll be signed out after changing your password and need to sign in again.
+                {{
+                  $t("account.you_ll_be_signed_out_after_changing_your_password_and_need_to_sign_in_")
+                }}
               </p>
             </div>
             <div class="max-w-md space-y-4">
-              <UFormField label="Current password" name="currentPassword" required>
+              <UFormField :label="$t('account.current_password')" name="currentPassword" required>
                 <UInput
                   v-model="passwordState.currentPassword"
                   :type="passwordVisibility.current.type"
@@ -475,10 +490,10 @@ async function signOutAllDevices() {
                 </UInput>
               </UFormField>
               <UFormField
-                label="New password"
+                :label="$t('common.new_password')"
                 name="newPassword"
                 required
-                help="Use 8 to 128 characters."
+                :help="$t('account.use_8_to_128_characters')"
               >
                 <UInput
                   v-model="passwordState.newPassword"
@@ -501,7 +516,7 @@ async function signOutAllDevices() {
                   </template>
                 </UInput>
               </UFormField>
-              <UFormField label="Confirm new password" name="confirmPassword" required>
+              <UFormField :label="$t('account.confirm_new_password')" name="confirmPassword" required>
                 <UInput
                   v-model="passwordState.confirmPassword"
                   type="password"
@@ -514,7 +529,7 @@ async function signOutAllDevices() {
             </div>
             <UButton
               type="submit"
-              label="Update password"
+              :label="$t('common.update_password')"
               icon="i-lucide-key-round"
               color="neutral"
               :loading="interaction.savingPassword"
@@ -526,10 +541,12 @@ async function signOutAllDevices() {
 
       <aside class="space-y-6">
         <UCard class="rounded-xl" :ui="{ body: 'space-y-5 p-5' }">
-          <h2 class="text-xs font-semibold tracking-wider text-muted uppercase">Account Summary</h2>
+          <h2 class="text-xs font-semibold tracking-wider text-muted uppercase">
+            {{ $t("account.account_summary") }}
+          </h2>
           <dl class="space-y-5 text-sm">
             <div class="space-y-1.5">
-              <dt class="text-xs text-muted">Active household rooms</dt>
+              <dt class="text-xs text-muted">{{ $t("account.active_household_rooms") }}</dt>
               <dd class="font-semibold text-highlighted">
                 {{ profile.roomsCountLabel }}
               </dd>
@@ -538,31 +555,32 @@ async function signOutAllDevices() {
               </dd>
             </div>
             <div v-if="profile.memberSince" class="space-y-1.5">
-              <dt class="text-xs text-muted">Member since</dt>
+              <dt class="text-xs text-muted">{{ $t("account.member_since") }}</dt>
               <dd>{{ profile.memberSince }}</dd>
             </div>
             <div class="space-y-1.5">
-              <dt class="text-xs text-muted">Sign-in method</dt>
+              <dt class="text-xs text-muted">{{ $t("account.sign_in_method") }}</dt>
               <dd class="flex items-center gap-2">
-                <UIcon name="i-lucide-fingerprint" class="size-4 text-muted" /> Email &amp; password
+                <UIcon name="i-lucide-fingerprint" class="size-4 text-muted" />
+                {{ $t("account.email_password") }}
               </dd>
             </div>
             <div v-if="profile.sessionStarted" class="space-y-1.5 border-t border-default pt-5">
-              <dt class="text-xs text-muted">Current session</dt>
-              <dd>Signed in {{ profile.sessionStarted }}</dd>
+              <dt class="text-xs text-muted">{{ $t("account.current_session") }}</dt>
+              <dd>{{ $t("account.signed_in") }} {{ profile.sessionStarted }}</dd>
             </div>
           </dl>
         </UCard>
         <UCard class="rounded-xl" :ui="{ body: 'space-y-4 p-5' }">
           <h2 class="flex items-center gap-2 font-semibold text-highlighted">
-            <UIcon name="i-lucide-monitor-smartphone" class="size-5 text-muted" /> Active Sessions
+            <UIcon name="i-lucide-monitor-smartphone" class="size-5 text-muted" />
+            {{ $t("account.active_sessions") }}
           </h2>
           <p class="text-sm leading-relaxed text-muted">
-            Lost a device or signed in on a shared computer? Sign out everywhere, including this
-            device.
+            {{ $t("account.lost_a_device_or_signed_in_on_a_shared_computer_sign_out_everywhere_in") }}
           </p>
           <UButton
-            label="Sign out all devices"
+            :label="$t('account.sign_out_all_devices')"
             icon="i-lucide-log-out"
             color="neutral"
             variant="outline"
@@ -573,7 +591,7 @@ async function signOutAllDevices() {
         </UCard>
         <p class="flex items-start gap-2 px-1 text-xs leading-relaxed text-muted">
           <UIcon name="i-lucide-shield-check" class="size-4 shrink-0" />
-          Your households stay separate. Roommates can only see expenses in rooms they belong to.
+          {{ $t("account.your_households_stay_separate_roommates_can_only_see_expenses_in_rooms") }}
         </p>
       </aside>
     </div>

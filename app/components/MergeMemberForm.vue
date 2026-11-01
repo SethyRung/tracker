@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ApiResponse } from "#shared/types/response";
 
+const { t } = useI18n();
+
 type Member = {
   id: string;
   userId: string | null;
@@ -38,10 +40,10 @@ async function merge() {
     if (!isSuccessResponse(result)) throw new Error(result.status.message);
     open.value = false;
     emit("refresh");
-    toast.add({ title: "Roommates merged", color: "success", icon: "i-lucide-circle-check" });
+    toast.add({ title: t("members.roommates_merged"), color: "success", icon: "i-lucide-circle-check" });
   } catch (error) {
     toast.add({
-      title: "Could not merge roommates",
+      title: t("members.could_not_merge_roommates"),
       description: getErrorMessage(error, "Please try again."),
       color: "error",
       duration: 0,
@@ -55,20 +57,22 @@ async function merge() {
 <template>
   <Panel
     v-model:open="open"
-    title="Merge roommates"
-    description="Combine this placeholder with a joined roommate. This cannot be undone."
+    :title="$t('members.merge_roommates')"
+    :description="$t('members.combine_this_placeholder_with_a_joined_roommate_this_cannot_be_undone')"
   >
     <template #body>
       <div class="space-y-4">
-        <UFormField label="Joined roommate"
+        <UFormField :label="$t('members.joined_roommate')"
           ><USelect
             v-model="targetId"
             :items="options"
-            placeholder="Choose a roommate"
+            :placeholder="$t('members.choose_a_roommate')"
             class="w-full"
         /></UFormField>
         <div v-if="source && target" class="space-y-3 rounded-lg border border-default p-4">
-          <p class="text-sm text-muted">Review current month balances before merging:</p>
+          <p class="text-sm text-muted">
+            {{ $t("members.review_current_month_balances_before_merging") }}
+          </p>
           <div
             v-for="member in [source, target]"
             :key="member.id"
@@ -81,14 +85,16 @@ async function merge() {
                 .join(" · ")
             }}</span>
           </div>
-          <p class="text-xs text-muted">All bill history will belong to {{ target.name }}.</p>
+          <p class="text-xs text-muted">
+            {{ $t("members.all_bill_history_will_belong_to") }} {{ target.name }}.
+          </p>
         </div>
       </div>
     </template>
     <template #footer="{ close }">
       <div class="flex w-full justify-end gap-2">
-        <UButton label="Cancel" color="neutral" variant="ghost" @click="close" /><UButton
-          label="Confirm merge"
+        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="close" /><UButton
+          :label="$t('members.confirm_merge')"
           color="primary"
           :disabled="!target"
           :loading="saving"

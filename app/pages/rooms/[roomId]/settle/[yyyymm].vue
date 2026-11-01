@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t, locale } = useI18n();
+
 useHead({ title: "Settle · Tricker" });
 
 const { roomId } = useScopedRoom();
@@ -10,7 +12,9 @@ const toast = useToast();
 
 const yyyymm = computed(() => route.params.yyyymm as string);
 
-const monthLabel = computed(() => toDayJS(yyyymm.value, "YYYY-MM").format("MMMM YYYY"));
+const monthLabel = computed(() =>
+  toDayJS(yyyymm.value, "YYYY-MM").locale(locale.value).format("MMMM YYYY"),
+);
 
 const {
   data,
@@ -82,17 +86,17 @@ async function runMonthAction(action: "close" | "reopen") {
     await refresh();
     toast.add({
       icon: "i-lucide-circle-check",
-      title: action === "close" ? "Month closed" : "Month reopened",
+      title: action === "close" ? t("common.month_closed") : t("common.month_reopened"),
       description:
         action === "close"
-          ? "No further edits or deletions are allowed for this month."
-          : "You can now make edits and deletions again.",
+          ? t("settlement.no_further_edits_or_deletions_are_allowed_for_this_month")
+          : t("settlement.you_can_now_make_edits_and_deletions_again"),
     });
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
-      description: e instanceof Error ? e.message : "Could not update month.",
+      title: t("common.error"),
+      description: e instanceof Error ? e.message : t("common.could_not_update_month"),
     });
   } finally {
     closingMonth.value = false;
@@ -107,16 +111,16 @@ async function runMonthAction(action: "close" | "reopen") {
     >
       <div class="min-w-0 space-y-1.5">
         <p class="flex items-center gap-2 font-sans text-xs tracking-wider text-muted uppercase">
-          Household <span>·</span>
+          {{ $t("common.household") }} <span>·</span>
           <span class="truncate normal-case">{{ currentRoom?.name ?? "Room" }}</span>
         </p>
         <div class="flex flex-wrap items-center gap-3">
           <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-            Settlement
+            {{ $t("settlement.settlement") }}
           </h1>
           <UBadge
             v-if="data?.snapshot && data?.settle"
-            :label="monthClosed ? 'Closed' : 'Open'"
+            :label="monthClosed ? $t('common.closed') : 'Open'"
             :color="monthClosed ? 'neutral' : 'success'"
             variant="subtle"
             :icon="monthClosed ? 'i-lucide-lock' : 'i-lucide-circle-dot'"
@@ -124,14 +128,14 @@ async function runMonthAction(action: "close" | "reopen") {
           />
         </div>
         <p class="text-sm text-muted">
-          {{ monthLabel }} · Review balances and suggested transfers.
+          {{ monthLabel }} {{ $t("settlement.review_balances_and_suggested_transfers") }}
         </p>
       </div>
 
       <div class="flex flex-wrap gap-2">
         <UButton
           icon="i-lucide-arrow-left"
-          label="Back to overview"
+          :label="$t('settlement.back_to_overview')"
           color="neutral"
           variant="subtle"
           :to="`/rooms/${roomId}/dashboard`"
@@ -139,7 +143,7 @@ async function runMonthAction(action: "close" | "reopen") {
         <UButton
           v-if="isAdmin && data?.snapshot && data?.settle"
           :icon="monthClosed ? 'i-lucide-lock-open' : 'i-lucide-lock'"
-          :label="monthClosed ? 'Reopen month' : 'Close month'"
+          :label="monthClosed ? 'Reopen month' : $t('common.close_month')"
           color="neutral"
           variant="outline"
           :loading="closingMonth"
@@ -152,15 +156,15 @@ async function runMonthAction(action: "close" | "reopen") {
       v-if="settleStatus === 'pending' || settleStatus === 'idle'"
       class="grid gap-5 lg:grid-cols-2"
       role="status"
-      aria-label="Loading settlement"
+      :aria-label="$t('settlement.loading_settlement')"
     >
       <USkeleton v-for="i in 2" :key="i" class="h-96 rounded-lg" />
     </div>
 
     <UAlert
       v-else-if="settleStatus === 'error' || !data?.snapshot || !data?.settle"
-      title="Could not load settlement"
-      description="Your room data is unavailable. Please try again."
+      :title="$t('settlement.could_not_load_settlement')"
+      :description="$t('common.your_room_data_is_unavailable_please_try_again')"
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
@@ -185,7 +189,7 @@ async function runMonthAction(action: "close" | "reopen") {
               </span>
               <div class="min-w-0">
                 <h2 class="text-sm font-semibold text-highlighted">
-                  {{ plan.currency }} settlement
+                  {{ plan.currency }} {{ $t("settlement.settlement_2") }}
                 </h2>
                 <p class="mt-0.5 text-xs text-muted">
                   {{ plan.currency === "USD" ? "US dollar ledger" : "Cambodian riel ledger" }}
@@ -197,23 +201,25 @@ async function runMonthAction(action: "close" | "reopen") {
               color="neutral"
               variant="subtle"
               icon="i-lucide-lock"
-              label="Closed"
+              :label="$t('common.closed')"
             />
           </div>
         </template>
 
         <div v-if="!plan.hasActivity" class="space-y-3 px-4 py-14 text-center sm:px-5">
           <UIcon name="i-lucide-receipt-text" class="size-8 text-dimmed" />
-          <h3 class="text-sm font-semibold text-highlighted">No {{ plan.currency }} activity</h3>
+          <h3 class="text-sm font-semibold text-highlighted">
+            {{ $t("settlement.no") }} {{ plan.currency }} {{ $t("settlement.activity") }}
+          </h3>
           <p class="text-sm text-muted">
-            Balances will appear when bills are published this month.
+            {{ $t("settlement.balances_will_appear_when_bills_are_published_this_month") }}
           </p>
         </div>
 
         <template v-else>
           <div class="border-b border-default px-4 py-4 sm:px-5">
             <p class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-              To settle
+              {{ $t("settlement.to_settle") }}
             </p>
             <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p
@@ -222,9 +228,8 @@ async function runMonthAction(action: "close" | "reopen") {
                 {{ transferTotal(plan) }}
               </p>
               <p class="text-xs text-muted">
-                {{ plan.suggestTransfer.length }} suggested transfer{{
-                  plan.suggestTransfer.length === 1 ? "" : "s"
-                }}
+                {{ plan.suggestTransfer.length }} {{ $t("settlement.suggested_transfer")
+                }}{{ plan.suggestTransfer.length === 1 ? "" : "s" }}
               </p>
             </div>
           </div>
@@ -232,7 +237,7 @@ async function runMonthAction(action: "close" | "reopen") {
           <section class="border-b border-default">
             <div class="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
               <h3 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-                Roommate balances
+                {{ $t("settlement.roommate_balances") }}
               </h3>
               <span class="text-xs text-dimmed">{{ monthLabel }}</span>
             </div>
@@ -275,7 +280,7 @@ async function runMonthAction(action: "close" | "reopen") {
           <section class="space-y-3 p-4 sm:p-5">
             <div class="flex items-center justify-between gap-2">
               <h3 class="font-sans text-xs font-medium tracking-wider text-muted uppercase">
-                Suggested transfers
+                {{ $t("settlement.suggested_transfers") }}
               </h3>
               <UIcon name="i-lucide-arrow-right-left" class="size-4 text-dimmed" />
             </div>
@@ -288,8 +293,8 @@ async function runMonthAction(action: "close" | "reopen") {
                 <UIcon name="i-lucide-arrow-right" class="mt-0.5 size-4 shrink-0 text-muted" />
                 <p class="min-w-0 text-sm leading-relaxed wrap-break-word">
                   <span class="font-medium text-highlighted">{{ transfer.fromName }}</span>
-                  pays <span class="font-medium text-highlighted">{{ transfer.toName }}</span>
-                  {{ " "
+                  {{ $t("settlement.pays") }}
+                  <span class="font-medium text-highlighted">{{ transfer.toName }}</span> {{ " "
                   }}<span class="font-sans font-semibold text-highlighted">{{
                     transfer.amountFormatted
                   }}</span>
@@ -298,10 +303,10 @@ async function runMonthAction(action: "close" | "reopen") {
             </ul>
             <div v-else class="flex items-start gap-2 text-sm text-muted">
               <UIcon name="i-lucide-circle-check" class="mt-0.5 size-4 shrink-0 text-success" />
-              <p>Everyone is even. No transfers needed.</p>
+              <p>{{ $t("common.everyone_is_even_no_transfers_needed") }}</p>
             </div>
             <p class="text-xs leading-relaxed text-muted">
-              Suggested transfers are calculated from published bills and their splits.
+              {{ $t("settlement.suggested_transfers_are_calculated_from_published_bills_and_their_spli") }}
             </p>
           </section>
         </template>
@@ -314,23 +319,27 @@ async function runMonthAction(action: "close" | "reopen") {
       :ui="{ footer: 'justify-end' }"
     >
       <template #body>
-        <p class="mb-2 text-sm text-toned">After closing:</p>
+        <p class="mb-2 text-sm text-toned">{{ $t("settlement.after_closing") }}</p>
         <ul class="list-disc space-y-1 pl-5 text-sm text-toned">
-          <li>No edits or deletions</li>
-          <li>Settlement is locked</li>
-          <li>You can re-open later if needed</li>
+          <li>{{ $t("settlement.no_edits_or_deletions") }}</li>
+          <li>{{ $t("settlement.settlement_is_locked") }}</li>
+          <li>{{ $t("settlement.you_can_re_open_later_if_needed") }}</li>
         </ul>
       </template>
 
       <template #footer>
         <UButton
-          label="Cancel"
+          :label="$t('common.cancel')"
           color="neutral"
           variant="ghost"
           :disabled="closingMonth"
           @click="showCloseModal = false"
         />
-        <UButton label="Close month" :loading="closingMonth" @click="runMonthAction('close')" />
+        <UButton
+          :label="$t('common.close_month')"
+          :loading="closingMonth"
+          @click="runMonthAction('close')"
+        />
       </template>
     </UModal>
   </UContainer>

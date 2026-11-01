@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ApiResponse } from "#shared/types/response";
 
+const { t } = useI18n();
+
 const props = defineProps<{
   roomId: string;
   roomName: string;
@@ -25,14 +27,14 @@ async function onConfirm() {
       method: "DELETE",
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
-    toast.add({ icon: "i-lucide-circle-check", title: "Room deleted" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("rooms.room_deleted") });
     open.value = false;
     emits("deleted");
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: "Error",
-      description: e instanceof Error ? e.message : "Could not delete room.",
+      title: t("common.error"),
+      description: e instanceof Error ? e.message : t("rooms.could_not_delete_room"),
     });
   } finally {
     busy.value = false;
@@ -50,22 +52,21 @@ async function onConfirm() {
 
     <template #body>
       <p class="text-toned">
-        This room will disappear from everyone's lists. History is kept for 30 days in case it needs
-        to be restored.
+        {{ $t("rooms.this_room_will_disappear_from_everyone_s_lists_history_is_kept_for_30_") }}
       </p>
     </template>
 
     <template #footer="{ close }">
       <UButton
         v-if="isMD"
-        label="Cancel"
+        :label="$t('common.cancel')"
         color="neutral"
         variant="ghost"
         :disabled="busy"
         @click="close"
       />
       <UButton
-        label="Delete room"
+        :label="$t('rooms.delete_room')"
         color="error"
         :block="!isMD"
         :loading="busy"
