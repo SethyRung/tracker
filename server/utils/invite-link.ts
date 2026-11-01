@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 
 type InviteLookup =
@@ -24,13 +24,6 @@ export async function findValidInvite(token: string): Promise<InviteLookup> {
       ok: false as const,
       code: ApiResponseCode.NotFound,
       message: "This invite link is no longer valid.",
-    };
-  }
-  if (link.usedAt !== null) {
-    return {
-      ok: false as const,
-      code: ApiResponseCode.InvalidRequest,
-      message: "This invite link has already been used.",
     };
   }
   if (now().isAfter(link.expiresAt)) {
@@ -77,8 +70,6 @@ export async function createInviteLink(membershipId: string, roomId: string) {
 }
 
 export async function rotateInviteLink(membershipId: string, roomId: string) {
-  await db
-    .delete(schema.inviteLinks)
-    .where(and(eq(schema.inviteLinks.roomId, roomId), isNull(schema.inviteLinks.usedAt)));
+  await db.delete(schema.inviteLinks).where(eq(schema.inviteLinks.roomId, roomId));
   return createInviteLink(membershipId, roomId);
 }

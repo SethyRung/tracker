@@ -3,7 +3,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponseCode } from "../../shared/types/response";
-import { isValidMonthKey, monthRange } from "../../shared/utils/date";
+import { isValidMonthKey, monthRange, now } from "../../shared/utils/date";
+import { hashToken, INVITE_TOKEN_LENGTH, randomBase62 } from "../../shared/utils/invite-token";
 import { alreadyMaterialized, planDraftForTemplate } from "../../shared/utils/recurring";
 import { formatMoney } from "../../shared/types/money";
 
@@ -40,6 +41,8 @@ let merge: typeof import("../../server/api/rooms/[id]/members/merge.post").defau
 let list: typeof import("../../server/api/rooms/[id]/members.get").default;
 let overview: typeof import("../../server/api/rooms/[id]/overview.get").default;
 let join: typeof import("../../server/api/rooms/join.post").default;
+let previewInvite: typeof import("../../server/api/rooms/invites/[token].get").default;
+let inviteUtils: typeof import("../../server/utils/invite-link");
 let templates: typeof import("../../server/api/rooms/[id]/templates/index.get").default;
 let createCategory: typeof import("../../server/api/rooms/[id]/categories/index.post").default;
 let createMember: typeof import("../../server/api/rooms/[id]/members/index.post").default;
@@ -65,10 +68,15 @@ beforeAll(async () => {
   vi.stubGlobal("requireRoomAdmin", async () => ({ userId: "admin" }));
   vi.stubGlobal("requireRoomContext", async () => ({ userId: "admin", role: "admin" }));
   vi.stubGlobal("requireUserSession", async () => ({ user: joiningUser }));
-  vi.stubGlobal("findValidInvite", async () => ({
-    ok: true,
-    link: { roomId: "room-a", tokenHash: "token" },
-  }));
+  inviteUtils = await import("../../server/utils/invite-link");
+  vi.stubGlobal("findValidInvite", inviteUtils.findValidInvite);
+  vi.stubGlobal("createInviteLink", inviteUtils.createInviteLink);
+  vi.stubGlobal("hashToken", hashToken);
+  vi.stubGlobal("randomBase62", randomBase62);
+  vi.stubGlobal("INVITE_TOKEN_LENGTH", INVITE_TOKEN_LENGTH);
+  vi.stubGlobal("now", now);
+  vi.stubGlobal("useRuntimeConfig", () => ({ public: { siteUrl: "http://localhost:3000" } }));
+  vi.stubGlobal("getRouterParam", () => "token");
   vi.stubGlobal("nextMemberColor", () => "#abcdef");
   vi.stubGlobal(
     "readValidatedBody",
@@ -101,6 +109,7 @@ beforeAll(async () => {
   list = (await import("../../server/api/rooms/[id]/members.get")).default;
   overview = (await import("../../server/api/rooms/[id]/overview.get")).default;
   join = (await import("../../server/api/rooms/join.post")).default;
+  previewInvite = (await import("../../server/api/rooms/invites/[token].get")).default;
   templates = (await import("../../server/api/rooms/[id]/templates/index.get")).default;
   createCategory = (await import("../../server/api/rooms/[id]/categories/index.post")).default;
   createMember = (await import("../../server/api/rooms/[id]/members/index.post")).default;
@@ -111,11 +120,13 @@ afterAll(async () => {
   await client?.close();
 });
 beforeEach(async () => {
+  joiningUser.id = "user-b";
   joiningUser.emailVerified = true;
   joiningUser.phone = "+85512345678";
   await client.exec(`DELETE FROM invite_links; DELETE FROM member_merges; DELETE FROM entry_weights; DELETE FROM entries; DELETE FROM recurring_templates; DELETE FROM categories; DELETE FROM month_snapshots; DELETE FROM room_memberships;
     INSERT INTO room_memberships (id, room_id, user_id, nickname, joined_at, contact_email, contact_phone) VALUES ('placeholder-a', 'room-a', NULL, 'Sokha', '2026-01-01', 'sokha@example.com', '+85512345678'), ('member-a', 'room-a', 'user-a', NULL, '2026-01-03', NULL, NULL);
     INSERT INTO invite_links (token_hash, room_id, created_by_membership_id, expires_at) VALUES ('token', 'room-a', 'member-a', '2099-01-01');`);
+  await client.query("UPDATE invite_links SET token_hash = $1", [await hashToken("token")]);
 });
 
 describe("placeholder room members", () => {
@@ -175,6 +186,55 @@ describe("joining with a placeholder", () => {
     } finally {
       joiningUser.id = "user-b";
     }
+  });
+});
+
+describe("shared room invites", () => {
+  it("lets multiple new members preview and join with the same invite", async () => {
+    const first = await join({ body: { token: "token" } } as never);
+    expect(first.status.code).toBe(ApiResponseCode.Success);
+
+    joiningUser.id = "admin";
+    const preview = await previewInvite({} as never);
+    expect(preview.status.code).toBe(ApiResponseCode.Success);
+    expect(preview.data?.alreadyMember).toBe(false);
+
+    const second = await join({ body: { token: "token" } } as never);
+    expect(second.status.code).toBe(ApiResponseCode.Success);
+    expect(second.data?.membershipId).not.toBe(first.data?.membershipId);
+  });
+
+  it("allows accepting the same invite again without duplicating membership", async () => {
+    const first = await join({ body: { token: "token" } } as never);
+    const second = await join({ body: { token: "token" } } as never);
+    expect(second.data).toMatchObject({
+      membershipId: first.data?.membershipId,
+      alreadyMember: true,
+    });
+  });
+
+  it("rejects an expired invite even after someone has joined", async () => {
+    await join({ body: { token: "token" } } as never);
+    await client.exec("UPDATE invite_links SET expires_at = '2000-01-01'");
+    const result = await join({ body: { token: "token" } } as never);
+    expect(result.status).toMatchObject({
+      code: ApiResponseCode.InvalidRequest,
+      message: "This invite link has expired.",
+    });
+  });
+
+  it("revokes used and unused invites when rotating the room link", async () => {
+    await join({ body: { token: "token" } } as never);
+    const unused = await inviteUtils.createInviteLink("member-a", "room-a");
+    const rotated = await inviteUtils.rotateInviteLink("member-a", "room-a");
+
+    expect(await inviteUtils.findValidInvite("token")).toMatchObject({ ok: false });
+    expect(await inviteUtils.findValidInvite(unused.joinUrl.split("/").pop()!)).toMatchObject({
+      ok: false,
+    });
+    expect(await inviteUtils.findValidInvite(rotated.joinUrl.split("/").pop()!)).toMatchObject({
+      ok: true,
+    });
   });
 });
 

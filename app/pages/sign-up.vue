@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { normalizePhone } from "#shared/utils/contact";
+import { normalizeNationalPhone, PHONE_COUNTRIES } from "#shared/utils/phone-country";
 import * as z from "zod";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 definePageMeta({
   layout: "auth",
@@ -22,27 +22,51 @@ useHead({
 });
 
 const toast = useToast();
+const route = useRoute();
 const signUp = useSignUp("email");
 
 const showPassword = ref(false);
+const countries = computed(() => {
+  const names = new Intl.DisplayNames([locale.value], { type: "region" });
+  return Object.entries(PHONE_COUNTRIES)
+    .map(([value, { callingCode }]) => ({
+      value,
+      callingCode,
+      flag: String.fromCodePoint(...[...value].map((letter) => 127397 + letter.charCodeAt(0))),
+      label: `${names.of(value)} (+${callingCode})`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale.value));
+});
 
 const authError = computed(() => humaniseAuthError(signUp.error.value));
 const isSubmitting = computed(() => signUp.status.value === "pending");
 
-const schema = z.object({
-  firstName: z.string(t("auth.first_name_is_required")).trim().min(1, t("auth.first_name_is_required")),
-  lastName: z.string(t("auth.last_name_is_required")).trim().min(1, t("auth.last_name_is_required")),
-  email: z.email(t("auth.please_enter_a_valid_email_address")),
-  phone: z
-    .string()
-    .refine((value) => !!normalizePhone(value), t("common.use_an_international_phone_number")),
-  password: z
-    .string(t("auth.password_is_required"))
-    .min(8, t("common.password_must_be_at_least_8_characters")),
-  terms: z.boolean(t("auth.you_must_agree_to_the_terms_to_continue")).refine((val) => val === true, {
-    message: t("auth.you_must_agree_to_the_terms_to_continue"),
-  }),
-});
+const schema = z
+  .object({
+    firstName: z
+      .string(t("auth.first_name_is_required"))
+      .trim()
+      .min(1, t("auth.first_name_is_required")),
+    lastName: z
+      .string(t("auth.last_name_is_required"))
+      .trim()
+      .min(1, t("auth.last_name_is_required")),
+    email: z.email(t("auth.please_enter_a_valid_email_address")),
+    country: z.string().refine((value) => !!PHONE_COUNTRIES[value]),
+    phone: z.string(),
+    password: z
+      .string(t("auth.password_is_required"))
+      .min(8, t("common.password_must_be_at_least_8_characters")),
+    terms: z
+      .boolean(t("auth.you_must_agree_to_the_terms_to_continue"))
+      .refine((val) => val === true, {
+        message: t("auth.you_must_agree_to_the_terms_to_continue"),
+      }),
+  })
+  .refine((value) => !!normalizeNationalPhone(value.phone, value.country), {
+    path: ["phone"],
+    message: t("common.enter_a_valid_phone_number"),
+  });
 
 type Schema = z.output<typeof schema>;
 
@@ -50,10 +74,14 @@ const state = reactive<Partial<Schema>>({
   firstName: "",
   lastName: "",
   email: "",
+  country: "KH",
   phone: "",
   password: "",
   terms: false,
 });
+const selectedCountry = computed(() =>
+  countries.value.find(({ value }) => value === state.country),
+);
 
 const fieldUi = {
   label: "font-sans text-xs font-semibold tracking-wider text-toned uppercase",
@@ -71,7 +99,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     email: data.email,
     password: data.password,
     name: fullName,
-    phone: normalizePhone(data.phone)!,
+    phone: normalizeNationalPhone(data.phone, data.country)!,
   });
 
   if (signUp.error.value) return;
@@ -155,25 +183,45 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           />
         </UFormField>
 
-        <UFormField
-          name="phone"
-          :label="$t('common.phone_number')"
-          required
-          :ui="fieldUi"
-          :description="$t('common.include_the_country_code_for_example_855')"
-        >
-          <UInput
-            v-model="state.phone"
-            type="tel"
-            placeholder="+855 12 345 678"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="tel"
-            class="w-full"
-            :ui="inputUi"
-          />
-        </UFormField>
+        <div class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
+          <UFormField name="country" :label="$t('common.country')" required :ui="fieldUi">
+            <USelectMenu
+              v-model="state.country"
+              :items="countries"
+              value-key="value"
+              :search-input="{ placeholder: $t('common.search_countries') }"
+              :filter-fields="['label', 'value']"
+              size="lg"
+              color="neutral"
+              variant="outline"
+              class="w-full"
+              :ui="{ ...inputUi, content: 'min-w-64' }"
+            >
+              <template #default>
+                <span aria-hidden="true">{{ selectedCountry?.flag }}</span>
+                <span>+{{ selectedCountry?.callingCode }}</span>
+                <span class="sr-only">{{ selectedCountry?.label }}</span>
+              </template>
+              <template #item-leading="{ item }">
+                <span aria-hidden="true">{{ item.flag }}</span>
+              </template>
+            </USelectMenu>
+          </UFormField>
+
+          <UFormField name="phone" :label="$t('common.phone_number')" required :ui="fieldUi">
+            <UInput
+              v-model="state.phone"
+              type="tel"
+              :placeholder="state.country === 'KH' ? '012 345 678' : $t('common.phone_number')"
+              size="lg"
+              color="neutral"
+              variant="outline"
+              autocomplete="tel-national"
+              class="w-full"
+              :ui="inputUi"
+            />
+          </UFormField>
+        </div>
 
         <UFormField name="password" :label="$t('auth.password')" required :ui="fieldUi">
           <UInput
@@ -230,7 +278,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
     >
       <span>{{ $t("auth.already_have_an_account") }}</span>
-      <NuxtLink to="/sign-in" class="shrink-0 font-semibold text-primary hover:underline">
+      <NuxtLink
+        :to="{ path: '/sign-in', query: { redirect: route.query.redirect } }"
+        class="shrink-0 font-semibold text-primary hover:underline"
+      >
         {{ $t("auth.sign_in") }}
       </NuxtLink>
     </section>

@@ -20,12 +20,10 @@ export default defineNuxtConfig({
 
   i18n: {
     locales: [
-      { code: "km", language: "km-KH", file: "km.json" },
       { code: "en", language: "en-US", file: "en.json" },
+      { code: "km", language: "km-KH", file: "km.json" },
     ],
-    defaultLocale: "km",
     strategy: "no_prefix",
-    detectBrowserLanguage: { useCookie: true, fallbackLocale: "km" },
   },
 
   ui: {

@@ -20,6 +20,7 @@ useHead({
 });
 
 const toast = useToast();
+const route = useRoute();
 const signIn = useSignIn("email");
 
 const showPassword = ref(false);
@@ -175,7 +176,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
     >
       <span>{{ $t("auth.new_to_tricker_join_your_roommates") }}</span>
-      <NuxtLink to="/sign-up" class="shrink-0 font-semibold text-primary hover:underline">
+      <NuxtLink
+        :to="{ path: '/sign-up', query: { redirect: route.query.redirect } }"
+        class="shrink-0 font-semibold text-primary hover:underline"
+      >
         {{ $t("auth.create_account") }}
       </NuxtLink>
     </section>
