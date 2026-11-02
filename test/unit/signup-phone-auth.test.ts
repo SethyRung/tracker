@@ -14,7 +14,7 @@ function createAuth() {
   });
 }
 
-function signUp(auth: ReturnType<typeof createAuth>, phone?: string) {
+function signUp(auth: ReturnType<typeof createAuth>, phonePrefix?: unknown, phoneNumber?: unknown) {
   return auth.handler(
     new Request("http://localhost:3000/api/auth/sign-up/email", {
       method: "POST",
@@ -23,7 +23,8 @@ function signUp(auth: ReturnType<typeof createAuth>, phone?: string) {
         name: "Sokha",
         email: "sokha@example.com",
         password: "password123",
-        ...(phone === undefined ? {} : { phone }),
+        phonePrefix,
+        phoneNumber,
       }),
     }),
   );
@@ -34,15 +35,39 @@ describe("phone number at sign-up", () => {
     expect((await signUp(createAuth())).status).toBe(400);
   });
 
-  it("accepts and normalizes an international phone without verification", async () => {
-    const response = await signUp(createAuth(), "+855 12 345 678");
+  it("accepts separate prefix and number without verification", async () => {
+    const response = await signUp(createAuth(), "+855", "12 345 678");
     expect(response.status).toBe(200);
     expect((await response.json()).user.phone).toBe("+85512345678");
   });
 
-  it("includes the phone in the authenticated session", async () => {
+  it.each([
+    ["+855", "0974588804", "+855974588804"],
+    ["+855", "974588804", "+855974588804"],
+    ["+44", "020 7946 0018", "+442079460018"],
+    ["+39", "02 1234 5678", "+390212345678"],
+    ["+7", "+7 800 555 3535", "+78005553535"],
+  ])("normalizes %s %s on the server before saving", async (prefix, number, expected) => {
+    const response = await signUp(createAuth(), prefix, number);
+    expect(response.status).toBe(200);
+    expect((await response.json()).user.phone).toBe(expected);
+  });
+
+  it.each([
+    [undefined, "0974588804"],
+    ["+855", undefined],
+    ["+855", ""],
+    [855, "0974588804"],
+    ["+855", 974588804],
+    ["+999", "0974588804"],
+    ["+855", "+1 202 555 0123"],
+  ])("rejects invalid phone parts %s %s", async (prefix, number) => {
+    expect((await signUp(createAuth(), prefix, number)).status).toBe(400);
+  });
+
+  it("includes the normalized phone in the authenticated session", async () => {
     const auth = createAuth();
-    const response = await signUp(auth, "+85512345678");
+    const response = await signUp(auth, "+855", "012 345 678");
     const cookie = response.headers
       .getSetCookie()
       .map((value) => value.split(";")[0])
@@ -55,7 +80,7 @@ describe("phone number at sign-up", () => {
 
   it("lets a signed-in user clear their phone number", async () => {
     const auth = createAuth();
-    const signUpResponse = await signUp(auth, "+85512345678");
+    const signUpResponse = await signUp(auth, "+855", "12345678");
     const cookie = signUpResponse.headers
       .getSetCookie()
       .map((value) => value.split(";")[0])

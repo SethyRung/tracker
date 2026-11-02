@@ -26,6 +26,7 @@ const route = useRoute();
 const signUp = useSignUp("email");
 
 const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 const countries = computed(() => {
   const names = new Intl.DisplayNames([locale.value], { type: "region" });
   return Object.entries(PHONE_COUNTRIES)
@@ -57,6 +58,9 @@ const schema = z
     password: z
       .string(t("auth.password_is_required"))
       .min(8, t("common.password_must_be_at_least_8_characters")),
+    confirmPassword: z
+      .string(t("common.please_confirm_your_password"))
+      .min(1, t("common.please_confirm_your_password")),
     terms: z
       .boolean(t("auth.you_must_agree_to_the_terms_to_continue"))
       .refine((val) => val === true, {
@@ -66,6 +70,10 @@ const schema = z
   .refine((value) => !!normalizeNationalPhone(value.phone, value.country), {
     path: ["phone"],
     message: t("common.enter_a_valid_phone_number"),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    path: ["confirmPassword"],
+    message: t("common.passwords_do_not_match"),
   });
 
 type Schema = z.output<typeof schema>;
@@ -77,6 +85,7 @@ const state = reactive<Partial<Schema>>({
   country: "KH",
   phone: "",
   password: "",
+  confirmPassword: "",
   terms: false,
 });
 const selectedCountry = computed(() =>
@@ -95,12 +104,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   const { data } = event;
   const fullName = `${data.firstName} ${data.lastName}`;
 
-  await signUp.execute({
+  const credentials = {
     email: data.email,
     password: data.password,
     name: fullName,
-    phone: normalizeNationalPhone(data.phone, data.country)!,
-  });
+    phonePrefix: `+${PHONE_COUNTRIES[data.country]!.callingCode}`,
+    phoneNumber: data.phone,
+  };
+  await signUp.execute(credentials);
 
   if (signUp.error.value) return;
 
@@ -243,6 +254,38 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 size="xs"
                 :aria-label="showPassword ? $t('auth.hide_password') : $t('auth.show_password')"
                 @click="showPassword = !showPassword"
+              />
+            </template>
+          </UInput>
+        </UFormField>
+
+        <UFormField
+          name="confirmPassword"
+          :label="$t('auth.confirm_password')"
+          required
+          :ui="fieldUi"
+        >
+          <UInput
+            v-model="state.confirmPassword"
+            :type="showConfirmPassword ? 'text' : 'password'"
+            :placeholder="$t('auth.confirm_your_password')"
+            size="lg"
+            color="neutral"
+            variant="outline"
+            autocomplete="new-password"
+            class="w-full"
+            :ui="{ ...inputUi, trailing: 'pe-1.5' }"
+          >
+            <template #trailing>
+              <UButton
+                :icon="showConfirmPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                :aria-label="
+                  showConfirmPassword ? $t('auth.hide_password') : $t('auth.show_password')
+                "
+                @click="showConfirmPassword = !showConfirmPassword"
               />
             </template>
           </UInput>

@@ -254,13 +254,28 @@ export function normalizeNationalPhone(value: string, country: string): string |
 
   const number = value.trim().replace(/[ ()-]/g, "");
   const prefix = `+${metadata.callingCode}`;
-  if (number.startsWith("+")) {
-    return number.startsWith(prefix) ? normalizePhone(number) : null;
-  }
+  const international = number.startsWith("+");
+  if (international && !number.startsWith(prefix)) return null;
+  const local = number.startsWith(prefix) ? number.slice(prefix.length) : number;
+  const nationalPrefix =
+    !international || metadata.nationalPrefix === "0" ? metadata.nationalPrefix : undefined;
 
   const national =
-    metadata.nationalPrefix && number.startsWith(metadata.nationalPrefix)
-      ? number.slice(metadata.nationalPrefix.length)
-      : number;
+    nationalPrefix && local.startsWith(nationalPrefix) ? local.slice(nationalPrefix.length) : local;
   return normalizePhone(`${prefix}${national}`);
+}
+
+export function normalizeInternationalPhone(value: string): string | null {
+  const number = value.trim().replace(/[ ()-]/g, "");
+  const country = Object.keys(PHONE_COUNTRIES).find((country) =>
+    number.startsWith(`+${PHONE_COUNTRIES[country]!.callingCode}`),
+  );
+  return country ? normalizeNationalPhone(number, country) : normalizePhone(number);
+}
+
+export function normalizePhoneParts(phonePrefix: string, phoneNumber: string): string | null {
+  const country = Object.keys(PHONE_COUNTRIES).find(
+    (country) => `+${PHONE_COUNTRIES[country]!.callingCode}` === phonePrefix,
+  );
+  return country ? normalizeNationalPhone(phoneNumber, country) : null;
 }

@@ -1,6 +1,6 @@
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { defineServerAuth } from "@nuxtjs/better-auth/config";
-import { normalizePhone } from "../shared/utils/contact";
+import { normalizeInternationalPhone, normalizePhoneParts } from "../shared/utils/phone-country";
 
 export default defineServerAuth({
   user: {
@@ -13,7 +13,14 @@ export default defineServerAuth({
       const body = ctx.body;
       const phoneInput =
         body && typeof body === "object" && "phone" in body ? body.phone : undefined;
-      const phone = typeof phoneInput === "string" ? normalizePhone(phoneInput) : null;
+      const phone =
+        ctx.path === "/sign-up/email"
+          ? typeof body?.phonePrefix === "string" && typeof body?.phoneNumber === "string"
+            ? normalizePhoneParts(body.phonePrefix, body.phoneNumber)
+            : null
+          : typeof phoneInput === "string"
+            ? normalizeInternationalPhone(phoneInput)
+            : null;
       if (
         (ctx.path === "/sign-up/email" || (phoneInput !== undefined && phoneInput !== null)) &&
         !phone

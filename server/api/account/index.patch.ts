@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizePhone } from "../../../shared/utils/contact";
+import { normalizeInternationalPhone } from "../../../shared/utils/phone-country";
 
 const bodySchema = z.object({
   name: z
@@ -9,7 +9,7 @@ const bodySchema = z.object({
     .max(80, "Name must be at most 80 characters"),
   phone: z
     .string()
-    .refine((value) => !!normalizePhone(value), "Use an international phone number")
+    .refine((value) => !!normalizeInternationalPhone(value), "Use an international phone number")
     .nullable()
     .optional(),
 });
@@ -19,7 +19,11 @@ export default defineEventHandler(async (event) => {
   const body = await readValidatedBody(event, bodySchema.parse);
 
   const phone =
-    body.phone === undefined ? undefined : body.phone ? normalizePhone(body.phone)! : null;
+    body.phone === undefined
+      ? undefined
+      : body.phone
+        ? normalizeInternationalPhone(body.phone)!
+        : null;
   await serverAuth().api.updateUser({
     body: { name: body.name, ...(phone !== undefined ? { phone } : {}) },
     headers: event.headers,

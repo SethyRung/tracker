@@ -32,4 +32,10 @@ describe("account phone", () => {
     expect(response.status.code).toBe(ApiResponseCode.Success);
     expect(response.data).toMatchObject({ name: "Sokha", phone: "+85512345678" });
   });
+
+  it("drops the domestic prefix before saving and returning the phone", async () => {
+    const response = await update({ body: { name: "Sokha", phone: "+855 0974588804" } } as never);
+    expect(auth.profile.phone).toBe("+855974588804");
+    expect(response.data.phone).toBe("+855974588804");
+  });
 });
