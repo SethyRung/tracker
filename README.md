@@ -49,6 +49,10 @@ bun run fmt:check    # oxfmt --check
 
 Requires Bun and a `DATABASE_URL` env var pointing at Neon.
 
+With `DATABASE_DRIVER=neon-http`, ordinary queries use HTTP. Room joins, member updates, and
+member merges use `withDbTransaction`, which opens a Neon WebSocket connection for the transaction
+and closes it when the operation finishes. Local Postgres uses its configured transaction driver.
+
 ## Repository Layout
 
 ```

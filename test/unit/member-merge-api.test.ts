@@ -46,6 +46,7 @@ let inviteUtils: typeof import("../../server/utils/invite-link");
 let templates: typeof import("../../server/api/rooms/[id]/templates/index.get").default;
 let createCategory: typeof import("../../server/api/rooms/[id]/categories/index.post").default;
 let createMember: typeof import("../../server/api/rooms/[id]/members/index.post").default;
+let updateMember: typeof import("../../server/api/rooms/[id]/members/[mid]/index.patch").default;
 let settlement: typeof import("../../server/api/rooms/[id]/settle/[yyyymm].get").default;
 let client: PGlite;
 
@@ -66,7 +67,12 @@ beforeAll(async () => {
   vi.stubGlobal("defineEventHandler", (handler: unknown) => handler);
   vi.stubGlobal("getRoomId", () => "room-a");
   vi.stubGlobal("requireRoomAdmin", async () => ({ userId: "admin" }));
-  vi.stubGlobal("requireRoomContext", async () => ({ userId: "admin", role: "admin" }));
+  vi.stubGlobal("requireRoomContext", async () => ({
+    userId: "admin",
+    role: "admin",
+    membership: { id: "admin-member" },
+  }));
+  vi.stubGlobal("getMembershipId", () => "placeholder-a");
   vi.stubGlobal("requireUserSession", async () => ({ user: joiningUser }));
   inviteUtils = await import("../../server/utils/invite-link");
   vi.stubGlobal("findValidInvite", inviteUtils.findValidInvite);
@@ -113,6 +119,7 @@ beforeAll(async () => {
   templates = (await import("../../server/api/rooms/[id]/templates/index.get")).default;
   createCategory = (await import("../../server/api/rooms/[id]/categories/index.post")).default;
   createMember = (await import("../../server/api/rooms/[id]/members/index.post")).default;
+  updateMember = (await import("../../server/api/rooms/[id]/members/[mid]/index.patch")).default;
   settlement = (await import("../../server/api/rooms/[id]/settle/[yyyymm].get")).default;
 });
 afterAll(async () => {
@@ -130,6 +137,13 @@ beforeEach(async () => {
 });
 
 describe("placeholder room members", () => {
+  it("lets an admin update a placeholder inside a transaction", async () => {
+    const result = await updateMember({ body: { nickname: "Dara" } } as never);
+    expect(result.status.code).toBe(ApiResponseCode.Success);
+    const members = await list({} as never);
+    expect(members.data.find((member) => member.id === "placeholder-a")?.nickname).toBe("Dara");
+  });
+
   it("lets an admin add a member without an account", async () => {
     const result = await createMember({
       body: { name: "Dara", email: "Dara@Example.com", phone: "+855 12 345 999" },

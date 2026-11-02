@@ -1,7 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { db, schema } from "@nuxthub/db";
+import { schema } from "@nuxthub/db";
 import { z } from "zod";
 import { normalizeEmail, normalizePhone } from "../../../shared/utils/contact";
+import { withDbTransaction } from "../../utils/db-transaction";
 
 const bodySchema = z.object({
   token: z
@@ -24,7 +25,7 @@ export default defineEventHandler(async (event) => {
   }
   const { link } = found;
 
-  return db.transaction(async (tx) => {
+  return withDbTransaction(async (tx) => {
     await tx
       .select({ id: schema.rooms.id })
       .from(schema.rooms)
