@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContextMenuItem, DropdownMenuItem, TableColumn } from "@nuxt/ui";
+import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
 import { CalendarDate, today } from "@internationalized/date";
 import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
 
@@ -194,6 +194,8 @@ const interaction = shallowReactive({
   formOpen: false,
   publishingId: null as string | null,
   entryToRemove: null as Entry | null,
+  actionsOpen: false,
+  actionEntry: null as Entry | null,
   get removeOpen(): boolean {
     return this.entryToRemove !== null;
   },
@@ -253,6 +255,8 @@ watch([roomId, () => month.value.key], () => {
   clearFilters();
   interaction.formOpen = false;
   interaction.entryToRemove = null;
+  interaction.actionsOpen = false;
+  interaction.actionEntry = null;
 });
 
 watch(
@@ -294,7 +298,12 @@ watch(
       color: "error",
       icon: "i-lucide-circle-alert",
       actions: [
-        { label: t("common.try_again"), color: "error", variant: "outline", onClick: () => refresh() },
+        {
+          label: t("common.try_again"),
+          color: "error",
+          variant: "outline",
+          onClick: () => refresh(),
+        },
       ],
     });
   },
@@ -311,7 +320,11 @@ async function onRemoveEntry(close: () => void) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await refresh();
-    toast.add({ icon: "i-lucide-circle-check", title: t("entries.bill_deleted"), color: "success" });
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("entries.bill_deleted"),
+      color: "success",
+    });
   } catch (error) {
     toast.add({
       title: t("entries.could_not_delete_bill"),
@@ -336,7 +349,11 @@ async function onPublish(entry: Entry) {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     await refresh();
-    toast.add({ icon: "i-lucide-circle-check", title: t("entries.bill_published"), color: "success" });
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("entries.bill_published"),
+      color: "success",
+    });
   } catch (error) {
     toast.add({
       title: t("entries.could_not_publish_bill"),
@@ -387,8 +404,29 @@ function entryActions(entry: Entry): DropdownMenuItem[] {
   return items;
 }
 
-function contextActions(entry: Entry): ContextMenuItem[] {
-  return entryActions(entry) as ContextMenuItem[];
+const actionItems = computed(() => {
+  const entry = interaction.actionEntry;
+  if (!entry) return [];
+  return entryActions(entry).map((item) =>
+    item.label === t("entries.publish_bill")
+      ? { ...item, loading: interaction.publishingId === entry.id }
+      : item,
+  );
+});
+const actionEntryDescription = computed(() => {
+  const entry = interaction.actionEntry;
+  if (!entry) return undefined;
+  return `${entry.shortDate} · ${entry.payerName} · ${entry.formattedAmount}`;
+});
+
+function openEntryActions(entry: Entry) {
+  if (!canEdit(entry)) return;
+  interaction.actionEntry = entry;
+  interaction.actionsOpen = true;
+}
+
+function onEntryActionsLeave() {
+  if (!interaction.actionsOpen) interaction.actionEntry = null;
 }
 
 const columns: TableColumn<Entry>[] = [
@@ -580,30 +618,22 @@ const columns: TableColumn<Entry>[] = [
 
         <template v-else>
           <ul class="divide-y divide-default lg:hidden">
-            <UContextMenu
-              v-for="entry in visible.entries"
-              :key="entry.id"
-              :items="contextActions(entry)"
-            >
-              <li class="flex items-start gap-2.5 px-3 py-4 sm:px-5">
+            <li v-for="entry in visible.entries" :key="entry.id">
+              <component
+                :is="canEdit(entry) ? 'button' : 'div'"
+                :disabled="!canEdit(entry)"
+                class="flex w-full items-start gap-2.5 px-3 py-4 text-left not-disabled:active:bg-muted sm:px-5"
+                @click="canEdit(entry) && openEntryActions(entry)"
+              >
                 <div
                   class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-toned"
                 >
                   <UIcon :name="entry.icon" class="size-4" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
-                  <component
-                    :is="canEdit(entry) ? 'button' : 'p'"
-                    type="button"
-                    class="block w-full truncate text-left text-sm font-semibold text-highlighted"
-                    :class="{
-                      'cursor-pointer hover:underline focus-visible:outline-primary':
-                        canEdit(entry),
-                    }"
-                    @click="canEdit(entry) && editEntry(entry)"
-                  >
+                  <p class="truncate text-sm font-semibold text-highlighted">
                     {{ entry.title }}
-                  </component>
+                  </p>
                   <p class="truncate text-xs text-muted">
                     {{ entry.shortDate }} · {{ entry.payerName }}
                   </p>
@@ -632,8 +662,8 @@ const columns: TableColumn<Entry>[] = [
                     :ui="{ label: 'truncate' }"
                   />
                 </div>
-              </li>
-            </UContextMenu>
+              </component>
+            </li>
           </ul>
 
           <UTable
@@ -822,6 +852,14 @@ const columns: TableColumn<Entry>[] = [
       :load-error="status === 'error' || (status === 'success' && !ledger)"
       :month-closed="status === 'success' && !!ledger?.monthClosed"
       @refresh="refresh"
+    />
+
+    <ActionDrawer
+      v-model:open="interaction.actionsOpen"
+      :title="interaction.actionEntry?.title"
+      :description="actionEntryDescription"
+      :items="actionItems"
+      @leave="onEntryActionsLeave"
     />
 
     <RemoveModal

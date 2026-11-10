@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from "@nuxt/ui";
 import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
 
 const { t, locale } = useI18n();
@@ -65,7 +66,12 @@ watch(
       color: "error",
       icon: "i-lucide-circle-alert",
       actions: [
-        { label: t("common.try_again"), color: "error", variant: "outline", onClick: () => refresh() },
+        {
+          label: t("common.try_again"),
+          color: "error",
+          variant: "outline",
+          onClick: () => refresh(),
+        },
       ],
     });
   },
@@ -85,13 +91,66 @@ function categoryName(id: string | null) {
   return (id && overview.value?.categoryById.get(id)?.name) || "Uncategorized";
 }
 
-function billPath(entry: NonNullable<typeof overview.value>["entries"][number]) {
-  const canEdit =
-    isAdmin.value || (entry.status === "published" && entry.createdByUserId === user.value?.id);
-  return canEdit && !overview.value?.monthClosed
-    ? `${entriesPath.value}?edit=${entry.id}`
-    : entriesPath.value;
+type OverviewEntry = NonNullable<typeof overview.value>["entries"][number];
+
+function canEditBill(entry: OverviewEntry) {
+  return (
+    (isAdmin.value || (entry.status === "published" && entry.createdByUserId === user.value?.id)) &&
+    !overview.value?.monthClosed
+  );
 }
+
+function billActions(entry: OverviewEntry): DropdownMenuItem[] {
+  const items: DropdownMenuItem[] = [];
+  if (canEditBill(entry)) {
+    items.push({
+      label: t("entries.edit_bill"),
+      icon: "i-lucide-pencil",
+      onSelect: () => navigateTo(`${entriesPath.value}?edit=${entry.id}`),
+    });
+    if (isAdmin.value && entry.templateId) {
+      items.push({
+        label: t("entries.edit_template"),
+        icon: "i-lucide-repeat-2",
+        onSelect: () =>
+          navigateTo(
+            entry.categoryId
+              ? `/rooms/${roomId.value}/categories?edit=${entry.categoryId}`
+              : `/rooms/${roomId.value}/categories`,
+          ),
+      });
+    }
+  }
+  items.push({
+    label: t("dashboard.view_ledger"),
+    icon: "i-lucide-list",
+    onSelect: () => navigateTo(entriesPath.value),
+  });
+  return items;
+}
+
+const actionEntry = ref<OverviewEntry | null>(null);
+const actionsOpen = ref(false);
+const actionItems = computed(() => (actionEntry.value ? billActions(actionEntry.value) : []));
+const actionDescription = computed(() => {
+  const entry = actionEntry.value;
+  if (!entry) return undefined;
+  return `${toDayJS(entry.date).tz(PHNOM_PENH_TZ).locale(locale.value).format("MMM D")} · ${memberLabel(entry.paidByMembershipId)} · ${money(entry.amountMinor, entry.currency)}`;
+});
+
+function openBillActions(entry: OverviewEntry) {
+  actionEntry.value = entry;
+  actionsOpen.value = true;
+}
+
+function onBillActionsLeave() {
+  if (!actionsOpen.value) actionEntry.value = null;
+}
+
+watch(roomId, () => {
+  actionsOpen.value = false;
+  actionEntry.value = null;
+});
 
 function exportCsv() {
   if (!overview.value) return;
@@ -322,9 +381,9 @@ function exportCsv() {
 
           <ul v-if="overview.recentEntries.length" class="divide-y divide-default">
             <li v-for="entry in overview.recentEntries" :key="entry.id">
-              <NuxtLink
-                :to="billPath(entry)"
-                class="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
+              <button
+                class="flex w-full items-start gap-2.5 px-3 py-4 text-left not-disabled:active:bg-muted sm:px-5"
+                @click="openBillActions(entry)"
               >
                 <span
                   class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-toned"
@@ -358,13 +417,15 @@ function exportCsv() {
                     variant="subtle"
                   />
                 </div>
-              </NuxtLink>
+              </button>
             </li>
           </ul>
 
           <div v-else class="space-y-3 px-4 py-12 text-center">
             <UIcon name="i-lucide-receipt" class="size-8 text-dimmed" />
-            <p class="text-sm font-medium text-highlighted">{{ $t("common.no_bills_this_month") }}</p>
+            <p class="text-sm font-medium text-highlighted">
+              {{ $t("common.no_bills_this_month") }}
+            </p>
             <p class="text-sm text-muted">
               {{
                 overview.monthClosed
@@ -425,7 +486,11 @@ function exportCsv() {
               </p>
             </div>
             <p class="text-xs leading-relaxed text-muted">
-              {{ $t("dashboard.calculated_from_published_bills_and_each_bill_s_split_usd_and_khr_stay") }}
+              {{
+                $t(
+                  "dashboard.calculated_from_published_bills_and_each_bill_s_split_usd_and_khr_stay",
+                )
+              }}
             </p>
             <UButton
               block
@@ -508,6 +573,18 @@ function exportCsv() {
         </aside>
       </div>
     </template>
+
+    <ActionDrawer
+      v-model:open="actionsOpen"
+      :title="
+        actionEntry
+          ? entryTitle(actionEntry.notes, categoryName(actionEntry.categoryId))
+          : undefined
+      "
+      :description="actionDescription"
+      :items="actionItems"
+      @leave="onBillActionsLeave"
+    />
 
     <MembersInviteModal v-if="isAdmin" v-model:open="inviteOpen" :room-id="roomId" />
   </UContainer>

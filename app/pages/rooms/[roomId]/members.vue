@@ -211,6 +211,8 @@ const interaction = shallowReactive({
   nicknameOpen: false,
   placeholderOpen: false,
   inviteOpen: false,
+  actionsOpen: false,
+  actionMember: null as MemberRow | null,
   memberToRemove: null as MemberRow | null,
   memberToMerge: null as MemberRow | null,
   get removeOpen(): boolean {
@@ -236,11 +238,32 @@ function openNickname(row: MemberRow) {
   else interaction.placeholderOpen = true;
 }
 
+const actionItems = computed(() => interaction.actionMember?.actions ?? []);
+const actionMemberDescription = computed(() => {
+  const member = interaction.actionMember;
+  if (!member) return undefined;
+  return member.emailDisplay === "—"
+    ? member.roleLabel
+    : `${member.roleLabel} · ${member.emailDisplay}`;
+});
+
+function openMemberActions(row: MemberRow) {
+  if (!row.actions.length) return;
+  interaction.actionMember = row;
+  interaction.actionsOpen = true;
+}
+
+function onMemberActionsLeave() {
+  if (!interaction.actionsOpen) interaction.actionMember = null;
+}
+
 watch(roomId, () => {
   filters.search = "";
   interaction.nicknameOpen = false;
   interaction.placeholderOpen = false;
   interaction.inviteOpen = false;
+  interaction.actionsOpen = false;
+  interaction.actionMember = null;
   interaction.memberToRemove = null;
   interaction.memberToMerge = null;
 });
@@ -299,7 +322,11 @@ async function onRemoveMember(close: () => void) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await refreshAll();
-    toast.add({ icon: "i-lucide-circle-check", title: t("members.roommate_removed"), color: "success" });
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("members.roommate_removed"),
+      color: "success",
+    });
   } catch (error) {
     toast.add({
       title: t("members.could_not_remove_roommate"),
@@ -340,7 +367,11 @@ const columns: TableColumn<MemberRow>[] = [
         <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
           {{ $t("common.members") }}
         </h1>
-        <i18n-t keypath="members.roommates_in_room_description" tag="p" class="max-w-lg text-sm text-muted">
+        <i18n-t
+          keypath="members.roommates_in_room_description"
+          tag="p"
+          class="max-w-lg text-sm text-muted"
+        >
           <template #room>
             <span class="font-medium text-default">{{ roomName }}</span>
           </template>
@@ -424,8 +455,12 @@ const columns: TableColumn<MemberRow>[] = [
 
         <template v-else>
           <ul class="divide-y divide-default lg:hidden">
-            <UContextMenu v-for="row in visible.rows" :key="row.id" :items="row.actions">
-              <li class="flex items-start gap-2.5 px-3 py-4 sm:px-5">
+            <li v-for="row in visible.rows" :key="row.id">
+              <component
+                :is="row.actions.length ? 'button' : 'div'"
+                class="flex w-full items-start gap-2.5 px-3 py-4 text-left not-disabled:active:bg-muted sm:px-5"
+                @click="row.actions.length && openMemberActions(row)"
+              >
                 <UAvatar
                   :src="row.avatarUrl || undefined"
                   :text="row.initials"
@@ -433,20 +468,12 @@ const columns: TableColumn<MemberRow>[] = [
                   :ui="row.avatarUi"
                 />
                 <div class="min-w-0 flex-1 space-y-1">
-                  <component
-                    :is="row.canEdit ? 'button' : 'p'"
-                    :type="row.canEdit ? 'button' : undefined"
-                    class="block w-full truncate text-left text-sm font-semibold text-highlighted"
-                    :class="{
-                      'cursor-pointer hover:underline focus-visible:outline-primary': row.canEdit,
-                    }"
-                    @click="openNickname(row)"
-                  >
+                  <p class="truncate text-sm font-semibold text-highlighted">
                     {{ row.name }}
                     <span v-if="row.isYou" class="font-sans text-xs font-normal text-dimmed">{{
                       $t("common.you_2")
                     }}</span>
-                  </component>
+                  </p>
                   <p class="truncate font-sans text-xs text-muted">{{ row.emailDisplay }}</p>
                   <p class="font-sans text-[11px] text-dimmed">
                     {{ row.userId ? `Joined ${row.joinedLabel}` : $t("members.not_joined") }}
@@ -468,8 +495,8 @@ const columns: TableColumn<MemberRow>[] = [
                     {{ position.formatted }}
                   </p>
                 </div>
-              </li>
-            </UContextMenu>
+              </component>
+            </li>
           </ul>
 
           <UTable
@@ -586,6 +613,14 @@ const columns: TableColumn<MemberRow>[] = [
       :source="interaction.memberToMerge"
       :members="directory?.rows ?? []"
       @refresh="refreshAll"
+    />
+
+    <ActionDrawer
+      v-model:open="interaction.actionsOpen"
+      :title="interaction.actionMember?.name"
+      :description="actionMemberDescription"
+      :items="actionItems"
+      @leave="onMemberActionsLeave"
     />
 
     <RemoveModal

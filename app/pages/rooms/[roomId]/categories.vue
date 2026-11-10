@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContextMenuItem, DropdownMenuItem, TableColumn } from "@nuxt/ui";
+import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
 
 const { t, locale } = useI18n();
 
@@ -80,7 +80,9 @@ const directory = computed(() => {
         published.find((entry) => entry.id === category.currentEntryId) ??
         published.find((entry) => template && entry.templateId === template.id);
       const snapshot = template?.memberSnapshot ?? [];
-      const split = snapshot.length ? splitLabel(snapshot, memberName) : t("categories.set_on_each_bill");
+      const split = snapshot.length
+        ? splitLabel(snapshot, memberName)
+        : t("categories.set_on_each_bill");
       const splitSummary =
         snapshot.length === 2
           ? `${snapshot.map((weight) => Math.round(weight.weightBps / 100)).join("/")} split`
@@ -236,6 +238,8 @@ const visible = computed(() => {
 const interaction = shallowReactive({
   editing: null as CategoryRow | null,
   formOpen: false,
+  actionsOpen: false,
+  actionCategory: null as CategoryRow | null,
   categoryToRemove: null as CategoryRow | null,
   get removeOpen(): boolean {
     return this.categoryToRemove !== null;
@@ -264,6 +268,8 @@ function clearFilters() {
 watch(roomId, () => {
   clearFilters();
   interaction.formOpen = false;
+  interaction.actionsOpen = false;
+  interaction.actionCategory = null;
   interaction.categoryToRemove = null;
 });
 
@@ -326,7 +332,11 @@ async function onRemoveCategory(close: () => void) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await refreshAll();
-    toast.add({ icon: "i-lucide-circle-check", title: t("categories.category_removed"), color: "success" });
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("categories.category_removed"),
+      color: "success",
+    });
   } catch (error) {
     toast.add({
       title: t("categories.could_not_remove_category"),
@@ -351,8 +361,18 @@ function categoryActions(row: CategoryRow): DropdownMenuItem[] {
   ];
 }
 
-function contextActions(row: CategoryRow): ContextMenuItem[] {
-  return categoryActions(row) as ContextMenuItem[];
+const actionItems = computed(() =>
+  interaction.actionCategory ? categoryActions(interaction.actionCategory) : [],
+);
+
+function openCategoryActions(row: CategoryRow) {
+  if (!permissions.value.isAdmin) return;
+  interaction.actionCategory = row;
+  interaction.actionsOpen = true;
+}
+
+function onCategoryActionsLeave() {
+  if (!interaction.actionsOpen) interaction.actionCategory = null;
 }
 
 const columns: TableColumn<CategoryRow>[] = [
@@ -361,7 +381,11 @@ const columns: TableColumn<CategoryRow>[] = [
   { id: "policy", header: "Schedule / cap" },
   { id: "split", header: t("categories.default_split") },
   { id: "month", header: monthLabel },
-  { id: "actions", header: t("common.actions"), meta: { class: { th: "sr-only", td: "text-right" } } },
+  {
+    id: "actions",
+    header: t("common.actions"),
+    meta: { class: { th: "sr-only", td: "text-right" } },
+  },
 ];
 </script>
 
@@ -379,7 +403,9 @@ const columns: TableColumn<CategoryRow>[] = [
           {{ $t("common.categories") }}
         </h1>
         <p class="max-w-lg text-sm text-muted">
-          {{ $t("categories.how_bills_are_scheduled_capped_or_auto_posted_splits_on_one_off_bills_") }}
+          {{
+            $t("categories.how_bills_are_scheduled_capped_or_auto_posted_splits_on_one_off_bills_")
+          }}
         </p>
       </div>
 
@@ -464,26 +490,22 @@ const columns: TableColumn<CategoryRow>[] = [
 
         <template v-else>
           <ul class="divide-y divide-default lg:hidden">
-            <UContextMenu v-for="row in visible.rows" :key="row.id" :items="contextActions(row)">
-              <li class="flex items-start gap-2.5 px-3 py-4 sm:px-5">
+            <li v-for="row in visible.rows" :key="row.id">
+              <component
+                :is="permissions.isAdmin ? 'button' : 'div'"
+                :disabled="!permissions.isAdmin"
+                class="flex w-full items-start gap-2.5 px-3 py-4 text-left not-disabled:active:bg-muted sm:px-5"
+                @click="permissions.isAdmin && openCategoryActions(row)"
+              >
                 <div
                   class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-toned"
                 >
                   <UIcon :name="row.icon" class="size-4" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
-                  <component
-                    :is="permissions.isAdmin ? 'button' : 'p'"
-                    type="button"
-                    class="block w-full truncate text-left text-sm font-semibold text-highlighted"
-                    :class="{
-                      'cursor-pointer hover:underline focus-visible:outline-primary':
-                        permissions.isAdmin,
-                    }"
-                    @click="permissions.isAdmin && openEdit(row)"
-                  >
+                  <p class="truncate text-sm font-semibold text-highlighted">
                     {{ row.name }}
-                  </component>
+                  </p>
                   <p class="truncate text-xs text-muted">{{ row.policy }}</p>
                   <p class="truncate font-sans text-xs text-dimmed">{{ row.policyDetail }}</p>
                 </div>
@@ -498,8 +520,8 @@ const columns: TableColumn<CategoryRow>[] = [
                   />
                   <p class="truncate font-sans text-[11px] text-muted">{{ row.monthTitle }}</p>
                 </div>
-              </li>
-            </UContextMenu>
+              </component>
+            </li>
           </ul>
 
           <UTable
@@ -662,10 +684,20 @@ const columns: TableColumn<CategoryRow>[] = [
       />
     </template>
 
+    <ActionDrawer
+      v-model:open="interaction.actionsOpen"
+      :title="interaction.actionCategory?.name"
+      :description="interaction.actionCategory?.policy"
+      :items="actionItems"
+      @leave="onCategoryActionsLeave"
+    />
+
     <RemoveModal
       v-model:open="interaction.removeOpen"
       :title="`Remove ${interaction.categoryToRemove?.name ?? 'category'}?`"
-      :description="$t('categories.existing_entries_keep_their_label_but_new_entries_can_t_use_this_categ')"
+      :description="
+        $t('categories.existing_entries_keep_their_label_but_new_entries_can_t_use_this_categ')
+      "
       :on-delete="onRemoveCategory"
     />
   </UContainer>
