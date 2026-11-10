@@ -70,7 +70,10 @@ const schema = z
       .trim()
       .min(1, t("common.name_is_required"))
       .max(40, t("categories.keep_it_under_40_characters")),
-    recurringType: z.enum(["unlimited", "once", "recurring"], t("categories.posting_rule_is_required")),
+    recurringType: z.enum(
+      ["unlimited", "once", "recurring"],
+      t("categories.posting_rule_is_required"),
+    ),
     currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")).optional(),
     amountMajor: z.number(t("common.enter_a_valid_amount")).optional(),
     dayOfMonth: z
@@ -80,8 +83,13 @@ const schema = z
       .max(31, t("categories.choose_a_day_from_1_to_31"))
       .optional(),
     isActive: z.boolean(t("categories.choose_whether_this_recurring_bill_is_active")).optional(),
-    paidByMembershipId: z.string(t("common.pick_who_pays")).min(1, t("common.pick_who_pays")).optional(),
-    syncCurrentEntry: z.boolean(t("categories.choose_whether_to_update_this_month_s_bill")).optional(),
+    paidByMembershipId: z
+      .string(t("common.pick_who_pays"))
+      .min(1, t("common.pick_who_pays"))
+      .optional(),
+    syncCurrentEntry: z
+      .boolean(t("categories.choose_whether_to_update_this_month_s_bill"))
+      .optional(),
   })
   .superRefine((data, ctx) => {
     if (data.recurringType !== "recurring") return;
@@ -156,9 +164,12 @@ const canSyncCurrentEntry = computed(
   () => !!props.category?.currentEntryId && isEdit.value && state.recurringType === "recurring",
 );
 
-const title = computed(() => (isEdit.value ? t("categories.edit_category") : t("categories.new_category")));
+const title = computed(() =>
+  isEdit.value ? t("categories.edit_category") : t("categories.new_category"),
+);
 const description = computed(() => {
-  if (!isEdit.value) return t("categories.add_spending_category_for_room", { room: roomName.value });
+  if (!isEdit.value)
+    return t("categories.add_spending_category_for_room", { room: roomName.value });
 
   return `Update this category for ${roomName.value}.`;
 });
@@ -574,7 +585,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             icon="i-lucide-repeat"
             :title="$t('categories.recurring_template')"
             :description="
-              $t('categories.edits_change_future_auto_posts_this_month_s_bill_stays_as_posted_unles')
+              $t(
+                'categories.edits_change_future_auto_posts_this_month_s_bill_stays_as_posted_unles',
+              )
             "
             variant="subtle"
           />
@@ -778,7 +791,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <template #footer="{ close }">
       <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <UButton
-          :label="$t('common.cancel_discard')"
+          :label="$t('common.cancel')"
           color="neutral"
           variant="ghost"
           class="order-2 justify-center md:order-1"
@@ -788,7 +801,6 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           type="submit"
           form="category-form"
           :label="saveLabel"
-          trailing-icon="i-lucide-check"
           :loading="submitting"
           class="order-1 justify-center md:order-2"
         />

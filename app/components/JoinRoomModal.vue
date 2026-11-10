@@ -90,7 +90,6 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           type="submit"
           form="join-room-form"
           :label="$t('rooms.continue')"
-          trailing-icon="i-lucide-arrow-right"
           size="lg"
           :block="!isMD"
         />

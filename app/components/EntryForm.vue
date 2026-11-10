@@ -217,7 +217,9 @@ watch(displayCategories, (categories) => {
   }
 });
 
-const title = computed(() => (isEdit.value ? t("entries.edit_bill_entry") : t("entries.new_bill_entry")));
+const title = computed(() =>
+  isEdit.value ? t("entries.edit_bill_entry") : t("entries.new_bill_entry"),
+);
 const description = computed(() =>
   isEdit.value
     ? t("entries.update_bill_for_room", { room: roomName.value })
@@ -246,12 +248,6 @@ const equalLabel = computed(() =>
 function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
   return formatMoney({ amount_minor: amountMinor, currency });
 }
-
-const saveLabel = computed(() =>
-  t("entries.save_bill_entry", {
-    amount: moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0)),
-  }),
-);
 
 function joinedTime(membershipId: string) {
   const raw = memberById.value.get(membershipId)?.joinedAt;
@@ -557,7 +553,12 @@ async function resetToTemplate() {
     <slot />
 
     <template #body>
-      <div v-if="loading" class="space-y-5" role="status" :aria-label="$t('entries.loading_bill_form')">
+      <div
+        v-if="loading"
+        class="space-y-5"
+        role="status"
+        :aria-label="$t('entries.loading_bill_form')"
+      >
         <USkeleton v-for="index in 4" :key="index" class="h-14 rounded-lg" />
       </div>
       <UTheme
@@ -640,7 +641,11 @@ async function resetToTemplate() {
             </p>
           </UFormField>
 
-          <UFormField :label="$t('entries.description')" name="description" :hint="$t('common.optional')">
+          <UFormField
+            :label="$t('entries.description')"
+            name="description"
+            :hint="$t('common.optional')"
+          >
             <UTextarea
               v-model="state.description"
               :placeholder="$t('entries.what_was_this_expense_for')"
@@ -797,7 +802,7 @@ async function resetToTemplate() {
     <template #footer="{ close }">
       <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <UButton
-          :label="$t('common.cancel_discard')"
+          :label="$t('common.cancel')"
           color="neutral"
           variant="ghost"
           class="order-2 justify-center md:order-1"
@@ -808,8 +813,7 @@ async function resetToTemplate() {
           v-if="!loading && !loadError && !monthClosed"
           type="submit"
           form="entry-form"
-          :label="saveLabel"
-          trailing-icon="i-lucide-check"
+          :label="$t('entries.save_bill_entry')"
           :loading="submitting"
           class="order-1 justify-center md:order-2"
         />

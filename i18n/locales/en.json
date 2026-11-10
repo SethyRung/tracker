@@ -462,7 +462,7 @@
     "log_shared_expense_for_room": "Log a shared expense for {room}",
     "update_bill_for_room": "Update this bill for {room}. Changes apply to this entry only.",
     "independent_currency_ledger": "Independent {currency} ledger. Zero currency conversion distortion.",
-    "save_bill_entry": "Save Bill Entry ({amount})",
+    "save_bill_entry": "Save Bill Entry",
     "date": "Date",
     "delete_this_bill": "Delete this bill?",
     "description": "Description",

@@ -45,7 +45,11 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     );
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     open.value = false;
-    toast.add({ icon: "i-lucide-circle-check", title: t("members.nickname_updated"), color: "success" });
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("members.nickname_updated"),
+      color: "success",
+    });
     emit("refresh");
   } catch (error) {
     toast.add({
@@ -81,7 +85,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     <template #footer="{ close }">
       <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <UButton
-          :label="$t('common.cancel_discard')"
+          :label="$t('common.cancel')"
           color="neutral"
           variant="ghost"
           class="order-2 justify-center md:order-1"
@@ -91,7 +95,6 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
           type="submit"
           form="nickname-form"
           :label="$t('members.save')"
-          trailing-icon="i-lucide-check"
           :loading="saving"
           class="order-1 justify-center md:order-2"
         />
