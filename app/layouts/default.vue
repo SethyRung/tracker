@@ -24,8 +24,16 @@ const navItems = computed(() => [
     label: t("common.overview"),
     to: `/rooms/${roomId.value}/dashboard`,
   },
-  { icon: "i-lucide-receipt-text", label: t("common.ledger"), to: `/rooms/${roomId.value}/entries` },
-  { icon: "i-lucide-shapes", label: t("common.categories"), to: `/rooms/${roomId.value}/categories` },
+  {
+    icon: "i-lucide-receipt-text",
+    label: t("common.ledger"),
+    to: `/rooms/${roomId.value}/entries`,
+  },
+  {
+    icon: "i-lucide-shapes",
+    label: t("common.categories"),
+    to: `/rooms/${roomId.value}/categories`,
+  },
   { icon: "i-lucide-users", label: t("common.members"), to: `/rooms/${roomId.value}/members` },
 ]);
 </script>
@@ -64,8 +72,6 @@ const navItems = computed(() => [
           variant="ghost"
           :aria-label="$t('common.account')"
         />
-
-        <UColorModeButton color="neutral" variant="ghost" />
 
         <UButton
           icon="i-lucide-log-out"

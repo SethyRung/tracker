@@ -32,6 +32,10 @@ export default defineNuxtConfig({
     },
   },
 
+  colorMode: {
+    preference: "light",
+  },
+
   icon: {
     clientBundle: { scan: true },
   },

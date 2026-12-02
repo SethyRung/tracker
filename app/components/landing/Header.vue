@@ -30,8 +30,6 @@ const navItems: NavigationMenuItem[] = [
     <UNavigationMenu :items="navItems" color="neutral" variant="link" />
 
     <template #right>
-      <UColorModeButton color="neutral" variant="ghost" size="md" class="size-9 justify-center" />
-
       <span class="mx-1 hidden h-5 w-px bg-accented lg:block" />
 
       <UButton

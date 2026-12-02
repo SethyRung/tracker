@@ -8,10 +8,14 @@ useHead({ htmlAttrs: { lang: locale } });
   <div class="min-h-dvh bg-default px-5 pt-7 pb-10 font-sans text-default sm:pt-12">
     <div class="mx-auto max-w-sm">
       <header class="mb-6 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 font-serif text-2xl font-bold text-highlighted">
-          <img src="/logo.svg" alt="" width="40" height="40" />
+        <NuxtLink
+          to="/"
+          class="flex items-center gap-3 font-serif text-2xl font-bold text-highlighted"
+        >
+          <img src="/logo.svg" alt="" width="28" height="28" />
           Tracker
-        </div>
+        </NuxtLink>
+
         <LanguageSwitcher
           icon="i-lucide-globe"
           variant="outline"

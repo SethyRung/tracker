@@ -57,7 +57,6 @@ const links = [
     <p class="font-sans text-xs text-dimmed">Separate rooms · USD + KHR</p>
 
     <template #right>
-      <UColorModeButton color="neutral" variant="ghost" size="sm" class="sm:hidden" />
       <UButton
         to="https://github.com/SethyRung/tracker"
         target="_blank"
