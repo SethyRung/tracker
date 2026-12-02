@@ -62,7 +62,7 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
         {{ $t("rooms.account_active") }}
       </UBadge>
       <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-4xl">
-        {{ $t("rooms.welcome_to_tricker_2") }} {{ firstName }}
+        {{ $t("rooms.welcome_to_tracker_2") }} {{ firstName }}
         <UIcon
           name="i-lucide-hand"
           class="inline-block size-6 align-middle text-primary sm:size-8"

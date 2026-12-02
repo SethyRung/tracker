@@ -29,7 +29,7 @@ const links = [
               to="/"
               class="inline-flex items-center gap-2 rounded-md outline-primary/50 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
-              <span class="text-base font-bold tracking-tight text-highlighted">Tricker</span>
+              <span class="text-base font-bold tracking-tight text-highlighted">Tracker</span>
             </NuxtLink>
             <p class="mt-2 text-sm text-balance text-muted">
               Shared bills, settled simply. Parallel USD and KHR ledgers.
@@ -51,7 +51,7 @@ const links = [
     </template>
 
     <template #left>
-      <p class="text-xs text-muted">© {{ year }} Tricker. Built for shared living.</p>
+      <p class="text-xs text-muted">© {{ year }} Tracker. Built for shared living.</p>
     </template>
 
     <p class="font-sans text-xs text-dimmed">Separate rooms · USD + KHR</p>

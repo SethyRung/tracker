@@ -57,7 +57,7 @@ const joinAs = computed(() => {
 
 useHead({
   title: () =>
-    preview.value ? `Join ${preview.value.room.name} · Tricker` : "Join room · Tricker",
+    preview.value ? `Join ${preview.value.room.name} · Tracker` : "Join room · Tracker",
 });
 
 async function onAccept() {

@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Tricker
+name: Tracker
 description: Nuxt UI v4 household bill tracker — neutral Zinc surfaces, white and Zinc text, lime interaction accents only, Noto Serif headlines, Noto Sans interface text, and compact hairline containment. Dark-mode Stitch screens must never use green-tinted backgrounds, borders, or general text.
 colorMode: dark
 colors:
@@ -245,7 +245,7 @@ components:
 
 ## Overview
 
-High-density financial ergonomics meets developer infrastructure precision. Inspired by the visual identity of OpenRouter (openrouter.ai), Tricker treats household bill tracking not as a casual spreadsheet, but as a dual-ledger financial clearinghouse. The design language is engineered directly on top of `@nuxt/ui` v4's CSS variables theming architecture and Tailwind CSS v4, combining deep neutral canvas foundations, hairline perimeter containment, Noto Serif headlines and Noto Sans interface typography, and the canonical Tailwind CSS Lime (`#84cc16` / `#a3e635`) accent as the energetic interactive driver.
+High-density financial ergonomics meets developer infrastructure precision. Inspired by the visual identity of OpenRouter (openrouter.ai), Tracker treats household bill tracking not as a casual spreadsheet, but as a dual-ledger financial clearinghouse. The design language is engineered directly on top of `@nuxt/ui` v4's CSS variables theming architecture and Tailwind CSS v4, combining deep neutral canvas foundations, hairline perimeter containment, Noto Serif headlines and Noto Sans interface typography, and the canonical Tailwind CSS Lime (`#84cc16` / `#a3e635`) accent as the energetic interactive driver.
 
 The design system operates across two tuned visual atmospheres:
 

@@ -35,7 +35,7 @@ const ledgers = [
           </h2>
 
           <div class="mt-3 max-w-lg text-left text-sm text-pretty text-muted sm:text-lg">
-            Your landlord takes dollars. The local market takes riel. Tricker maintains two
+            Your landlord takes dollars. The local market takes riel. Tracker maintains two
             independent ledgers so housemates settle each currency accurately without conversion
             losses.
           </div>

@@ -3,7 +3,7 @@ import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
 
 const { t, locale } = useI18n();
 
-useHead({ title: "Categories · Tricker" });
+useHead({ title: "Categories · Tracker" });
 
 const { roomId } = useScopedRoom();
 const { currentRoom, currentRole, status: membershipStatus } = useRoomMemberships();

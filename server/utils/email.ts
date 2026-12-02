@@ -57,7 +57,7 @@ function renderTemplate(options: {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;border:1px solid #e4e4e7;">
           <tr>
             <td style="padding:32px 40px 24px 40px;border-bottom:1px solid #f4f4f5;">
-              <p style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;">🧾 Tricker</p>
+              <p style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;">🧾 Tracker</p>
               <p style="margin:6px 0 0 0;font-size:13px;color:#71717a;">Shared bills, settled simply</p>
             </td>
           </tr>
@@ -80,7 +80,7 @@ function renderTemplate(options: {
           </tr>
           <tr>
             <td style="padding:20px 40px;border-top:1px solid #f4f4f5;text-align:center;">
-              <p style="margin:0;font-size:12px;line-height:18px;color:#a1a1aa;">© ${new Date().getFullYear()} Tricker</p>
+              <p style="margin:0;font-size:12px;line-height:18px;color:#a1a1aa;">© ${new Date().getFullYear()} Tracker</p>
             </td>
           </tr>
         </table>
@@ -104,11 +104,11 @@ export function sendVerificationEmail(params: {
   const { to, name, url } = params;
   void sendEmail({
     to,
-    subject: "Verify your Tricker email",
+    subject: "Verify your Tracker email",
     html: renderTemplate({
       heading: "Verify your email address",
       greeting: greeting(name),
-      body: "Welcome to Tricker! Confirm your email so you can invite members to your household and start tracking shared bills.",
+      body: "Welcome to Tracker! Confirm your email so you can invite members to your household and start tracking shared bills.",
       buttonText: "Verify email",
       url,
       note: "This link expires in 24 hours. If you didn't sign up, you can safely ignore this email.",
@@ -124,11 +124,11 @@ export function sendPasswordResetEmail(params: {
   const { to, name, url } = params;
   void sendEmail({
     to,
-    subject: "Reset your Tricker password",
+    subject: "Reset your Tracker password",
     html: renderTemplate({
       heading: "Reset your password",
       greeting: greeting(name),
-      body: "We received a request to reset the password for your Tricker account. Click the button below to choose a new one.",
+      body: "We received a request to reset the password for your Tracker account. Click the button below to choose a new one.",
       buttonText: "Reset password",
       url,
       note: "This link expires in 1 hour. If you didn't request a reset, you can safely ignore this email.",
@@ -146,11 +146,11 @@ export function sendInviteEmail(params: {
   const inviter = inviterName?.trim() || "Someone";
   return sendEmail({
     to,
-    subject: `${inviter} invited you to ${roomName} on Tricker`,
+    subject: `${inviter} invited you to ${roomName} on Tracker`,
     html: renderTemplate({
       heading: `Join ${roomName}`,
       greeting: "Hi there,",
-      body: `${inviter} invited you to join their household on Tricker to track and split shared bills. Click the button below to accept the invitation.`,
+      body: `${inviter} invited you to join their household on Tracker to track and split shared bills. Click the button below to accept the invitation.`,
       buttonText: "Accept invite",
       url,
       note: "This link is single-use and expires in 7 days. If you weren't expecting this, you can safely ignore this email.",

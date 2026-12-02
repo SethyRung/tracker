@@ -90,11 +90,13 @@ const tabItems = computed(() => [
   },
 ]);
 
-const storageKey = computed(() => `tricker.invite-link.${props.roomId}`);
+const storageKey = computed(() => `tracker.invite-link.${props.roomId}`);
 
 function readStoredLink() {
   if (!import.meta.client) return null;
-  const raw = sessionStorage.getItem(storageKey.value);
+  const raw =
+    sessionStorage.getItem(storageKey.value) ??
+    sessionStorage.getItem(`tricker.invite-link.${props.roomId}`);
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as { joinUrl?: string; expiresAt?: string };

@@ -34,7 +34,7 @@ const navItems = computed(() => [
   <div class="min-h-screen bg-default font-sans text-default">
     <UHeader to="/rooms" :toggle="false" :ui="{ left: 'min-w-0 flex-1', right: 'shrink-0' }">
       <template #left>
-        <NuxtLink to="/rooms" class="pr-2.5 text-xl font-bold text-highlighted"> Tricker </NuxtLink>
+        <NuxtLink to="/rooms" class="pr-2.5 text-xl font-bold text-highlighted"> Tracker </NuxtLink>
 
         <USeparator v-if="hasRoom || isAccount" orientation="vertical" class="h-8" />
 

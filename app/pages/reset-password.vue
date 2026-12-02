@@ -10,11 +10,11 @@ definePageMeta({
 });
 
 useHead({
-  title: "Set New Password · Tricker",
+  title: "Set New Password · Tracker",
   meta: [
     {
       name: "description",
-      content: "Choose a new password for your Tricker household account.",
+      content: "Choose a new password for your Tracker household account.",
     },
   ],
 });

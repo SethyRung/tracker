@@ -40,7 +40,7 @@ import type { ApiResponse } from "#shared/types/response";
 
 const { t, locale } = useI18n();
 
-useHead({ title: "Members · Tricker" });
+useHead({ title: "Members · Tracker" });
 
 const { roomId } = useScopedRoom();
 const { currentRoom, currentRole } = useRoomMemberships();

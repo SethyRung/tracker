@@ -6,7 +6,7 @@ import { normalizePhone } from "#shared/utils/contact";
 
 const { t, locale } = useI18n();
 
-useHead({ title: "Account Settings · Tricker" });
+useHead({ title: "Account Settings · Tracker" });
 
 const { user, session, fetchSession, signOut, updateUser } = useUserSession();
 const { rooms } = useRoomMemberships();

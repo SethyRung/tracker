@@ -16,7 +16,7 @@ const steps = [
   {
     title: "Square up, move on",
     description:
-      "See the fewest transfers that settle the month. You pay each other directly. Tricker doesn't move the money.",
+      "See the fewest transfers that settle the month. You pay each other directly. Tracker doesn't move the money.",
     icon: "i-lucide-handshake",
   },
 ];
@@ -38,7 +38,7 @@ const stepperItems: StepperItem[] = steps.map(({ title, description }) => ({ tit
           <h2
             class="text-left font-serif text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
           >
-            How Tricker keeps it smooth
+            How Tracker keeps it smooth
           </h2>
         </div>
 

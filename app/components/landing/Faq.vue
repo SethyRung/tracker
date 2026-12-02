@@ -3,7 +3,7 @@ const faqs = [
   {
     label: "Can we use both dollars and riel?",
     content:
-      "Yes. USD and KHR stay in separate ledgers, with their own totals and settlement plans. You pay back in the currency that was spent. Tricker never converts between them.",
+      "Yes. USD and KHR stay in separate ledgers, with their own totals and settlement plans. You pay back in the currency that was spent. Tracker never converts between them.",
   },
   {
     label: "What if we don't split equally?",
@@ -11,9 +11,9 @@ const faqs = [
       "Set a percentage for each person on that bill, or leave someone off it. Shares must add up to 100%. Rent can be 40/30/30 while groceries are split evenly.",
   },
   {
-    label: "Does Tricker move money for us?",
+    label: "Does Tracker move money for us?",
     content:
-      "No. Tricker shows who should pay whom. You make those transfers yourself, in cash or through your own bank app.",
+      "No. Tracker shows who should pay whom. You make those transfers yourself, in cash or through your own bank app.",
   },
   {
     label: "Can we change a bill after the month is closed?",

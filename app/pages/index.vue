@@ -3,7 +3,7 @@ definePageMeta({ layout: "landing" });
 
 useHead({
   htmlAttrs: { lang: "en" },
-  title: "Tricker — Shared bills, settled simply",
+  title: "Tracker — Shared bills, settled simply",
   meta: [
     {
       name: "description",

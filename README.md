@@ -1,4 +1,4 @@
-# Tricker
+# Tracker
 
 Multi-tenant household bill tracker. Each "room" is an independent household with its own members, categories, bills, payments, and ledger. Sign up, create or join a room, invite roommates, log bills and ad-hoc payments, split by per-entry attendees and shares, settle up at month-end with minimum-transfer suggestions.
 

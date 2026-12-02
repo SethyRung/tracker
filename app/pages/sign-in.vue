@@ -10,11 +10,11 @@ definePageMeta({
 });
 
 useHead({
-  title: "Sign In · Tricker",
+  title: "Sign In · Tracker",
   meta: [
     {
       name: "description",
-      content: "Sign in to your Tricker account to manage your household ledgers.",
+      content: "Sign in to your Tracker account to manage your household ledgers.",
     },
   ],
 });
@@ -156,7 +156,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </UFormField>
 
         <UButton type="submit" size="lg" block class="font-bold" :loading="isSubmitting">
-          {{ $t("auth.sign_in_to_tricker") }}
+          {{ $t("auth.sign_in_to_tracker") }}
           <UIcon name="i-lucide-arrow-right" class="size-4" />
         </UButton>
       </UForm>
@@ -175,7 +175,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <section
       class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
     >
-      <span>{{ $t("auth.new_to_tricker_join_your_roommates") }}</span>
+      <span>{{ $t("auth.new_to_tracker_join_your_roommates") }}</span>
       <NuxtLink
         :to="{ path: '/sign-up', query: { redirect: route.query.redirect } }"
         class="shrink-0 font-semibold text-primary hover:underline"

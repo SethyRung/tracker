@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { t, locale } = useI18n();
 
-useHead({ title: "Month · Tricker" });
+useHead({ title: "Month · Tracker" });
 
 const { roomId } = useScopedRoom();
 

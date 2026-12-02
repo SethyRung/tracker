@@ -11,12 +11,12 @@ definePageMeta({
 });
 
 useHead({
-  title: "Sign Up · Tricker",
+  title: "Sign Up · Tracker",
   meta: [
     {
       name: "description",
       content:
-        "Create a Tricker account to start tracking shared bills and dual-currency household ledgers.",
+        "Create a Tracker account to start tracking shared bills and dual-currency household ledgers.",
     },
   ],
 });
@@ -116,7 +116,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (signUp.error.value) return;
 
   toast.add({
-    title: t("auth.welcome_to_tricker"),
+    title: t("auth.welcome_to_tracker"),
     description: t("auth.account_created_successfully"),
     color: "success",
   });
@@ -138,7 +138,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           {{ $t("auth.create_your_account") }}
         </h1>
         <p class="text-sm text-muted">
-          {{ $t("auth.start_a_tricker_account_for_shared_usd_and_khr_household_bills") }}
+          {{ $t("auth.start_a_tracker_account_for_shared_usd_and_khr_household_bills") }}
         </p>
       </div>
 

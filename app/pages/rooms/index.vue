@@ -11,7 +11,7 @@ const joinOpen = ref(false);
 const query = ref("");
 
 useHead({
-  title: () => (onboarding.value ? "Welcome · Tricker" : "Choose a room · Tricker"),
+  title: () => (onboarding.value ? "Welcome · Tracker" : "Choose a room · Tracker"),
 });
 
 const lastRoom = computed(() => rooms.value.find((r) => r.id === lastRoomId.value) ?? null);

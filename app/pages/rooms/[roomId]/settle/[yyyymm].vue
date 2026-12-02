@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { t, locale } = useI18n();
 
-useHead({ title: "Settle · Tricker" });
+useHead({ title: "Settle · Tracker" });
 
 const { roomId } = useScopedRoom();
 const { currentRole, currentRoom } = useRoomMemberships();

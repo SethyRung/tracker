@@ -10,11 +10,11 @@ definePageMeta({
 });
 
 useHead({
-  title: "Reset Password · Tricker",
+  title: "Reset Password · Tracker",
   meta: [
     {
       name: "description",
-      content: "Reset your Tricker account password securely.",
+      content: "Reset your Tracker account password securely.",
     },
   ],
 });

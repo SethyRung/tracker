@@ -5,7 +5,7 @@ import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
 
 const { t, locale } = useI18n();
 
-useHead({ title: "Ledger · Tricker" });
+useHead({ title: "Ledger · Tracker" });
 
 const { roomId } = useScopedRoom();
 const { currentRoom, currentRole } = useRoomMemberships();
@@ -246,7 +246,7 @@ function exportCsv() {
   const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `tricker-ledger-${roomId.value}-${month.value.key}.csv`;
+  link.download = `tracker-ledger-${roomId.value}-${month.value.key}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

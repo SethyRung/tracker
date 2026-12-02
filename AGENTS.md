@@ -1,4 +1,4 @@
-# AGENTS.md — Tricker
+# AGENTS.md — Tracker
 
 Multi-tenant household bill tracker. Nuxt 4 (`app/` client, `server/` Nitro) + @nuxt/ui, Postgres (local Docker / Neon prod), Better-Auth, Drizzle via NuxtHub.
 

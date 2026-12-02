@@ -5,7 +5,7 @@ import type { ApiResponse } from "#shared/types/response";
 
 const { t } = useI18n();
 
-useHead({ title: "Room Settings · Tricker" });
+useHead({ title: "Room Settings · Tracker" });
 
 const { roomId } = useScopedRoom();
 const { user } = useUserSession();

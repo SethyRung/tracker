@@ -19,7 +19,7 @@ const navItems: NavigationMenuItem[] = [
 <template>
   <UHeader
     v-model:open="menuOpen"
-    title="Tricker"
+    title="Tracker"
     mode="slideover"
     :toggle="{ size: 'md', class: 'size-9 justify-center' }"
     :ui="{
@@ -44,7 +44,7 @@ const navItems: NavigationMenuItem[] = [
     </template>
 
     <template #body>
-      <p class="mb-3 font-sans text-xs tracking-wider text-muted uppercase">Explore Tricker</p>
+      <p class="mb-3 font-sans text-xs tracking-wider text-muted uppercase">Explore Tracker</p>
 
       <UNavigationMenu
         :items="navItems"
