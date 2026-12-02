@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="4 4 24 24">
+  <title>Tracker</title>
+  <g fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 7h12a2 2 0 0 1 2 2v16l-4-2.5-4 2.5-4-2.5L8 25V9a2 2 0 0 1 2-2Z"/>
+    <path d="M12 12h8m-8 4h5"/>
+  </g>
+</svg>

@@ -7,6 +7,7 @@ const { t, locale } = useI18n();
 
 definePageMeta({
   layout: "auth",
+  colorMode: "light",
   auth: { only: "guest", redirectTo: "/" },
 });
 
@@ -25,17 +26,17 @@ const toast = useToast();
 const route = useRoute();
 const signUp = useSignUp("email");
 
-const showPassword = ref(false);
-const showConfirmPassword = ref(false);
 const countries = computed(() => {
   const names = new Intl.DisplayNames([locale.value], { type: "region" });
   return Object.entries(PHONE_COUNTRIES)
-    .map(([value, { callingCode }]) => ({
-      value,
-      callingCode,
-      flag: String.fromCodePoint(...[...value].map((letter) => 127397 + letter.charCodeAt(0))),
-      label: `${names.of(value)} (+${callingCode})`,
-    }))
+    .map(([value, { callingCode }]) => {
+      const name = names.of(value) ?? value;
+      return {
+        value,
+        name,
+        label: `${name} (+${callingCode})`,
+      };
+    })
     .sort((a, b) => a.label.localeCompare(b.label, locale.value));
 });
 
@@ -92,14 +93,6 @@ const selectedCountry = computed(() =>
   countries.value.find(({ value }) => value === state.country),
 );
 
-const fieldUi = {
-  label: "font-sans text-xs font-semibold tracking-wider text-toned uppercase",
-};
-
-const inputUi = {
-  base: "bg-muted font-sans",
-};
-
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   const { data } = event;
   const fullName = `${data.firstName} ${data.lastName}`;
@@ -124,209 +117,102 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <section class="space-y-6 rounded-2xl border border-default bg-default p-5 shadow-xl sm:p-8">
-      <div class="space-y-1.5">
-        <UBadge
-          :label="$t('auth.new_household_account')"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="font-sans tracking-wider uppercase"
-        />
-        <h1 class="font-serif text-[22px] font-bold tracking-tight text-highlighted sm:text-[26px]">
-          {{ $t("auth.create_your_account") }}
-        </h1>
-        <p class="text-sm text-muted">
-          {{ $t("auth.start_a_tracker_account_for_shared_usd_and_khr_household_bills") }}
-        </p>
-      </div>
+  <div>
+    <div class="mb-6 space-y-1.5">
+      <h1
+        class="font-serif text-3xl leading-tight font-bold tracking-tight text-highlighted sm:text-4xl"
+      >
+        {{ $t("auth.create_account") }}
+      </h1>
+      <p class="text-toned">
+        {{ $t("auth.start_tracking_bills") }}
+      </p>
+    </div>
 
-      <UAlert
-        v-if="authError"
-        icon="i-lucide-alert-circle"
-        :title="authError.title"
-        :description="authError.description"
-        color="error"
-        variant="subtle"
-      />
+    <UAlert v-if="authError" :title="authError.title" :description="authError.description" />
 
-      <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-        <div class="grid grid-cols-2 gap-3">
-          <UFormField name="firstName" :label="$t('auth.first_name')" required :ui="fieldUi">
-            <UInput
-              v-model="state.firstName"
-              :placeholder="$t('auth.first_name')"
-              size="lg"
-              color="neutral"
-              variant="outline"
-              autocomplete="given-name"
-              class="w-full"
-              :ui="inputUi"
-            />
-          </UFormField>
-
-          <UFormField name="lastName" :label="$t('auth.last_name')" required :ui="fieldUi">
-            <UInput
-              v-model="state.lastName"
-              :placeholder="$t('auth.last_name')"
-              size="lg"
-              color="neutral"
-              variant="outline"
-              autocomplete="family-name"
-              class="w-full"
-              :ui="inputUi"
-            />
-          </UFormField>
-        </div>
-
-        <UFormField name="email" :label="$t('auth.email_address')" required :ui="fieldUi">
+    <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
+      <div class="grid grid-cols-2 gap-3">
+        <UFormField name="firstName" :label="$t('auth.first_name')" required>
           <UInput
-            v-model="state.email"
-            type="email"
-            placeholder="name@household.com"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="email"
-            class="w-full"
-            :ui="inputUi"
+            v-model="state.firstName"
+            :placeholder="$t('auth.first_name')"
+            autocomplete="given-name"
           />
         </UFormField>
 
-        <div class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
-          <UFormField name="country" :label="$t('common.country')" required :ui="fieldUi">
-            <USelectMenu
-              v-model="state.country"
-              :items="countries"
-              value-key="value"
-              :search-input="{ placeholder: $t('common.search_countries') }"
-              :filter-fields="['label', 'value']"
-              size="lg"
-              color="neutral"
-              variant="outline"
-              class="w-full"
-              :ui="{ ...inputUi, content: 'min-w-64' }"
-            >
-              <template #default>
-                <span aria-hidden="true">{{ selectedCountry?.flag }}</span>
-                <span>+{{ selectedCountry?.callingCode }}</span>
-                <span class="sr-only">{{ selectedCountry?.label }}</span>
-              </template>
-              <template #item-leading="{ item }">
-                <span aria-hidden="true">{{ item.flag }}</span>
-              </template>
-            </USelectMenu>
-          </UFormField>
-
-          <UFormField name="phone" :label="$t('common.phone_number')" required :ui="fieldUi">
-            <UInput
-              v-model="state.phone"
-              type="tel"
-              :placeholder="state.country === 'KH' ? '012 345 678' : $t('common.phone_number')"
-              size="lg"
-              color="neutral"
-              variant="outline"
-              autocomplete="tel-national"
-              class="w-full"
-              :ui="inputUi"
-            />
-          </UFormField>
-        </div>
-
-        <UFormField name="password" :label="$t('auth.password')" required :ui="fieldUi">
+        <UFormField name="lastName" :label="$t('auth.last_name')" required>
           <UInput
-            v-model="state.password"
-            :type="showPassword ? 'text' : 'password'"
-            :placeholder="$t('auth.create_a_password')"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="new-password"
-            class="w-full"
-            :ui="{ ...inputUi, trailing: 'pe-1.5' }"
-          >
-            <template #trailing>
-              <UButton
-                :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                :aria-label="showPassword ? $t('auth.hide_password') : $t('auth.show_password')"
-                @click="showPassword = !showPassword"
-              />
-            </template>
-          </UInput>
+            v-model="state.lastName"
+            :placeholder="$t('auth.last_name')"
+            autocomplete="family-name"
+          />
         </UFormField>
-
-        <UFormField
-          name="confirmPassword"
-          :label="$t('auth.confirm_password')"
-          required
-          :ui="fieldUi"
-        >
-          <UInput
-            v-model="state.confirmPassword"
-            :type="showConfirmPassword ? 'text' : 'password'"
-            :placeholder="$t('auth.confirm_your_password')"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="new-password"
-            class="w-full"
-            :ui="{ ...inputUi, trailing: 'pe-1.5' }"
-          >
-            <template #trailing>
-              <UButton
-                :icon="showConfirmPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                :aria-label="
-                  showConfirmPassword ? $t('auth.hide_password') : $t('auth.show_password')
-                "
-                @click="showConfirmPassword = !showConfirmPassword"
-              />
-            </template>
-          </UInput>
-        </UFormField>
-
-        <UFormField name="terms">
-          <div class="flex items-start gap-2.5">
-            <UCheckbox v-model="state.terms" color="primary" class="mt-0.5" />
-            <span class="text-xs leading-relaxed text-muted">
-              {{ $t("auth.i_agree_to_the_terms_of_service_privacy_policy_and_household_rules") }}
-            </span>
-          </div>
-        </UFormField>
-
-        <UButton type="submit" size="lg" block class="font-bold" :loading="isSubmitting">
-          {{ $t("auth.create_account") }}
-          <UIcon name="i-lucide-arrow-right" class="size-4" />
-        </UButton>
-      </UForm>
-
-      <div
-        class="flex items-center justify-between border-t border-default pt-3 font-sans text-[11px] text-dimmed"
-      >
-        <span class="flex items-center gap-1.5">
-          <span class="size-1.5 rounded-full bg-primary" />
-          {{ $t("auth.separate_ledgers") }}
-        </span>
-        <span>USD · KHR</span>
       </div>
-    </section>
 
-    <section
-      class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
-    >
-      <span>{{ $t("auth.already_have_an_account") }}</span>
+      <UFormField name="email" :label="$t('auth.email_address')" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+      </UFormField>
+
+      <div class="grid grid-cols-2 gap-3">
+        <UFormField name="country" :label="$t('common.country')" required>
+          <USelectMenu
+            v-model="state.country"
+            :items="countries"
+            value-key="value"
+            :search-input="{ placeholder: $t('common.search_countries') }"
+            :filter-fields="['label', 'value']"
+          >
+            <template #default>
+              <span class="truncate">{{ selectedCountry?.name }}</span>
+            </template>
+          </USelectMenu>
+        </UFormField>
+
+        <UFormField name="phone" :label="$t('common.phone_number')" required>
+          <UInput
+            v-model="state.phone"
+            type="tel"
+            :placeholder="state.country === 'KH' ? '012 345 678' : $t('common.phone_number')"
+            autocomplete="tel-national"
+          />
+        </UFormField>
+      </div>
+
+      <UFormField name="password" :label="$t('auth.password')" required>
+        <AuthPasswordInput v-model="state.password" :placeholder="$t('auth.create_a_password')" />
+      </UFormField>
+
+      <UFormField name="confirmPassword" :label="$t('auth.confirm_password')" required>
+        <AuthPasswordInput
+          v-model="state.confirmPassword"
+          :placeholder="$t('auth.confirm_your_password')"
+          confirmation
+        />
+      </UFormField>
+
+      <UFormField name="terms">
+        <UCheckbox
+          v-model="state.terms"
+          :label="$t('auth.i_agree_to_the_terms_of_service_privacy_policy_and_household_rules')"
+        />
+      </UFormField>
+
+      <UButton type="submit" :label="$t('auth.create_account')" :loading="isSubmitting" />
+    </UForm>
+
+    <p class="mt-1 text-center text-sm">
       <NuxtLink
         :to="{ path: '/sign-in', query: { redirect: route.query.redirect } }"
-        class="shrink-0 font-semibold text-primary hover:underline"
+        class="inline-flex min-h-11 items-center font-semibold text-highlighted underline underline-offset-2 hover:text-toned"
       >
-        {{ $t("auth.sign_in") }}
+        {{ $t("auth.back_to_sign_in") }}
       </NuxtLink>
-    </section>
+    </p>
   </div>
 </template>

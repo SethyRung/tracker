@@ -6,6 +6,7 @@ const { t } = useI18n();
 
 definePageMeta({
   layout: "auth",
+  colorMode: "light",
   auth: { only: "guest", redirectTo: "/" },
 });
 
@@ -41,43 +42,12 @@ const state = reactive<Partial<Schema>>({
   email: "",
 });
 
-const fieldUi = {
-  label: "font-sans text-xs font-semibold tracking-wider text-toned uppercase",
-};
-
-async function onSubmit(event: FormSubmitEvent<Schema>) {
-  const { data } = event;
-  if (inCooldown.value) return;
-
-  isSubmitting.value = true;
-  authError.value = null;
-
-  try {
-    const client = useAuthClient();
-    if (!client) {
-      authError.value = {
-        title: t("auth.could_not_send_reset_link"),
-        description: t("auth.try_again_in_a_moment"),
-      };
-      return;
-    }
-
-    await client.requestPasswordReset({
-      email: data.email,
-      redirectTo: "/reset-password",
-    });
-    submittedEmail.value = data.email;
-    submitted.value = true;
-    startCooldown();
-  } catch (error) {
-    authError.value = humaniseAuthError(error as { code?: string; message?: string });
-  } finally {
-    isSubmitting.value = false;
-  }
+function onSubmit(event: FormSubmitEvent<Schema>) {
+  return sendResetLink(event.data.email);
 }
 
-async function resendLink() {
-  if (inCooldown.value || !submittedEmail.value) return;
+async function sendResetLink(email: string) {
+  if (inCooldown.value || isSubmitting.value) return;
 
   isSubmitting.value = true;
   authError.value = null;
@@ -92,10 +62,17 @@ async function resendLink() {
       return;
     }
 
-    await client.requestPasswordReset({
-      email: submittedEmail.value,
+    const { error } = await client.requestPasswordReset({
+      email,
       redirectTo: "/reset-password",
     });
+    if (error) {
+      authError.value = humaniseAuthError(error);
+      return;
+    }
+
+    submittedEmail.value = email;
+    submitted.value = true;
     startCooldown();
   } catch (error) {
     authError.value = humaniseAuthError(error as { code?: string; message?: string });
@@ -130,129 +107,69 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between px-0.5">
-      <UBadge color="primary" variant="subtle" size="sm" class="font-sans tracking-wider uppercase">
-        <span class="size-1.5 rounded-full bg-primary" />
-        {{ $t("auth.account_recovery") }}
-      </UBadge>
+  <div>
+    <div class="mb-6 space-y-1.5">
+      <h1
+        class="font-serif text-3xl leading-tight font-bold tracking-tight text-highlighted sm:text-4xl"
+      >
+        {{ $t(submitted ? "auth.check_your_email" : "auth.forgot_password") }}
+      </h1>
+      <p v-if="submitted" role="status" class="wrap-anywhere text-toned">
+        {{ $t("auth.reset_email_instructions", { email: submittedEmail }) }}
+      </p>
+      <p v-else class="text-toned">
+        {{ $t("auth.enter_email_for_reset_link") }}
+      </p>
     </div>
 
-    <section class="space-y-6 rounded-2xl border border-default bg-default p-5 shadow-xl sm:p-8">
-      <div class="flex items-start gap-3.5">
-        <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary"
-        >
-          <UIcon name="i-lucide-key-round" class="size-5" />
-        </span>
-        <div>
-          <h1 class="font-serif text-xl font-bold tracking-tight text-highlighted sm:text-[26px]">
-            {{ $t("auth.reset_your_password") }}
-          </h1>
-          <p class="mt-1 text-sm text-muted">
-            {{ $t("auth.enter_your_account_email_we_ll_send_a_link_to_choose_a_new_password") }}
-          </p>
-        </div>
-      </div>
+    <UAlert v-if="authError" :title="authError.title" :description="authError.description" />
 
-      <UAlert
-        v-if="authError"
-        icon="i-lucide-alert-circle"
-        :title="authError.title"
-        :description="authError.description"
-        color="error"
-        variant="subtle"
+    <UForm v-if="!submitted" :schema="schema" :state="state" class="space-y-5" @submit="onSubmit">
+      <UFormField name="email" :label="$t('auth.email_address')" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+      </UFormField>
+
+      <UButton
+        type="submit"
+        :label="$t('auth.send_reset_link')"
+        :loading="isSubmitting"
+        :disabled="inCooldown"
       />
+    </UForm>
 
-      <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-        <UFormField name="email" :label="$t('auth.account_email')" required :ui="fieldUi">
-          <template #hint>
-            <UBadge
-              label="Better Auth"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              class="font-sans"
-            />
-          </template>
-          <UInput
-            v-model="state.email"
-            type="email"
-            icon="i-lucide-mail"
-            placeholder="name@household.com"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="email"
-            class="w-full"
-            :ui="{ base: 'bg-muted font-sans' }"
-          />
-        </UFormField>
+    <div v-else class="space-y-1">
+      <UButton
+        :label="
+          inCooldown
+            ? $t('auth.resend_email_in', { seconds: secondsLeft })
+            : $t('auth.resend_email')
+        "
+        :disabled="inCooldown"
+        :loading="isSubmitting"
+        @click="sendResetLink(submittedEmail)"
+      />
+      <UButton
+        :label="$t('auth.try_another_email')"
+        color="neutral"
+        variant="ghost"
+        class="min-h-11 font-medium"
+        :disabled="inCooldown || isSubmitting"
+        @click="tryAnother"
+      />
+    </div>
 
-        <UButton
-          type="submit"
-          size="lg"
-          block
-          class="font-bold"
-          :loading="isSubmitting"
-          :disabled="inCooldown"
-        >
-          {{ $t("auth.send_reset_link") }}
-          <UIcon name="i-lucide-arrow-right" class="size-4" />
-        </UButton>
-
-        <p
-          class="flex items-center justify-center gap-1.5 text-center font-sans text-[11px] text-dimmed"
-        >
-          <UIcon name="i-lucide-timer" class="size-3.5" />
-          {{ $t("auth.60_second_cooldown_between_requests") }}
-        </p>
-      </UForm>
-
-      <div class="flex justify-center border-t border-default pt-2">
-        <NuxtLink to="/sign-in" class="text-xs font-semibold text-primary hover:underline">
-          {{ $t("auth.back_to_sign_in") }}
-        </NuxtLink>
-      </div>
-    </section>
-
-    <section
-      v-if="submitted"
-      class="space-y-3 rounded-xl border border-default bg-default p-4 shadow-sm"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="size-2 rounded-full bg-success" />
-          <span class="text-xs font-semibold text-highlighted">{{ $t("auth.reset_link_sent") }}</span>
-        </div>
-      </div>
-      <p class="text-xs leading-relaxed text-muted">
-        {{ $t("auth.check_the_inbox_for") }}
-        <span class="rounded bg-muted px-1 py-0.5 font-sans font-medium text-highlighted">
-          {{ submittedEmail }}
-        </span>
-        . The link expires after you use it.
-      </p>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <UButton
-          :label="inCooldown ? `Resend email (${secondsLeft}s)` : 'Resend email'"
-          icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          :disabled="inCooldown"
-          :loading="isSubmitting"
-          @click="resendLink"
-        />
-        <UButton
-          :label="$t('auth.try_another_email')"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :disabled="inCooldown"
-          @click="tryAnother"
-        />
-      </div>
-    </section>
+    <p class="mt-1 text-center text-sm">
+      <NuxtLink
+        to="/sign-in"
+        class="inline-flex min-h-11 items-center font-semibold text-highlighted underline underline-offset-2 hover:text-toned"
+      >
+        {{ $t("auth.back_to_sign_in") }}
+      </NuxtLink>
+    </p>
   </div>
 </template>

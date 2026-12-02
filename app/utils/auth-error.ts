@@ -5,7 +5,7 @@ interface AuthError {
 
 interface FriendlyError {
   title: string;
-  description: string;
+  description?: string;
 }
 
 const ERROR_MAP: Record<string, FriendlyError> = {
@@ -65,9 +65,10 @@ export function humaniseAuthError(error: AuthError | null | undefined): Friendly
         .replace(/_/g, " ")
         .replace(/^./, (c) => c.toUpperCase())
     : "Something went wrong";
+  const description = error.message ?? "An unexpected error occurred. Please try again.";
 
   return {
     title,
-    description: error.message ?? "An unexpected error occurred. Please try again.",
+    description: description.trim().toLowerCase() === title.toLowerCase() ? undefined : description,
   };
 }

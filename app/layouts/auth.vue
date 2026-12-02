@@ -2,24 +2,47 @@
 const { locale } = useI18n();
 
 useHead({ htmlAttrs: { lang: locale } });
-
-const route = useRoute();
-const year = new Date().getFullYear();
-
-const recovery = computed(
-  () => route.path === "/forgot-password" || route.path === "/reset-password",
-);
 </script>
 
 <template>
-  <div
-    class="flex min-h-dvh flex-col items-center justify-center bg-muted px-4 py-6 font-sans text-default sm:py-12"
-  >
-    <div class="w-full max-w-md">
-      <div class="mb-3 flex justify-end">
-        <LanguageSwitcher />
-      </div>
-      <slot />
+  <div class="min-h-dvh bg-default px-5 pt-7 pb-10 font-sans text-default sm:pt-12">
+    <div class="mx-auto max-w-sm">
+      <header class="mb-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 font-serif text-2xl font-bold text-highlighted">
+          <img src="/logo.svg" alt="" width="40" height="40" />
+          Tracker
+        </div>
+        <LanguageSwitcher
+          icon="i-lucide-globe"
+          variant="outline"
+          class="min-h-11 px-3 font-semibold"
+        />
+      </header>
+      <main>
+        <UTheme
+          :props="{
+            alert: { icon: 'i-lucide-alert-circle', color: 'error', variant: 'subtle' },
+            button: { size: 'lg', block: true },
+            checkbox: { color: 'neutral' },
+            input: { size: 'lg' },
+            selectMenu: { size: 'lg' },
+          }"
+          :ui="{
+            alert: { root: 'mb-4' },
+            button: {
+              base: 'min-h-12 font-bold',
+            },
+            checkbox: { label: 'text-sm leading-relaxed text-default' },
+            input: {
+              root: 'w-full',
+              base: 'min-h-12 px-4 placeholder:text-muted',
+            },
+            selectMenu: { base: 'min-h-12 w-full ps-4 pe-9', content: 'min-w-64' },
+          }"
+        >
+          <slot />
+        </UTheme>
+      </main>
     </div>
   </div>
 </template>

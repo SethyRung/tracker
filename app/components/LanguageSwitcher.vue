@@ -12,7 +12,7 @@ async function switchLanguage() {
     color="neutral"
     variant="ghost"
     :label="locale === 'km' ? 'English' : 'ខ្មែរ'"
-    :aria-label="locale === 'km' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'"
+    :lang="locale === 'km' ? 'en' : 'km'"
     @click="switchLanguage"
   />
 </template>

@@ -6,6 +6,7 @@ const { t } = useI18n();
 
 definePageMeta({
   layout: "auth",
+  colorMode: "light",
   auth: { only: "guest", redirectTo: "/" },
 });
 
@@ -22,8 +23,6 @@ useHead({
 const toast = useToast();
 const route = useRoute();
 const signIn = useSignIn("email");
-
-const showPassword = ref(false);
 
 const authError = computed(() => humaniseAuthError(signIn.error.value));
 const isSubmitting = computed(() => signIn.status.value === "pending");
@@ -44,14 +43,6 @@ const state = reactive<Partial<Schema>>({
   remember: true,
 });
 
-const fieldUi = {
-  label: "font-sans text-[11px] font-semibold tracking-wider text-toned uppercase",
-};
-
-const inputUi = {
-  base: "bg-muted font-sans",
-};
-
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   const { data } = event;
   await signIn.execute({
@@ -70,118 +61,63 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <section class="space-y-6 rounded-2xl border border-default bg-default p-5 shadow-xl sm:p-8">
-      <div class="space-y-1.5">
-        <UBadge
-          :label="$t('auth.clearinghouse_auth')"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="font-sans tracking-wider uppercase"
-        />
-        <h1 class="font-serif text-[22px] font-bold tracking-tight text-highlighted sm:text-[26px]">
-          {{ $t("auth.welcome_back") }}
-        </h1>
-        <p class="text-sm text-muted">
-          {{ $t("auth.sign_in_to_access_your_parallel_usd_and_khr_household_ledgers") }}
-        </p>
-      </div>
-
-      <UAlert
-        v-if="authError"
-        icon="i-lucide-alert-circle"
-        :title="authError.title"
-        :description="authError.description"
-        color="error"
-        variant="subtle"
-      />
-
-      <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-        <UFormField name="email" :label="$t('auth.email_address')" required :ui="fieldUi">
-          <UInput
-            v-model="state.email"
-            type="email"
-            placeholder="name@household.com"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="email"
-            class="w-full"
-            :ui="inputUi"
-          />
-        </UFormField>
-
-        <UFormField name="password" :label="$t('auth.password')" required :ui="fieldUi">
-          <template #hint>
-            <NuxtLink
-              to="/forgot-password"
-              class="text-xs font-semibold text-primary hover:underline"
-            >
-              {{ $t("auth.forgot_password") }}
-            </NuxtLink>
-          </template>
-
-          <UInput
-            v-model="state.password"
-            :type="showPassword ? 'text' : 'password'"
-            :placeholder="$t('auth.enter_your_password')"
-            size="lg"
-            color="neutral"
-            variant="outline"
-            autocomplete="current-password"
-            class="w-full"
-            :ui="{ ...inputUi, trailing: 'pe-1.5' }"
-          >
-            <template #trailing>
-              <UButton
-                :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                :aria-label="showPassword ? $t('auth.hide_password') : $t('auth.show_password')"
-                @click="showPassword = !showPassword"
-              />
-            </template>
-          </UInput>
-        </UFormField>
-
-        <UFormField name="remember">
-          <UCheckbox
-            v-model="state.remember"
-            :label="$t('auth.remember_this_device')"
-            color="primary"
-            :ui="{ label: 'text-sm font-medium text-muted' }"
-          />
-        </UFormField>
-
-        <UButton type="submit" size="lg" block class="font-bold" :loading="isSubmitting">
-          {{ $t("auth.sign_in_to_tracker") }}
-          <UIcon name="i-lucide-arrow-right" class="size-4" />
-        </UButton>
-      </UForm>
-
-      <div
-        class="flex items-center justify-between border-t border-default pt-3 font-sans text-[11px] text-dimmed"
+  <div>
+    <div class="mb-6 space-y-1.5">
+      <h1
+        class="font-serif text-3xl leading-tight font-bold tracking-tight text-highlighted sm:text-4xl"
       >
-        <span class="flex items-center gap-1.5">
-          <span class="size-1.5 rounded-full bg-primary" />
-          {{ $t("auth.separate_ledgers") }}
-        </span>
-        <span>USD · KHR</span>
-      </div>
-    </section>
+        {{ $t("auth.sign_in") }}
+      </h1>
+      <p class="text-toned">
+        {{ $t("auth.manage_shared_bills") }}
+      </p>
+    </div>
 
-    <section
-      class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-4 py-3.5 text-sm text-muted shadow-sm"
-    >
-      <span>{{ $t("auth.new_to_tracker_join_your_roommates") }}</span>
+    <UAlert v-if="authError" :title="authError.title" :description="authError.description" />
+
+    <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
+      <UFormField name="email" :label="$t('auth.email_address')" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+      </UFormField>
+
+      <div>
+        <UFormField name="password" :label="$t('auth.password')" required>
+          <AuthPasswordInput
+            v-model="state.password"
+            :placeholder="$t('auth.enter_your_password')"
+            autocomplete="current-password"
+          />
+        </UFormField>
+        <div class="flex justify-end">
+          <NuxtLink
+            to="/forgot-password"
+            class="inline-flex min-h-11 items-center text-sm text-highlighted underline underline-offset-2 hover:text-toned"
+          >
+            {{ $t("auth.forgot_password") }}
+          </NuxtLink>
+        </div>
+      </div>
+
+      <UFormField name="remember">
+        <UCheckbox v-model="state.remember" :label="$t('auth.remember_this_device')" />
+      </UFormField>
+
+      <UButton type="submit" :label="$t('auth.sign_in')" :loading="isSubmitting" />
+    </UForm>
+
+    <p class="mt-1 text-center text-sm text-default">
+      {{ $t("auth.new_to_tracker") }}
       <NuxtLink
         :to="{ path: '/sign-up', query: { redirect: route.query.redirect } }"
-        class="shrink-0 font-semibold text-primary hover:underline"
+        class="inline-flex min-h-11 items-center font-semibold text-highlighted underline underline-offset-2 hover:text-toned"
       >
         {{ $t("auth.create_account") }}
       </NuxtLink>
-    </section>
+    </p>
   </div>
 </template>
