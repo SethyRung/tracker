@@ -26,12 +26,6 @@ export default defineNuxtConfig({
     strategy: "no_prefix",
   },
 
-  ui: {
-    theme: {
-      colors: ["primary", "secondary", "tertiary", "info", "success", "warning", "error"],
-    },
-  },
-
   colorMode: {
     preference: "light",
   },
