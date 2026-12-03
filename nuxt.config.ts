@@ -36,10 +36,10 @@ export default defineNuxtConfig({
 
   fonts: {
     families: [
-      { name: "Noto Sans", provider: "google" },
-      { name: "Noto Serif", provider: "google" },
-      { name: "Noto Sans Khmer", provider: "google" },
-      { name: "Noto Serif Khmer", provider: "google" },
+      { name: "Inter", provider: "google" },
+      { name: "Source Serif 4", provider: "google" },
+      { name: "Noto Sans Khmer", provider: "google", global: true, subsets: ["khmer", "latin"] },
+      { name: "Noto Serif Khmer", provider: "google", global: true, subsets: ["khmer", "latin"] },
     ],
   },
 
