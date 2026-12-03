@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { gsap } from "gsap";
+
 definePageMeta({
   layout: "room",
 });
@@ -12,6 +14,40 @@ const roomId = computed(() => String(route.params.id));
 const room = computed(() => rooms.value.find((item) => item.id === roomId.value));
 const accountPath = computed(() => ({ path: "/account", query: { room: room.value?.id } }));
 const name = computed(() => user.value?.name?.trim() || t("common.account"));
+
+const roomScroll = useTemplateRef("roomScroll");
+const toolbar = useTemplateRef("toolbar");
+const profileRow = useTemplateRef("profileRow");
+const profileAvatar = useTemplateRef("profileAvatar");
+const profileGreeting = useTemplateRef("profileGreeting");
+let profileMotion: ReturnType<typeof gsap.matchMedia> | undefined;
+
+onMounted(() => {
+  const scroller = roomScroll.value;
+  const bar = toolbar.value;
+  const row = profileRow.value;
+  const avatar = profileAvatar.value;
+  const greeting = profileGreeting.value;
+  if (!scroller || !bar || !row || !avatar || !greeting) return;
+
+  profileMotion = gsap.matchMedia();
+  profileMotion.add("(prefers-reduced-motion: no-preference)", () => {
+    const distance = bar.offsetHeight - Number.parseFloat(getComputedStyle(row).top);
+    const collapse = gsap
+      .timeline({ paused: true, defaults: { ease: "none" } })
+      .to(avatar, { scale: 2 / 3, duration: 1 }, 0)
+      .to(greeting, { autoAlpha: 0, x: -8, duration: 0.6 }, 0);
+
+    const syncProfile = () => {
+      collapse.progress(gsap.utils.clamp(0, 1, scroller.scrollTop / distance));
+    };
+    syncProfile();
+    scroller.addEventListener("scroll", syncProfile, { passive: true });
+    return () => scroller.removeEventListener("scroll", syncProfile);
+  });
+});
+
+onUnmounted(() => profileMotion?.revert());
 
 const currentTime = useState("room-home-time", () => now().toISOString());
 const currentDate = toDayJS(currentTime.value).tz(PHNOM_PENH_TZ);
@@ -117,8 +153,8 @@ function balanceLabel(amount: number, currency: Currency) {
 </script>
 
 <template>
-  <div class="relative h-screen overflow-y-auto">
-    <div class="sticky top-0 z-10 flex justify-end bg-default p-4">
+  <div ref="roomScroll" class="relative h-screen overflow-y-auto">
+    <div ref="toolbar" class="sticky top-0 z-10 flex h-16 items-center justify-end bg-default px-4">
       <UTheme
         :props="{
           button: {
@@ -136,18 +172,36 @@ function balanceLabel(amount: number, currency: Currency) {
     </div>
 
     <div
-      class="space-y-5 rounded-b-3xl bg-linear-to-b from-white to-elevated px-4 pb-10 drop-shadow-lg backdrop-blur-lg"
+      ref="profileRow"
+      class="pointer-events-none sticky top-2 z-20 px-4 pe-24 motion-reduce:static"
     >
-      <NuxtLink class="flex min-h-12 w-fit max-w-full items-center gap-3" :to="accountPath">
-        <UAvatar icon="i-lucide-user-round" :src="user?.image || undefined" size="3xl" />
+      <NuxtLink
+        class="flex h-12 w-fit max-w-full items-center gap-3 rounded-lg"
+        :to="accountPath"
+        :aria-label="$t('common.account_settings')"
+      >
+        <span class="pointer-events-auto flex size-12 shrink-0 items-center">
+          <span ref="profileAvatar" class="flex origin-left">
+            <UAvatar
+              icon="i-lucide-user-round"
+              :src="user?.image || undefined"
+              size="3xl"
+              class="size-12"
+            />
+          </span>
+        </span>
 
-        <div>
+        <div ref="profileGreeting" class="pointer-events-auto min-w-0">
           <p class="text-sm text-muted">{{ $t(greeting) }}</p>
 
-          <h1 class="text-xl font-semibold">{{ name }}</h1>
+          <h1 class="truncate text-xl font-semibold">{{ name }}</h1>
         </div>
       </NuxtLink>
+    </div>
 
+    <div
+      class="space-y-5 rounded-b-3xl bg-linear-to-b from-white to-elevated px-4 pt-5 pb-10 drop-shadow-lg backdrop-blur-lg"
+    >
       <section class="space-y-3 rounded-xl bg-primary p-4 text-inverted">
         <div v-if="overview" class="flex items-start gap-1">
           <div class="flex-1 space-y-3">
