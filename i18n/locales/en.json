@@ -45,6 +45,7 @@
     "room_navigation": "Room navigation",
     "sign_out": "Sign out",
     "split_with_roommates": "Split with roommates",
+    "summary": "Summary",
     "update_password": "Update password",
     "your_room_data_is_unavailable_please_try_again": "Your room data is unavailable. Please try again.",
     "you_2": "(You)",
@@ -556,9 +557,18 @@
     "published_expense": "published expense"
   },
   "dashboard": {
-    "you_get_back": "You get back",
-    "you_owe": "You owe",
-    "you_are_even": "You are even",
+    "good_morning": "Good morning!",
+    "good_afternoon": "Good afternoon!",
+    "good_evening": "Good evening!",
+    "your_balance": "Your balance",
+    "hide_balance": "Hide balance",
+    "show_balance": "Show balance",
+    "recent_activity": "Recent activity",
+    "recent_bills": "Recent bills",
+    "your_share": "Your share",
+    "view_bill": "View bill",
+    "view_all": "View all",
+    "uncategorized": "Uncategorized",
     "this_month_is_closed": "This month is closed.",
     "add_your_first_bill_to_start_tracking_together": "Add your first bill to start tracking together.",
     "transfers_will_appear_once_bills_are_published": "Transfers will appear once bills are published.",
@@ -583,6 +593,7 @@
     "no_conversion": "· No conversion"
   },
   "months": {
+    "month_summary": "Month summary",
     "no_entries_this_month": "No entries this month.",
     "settle": "Settle",
     "totals_this_month": "Totals this month",

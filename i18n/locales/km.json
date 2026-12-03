@@ -45,6 +45,7 @@
     "room_navigation": "ម៉ឺនុយបន្ទប់",
     "sign_out": "ចាកចេញពីគណនី",
     "split_with_roommates": "បែងចែកជាមួយអ្នករួមបន្ទប់",
+    "summary": "សង្ខេប",
     "update_password": "ធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់",
     "your_room_data_is_unavailable_please_try_again": "មិនអាចផ្ទុកទិន្នន័យបន្ទប់របស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀត។",
     "you_2": "(អ្នក)",
@@ -556,9 +557,18 @@
     "published_expense": "ការចំណាយដែលបានផ្សាយ"
   },
   "dashboard": {
-    "you_get_back": "អ្នកត្រូវទទួលប្រាក់វិញ",
-    "you_owe": "អ្នកជំពាក់ប្រាក់",
-    "you_are_even": "អ្នកមិនជំពាក់ និងមិនមានប្រាក់ត្រូវទទួលវិញទេ",
+    "good_morning": "អរុណសួស្តី!",
+    "good_afternoon": "ទិវាសួស្តី!",
+    "good_evening": "សាយណ្ហសួស្តី!",
+    "your_balance": "សមតុល្យរបស់អ្នក",
+    "hide_balance": "លាក់សមតុល្យ",
+    "show_balance": "បង្ហាញសមតុល្យ",
+    "recent_activity": "សកម្មភាពថ្មីៗ",
+    "recent_bills": "វិក្កយបត្រថ្មីៗ",
+    "your_share": "ចំណែករបស់អ្នក",
+    "view_bill": "មើលវិក្កយបត្រ",
+    "view_all": "មើលទាំងអស់",
+    "uncategorized": "គ្មានប្រភេទ",
     "this_month_is_closed": "ខែនេះបានបិទហើយ។",
     "add_your_first_bill_to_start_tracking_together": "បន្ថែមវិក្កយបត្រដំបូងរបស់អ្នក ដើម្បីចាប់ផ្ដើមតាមដានការចំណាយជាមួយគ្នា។",
     "transfers_will_appear_once_bills_are_published": "ការផ្ទេរប្រាក់នឹងបង្ហាញនៅពេលវិក្កយបត្រត្រូវបានផ្សាយ។",
@@ -583,6 +593,7 @@
     "no_conversion": "· គ្មានការប្ដូររូបិយប័ណ្ណ"
   },
   "months": {
+    "month_summary": "សង្ខេបប្រចាំខែ",
     "no_entries_this_month": "មិនមានកំណត់ត្រាក្នុងខែនេះទេ។",
     "settle": "ទូទាត់",
     "totals_this_month": "សរុបក្នុងខែនេះ",
