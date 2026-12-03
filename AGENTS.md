@@ -4,6 +4,12 @@ Multi-tenant household bill tracker. Nuxt 4 (`app/` client, `server/` Nitro) + @
 
 Theme: `DESIGN.md`. Do not change `future.compatibilityVersion: 4` or `compatibilityDate` in `nuxt.config.ts`.
 
+## UI priorities
+
+- Design mobile-first because our target users come from mobile apps.
+- Support light mode only.
+- Screen reader support is out of scope for now.
+
 ## Setup
 
 ```bash
