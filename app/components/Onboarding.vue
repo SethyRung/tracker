@@ -207,6 +207,6 @@ async function onJoin(event: FormSubmitEvent<Schema>) {
       <span class="font-sans text-muted">{{ user?.email }}</span>
     </p>
 
-    <CreateRoomForm v-model:open="createOpen" />
+    <CreateRoom v-model:open="createOpen" />
   </div>
 </template>

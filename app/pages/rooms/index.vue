@@ -142,9 +142,20 @@ function roomDetails(room: (typeof rooms.value)[number]) {
           </UButton>
         </div>
 
-        <p v-else role="status" class="rounded-lg border border-default p-4 text-sm text-muted">
-          {{ $t(rooms.length ? "rooms.no_matching_rooms" : "rooms.no_rooms_yet") }}
-        </p>
+        <div v-else class="space-y-2 rounded-lg border border-default p-4">
+          <p role="status" class="text-sm text-muted">
+            {{ $t(rooms.length ? "rooms.no_matching_rooms" : "rooms.no_rooms_yet") }}
+          </p>
+          <UButton
+            v-if="!rooms.length"
+            to="/rooms/onboarding"
+            color="neutral"
+            variant="outline"
+            class="min-h-11"
+          >
+            {{ $t("onboarding.setup_title") }}
+          </UButton>
+        </div>
       </div>
     </div>
   </div>

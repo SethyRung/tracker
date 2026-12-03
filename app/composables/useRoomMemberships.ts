@@ -1,7 +1,11 @@
-export function useRoomMemberships() {
-  const { data, status, refresh } = useFetch("/api/rooms", {
+export function useRoomMembershipsRequest() {
+  return useFetch("/api/rooms", {
     key: "room-memberships",
   });
+}
+
+export function useRoomMemberships() {
+  const { data, status, refresh } = useRoomMembershipsRequest();
 
   const rooms = computed(() => (isSuccessResponse(data.value) ? data.value.data : []));
 

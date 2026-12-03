@@ -4,8 +4,8 @@ import { resolveRoomLanding } from "../../shared/utils/room-landing";
 const ms = (id: string) => ({ id });
 
 describe("resolveRoomLanding", () => {
-  it("routes to the chooser when there are no memberships", () => {
-    expect(resolveRoomLanding([])).toBe("/rooms");
+  it("routes to onboarding when there are no memberships", () => {
+    expect(resolveRoomLanding([])).toBe("/rooms/onboarding");
   });
 
   it("routes straight to the only room's dashboard when there is exactly one membership", () => {

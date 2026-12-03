@@ -36,7 +36,7 @@ Lint is oxlint (`typescript` + `vue`; `@typescript-eslint/no-explicit-any` is **
 ## Layout agents get wrong
 
 - Pages: `/rooms/[roomId]/...` (param **`roomId`**). API: `/api/rooms/[id]/...` (param **`id`**, use `getRoomId(event)`).
-- Users can belong to **many** rooms. Logged-in `/` → `resolveRoomLanding` (exactly one room → that dashboard, else `/rooms`). `app/middleware/02.room.global.ts` only intercepts `/`. Create/join rooms from `/rooms` overlays — no onboarding flow.
+- Users can belong to **many** rooms. `app/middleware/02.room.global.ts` uses `resolveRoomLanding` to send signed-in users from `/` to onboarding for zero active rooms, the dashboard for one, or `/rooms` for several. It also redirects signed-in users from `/rooms` to onboarding when they have zero active rooms.
 - `shared/` = isomorphic pure helpers. `server/utils/` = db-backed. **No `shared/schemas/`** — Zod is inline in each API route and form.
 - Room-scoped APIs: `requireRoomContext` / `requireRoomAdmin`. Return `createResponse` + `ApiResponseCode`, not raw bodies.
 

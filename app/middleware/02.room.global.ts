@@ -1,17 +1,14 @@
 export default defineNuxtRouteMiddleware(async (to) => {
-  if (to.path !== "/") return;
+  const isHome = to.path === "/";
+  if (!isHome && to.path !== "/rooms" && to.path !== "/rooms/") return;
 
   const { loggedIn } = useUserSession();
   if (!loggedIn.value) return;
 
-  try {
-    const res = await $fetch("/api/rooms");
-    if (isSuccessResponse(res)) {
-      return navigateTo(resolveRoomLanding(res.data));
-    }
-  } catch {
-    // fetch error — fall through to the chooser
-  }
+  const { data } = await useRoomMembershipsRequest();
+  if (!isSuccessResponse(data.value)) return isHome ? navigateTo("/rooms") : undefined;
 
-  return navigateTo("/rooms");
+  if (isHome || data.value.data.length === 0) {
+    return navigateTo(resolveRoomLanding(data.value.data));
+  }
 });
