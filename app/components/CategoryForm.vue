@@ -4,7 +4,7 @@ import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { bpsToPercent, equalSplitBps, percentToBps, splitRemainderBps } from "#shared/types/weight";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 interface Member {
   id: string;
@@ -36,97 +36,107 @@ interface CategoryFormProps {
   roomId: string;
   members: Member[];
   category?: Category | null;
+  fullscreen?: boolean;
+  readonly?: boolean;
 }
 
 type Weight = { membershipId: string; weightBps: number };
-type RecurringType = "unlimited" | "once" | "recurring";
 
 const props = defineProps<CategoryFormProps>();
-const emit = defineEmits<{ refresh: [] }>();
+const emit = defineEmits<{ refresh: []; remove: [] }>();
 const open = defineModel<boolean>("open", { default: false });
+const formId = useId();
+const fullscreenModal = resolveComponent("UModal");
+const legacyPanel = resolveComponent("Panel");
 
 const toast = useToast();
 const { user } = useUserSession();
-const { currentRoom } = useRoomMemberships();
+const { rooms } = useRoomMemberships();
+const currentRoom = computed(() => rooms.value.find((room) => room.id === props.roomId));
 
 const isEdit = computed(() => !!props.category?.id);
 const roomName = computed(() => currentRoom.value?.name ?? "this room");
 const memberById = computed(() => new Map(props.members.map((member) => [member.id, member])));
 
-const recurringTypeItems: Array<{
-  label: string;
-  value: RecurringType;
-  icon: string;
-}> = [
-  { label: t("categories.unlimited"), value: "unlimited", icon: "i-lucide-infinity" },
-  { label: t("categories.once_mo"), value: "once", icon: "i-lucide-shield" },
-  { label: t("common.recurring"), value: "recurring", icon: "i-lucide-repeat" },
-];
+const recurringTypeItems = computed(
+  () =>
+    [
+      { label: t("categories.unlimited"), value: "unlimited", icon: "i-lucide-infinity" },
+      { label: t("categories.once_mo"), value: "once", icon: "i-lucide-shield" },
+      { label: t("common.recurring"), value: "recurring", icon: "i-lucide-repeat" },
+    ] as const,
+);
 
-const schema = z
-  .object({
-    name: z
-      .string(t("common.name_is_required"))
-      .trim()
-      .min(1, t("common.name_is_required"))
-      .max(40, t("categories.keep_it_under_40_characters")),
-    recurringType: z.enum(
-      ["unlimited", "once", "recurring"],
-      t("categories.posting_rule_is_required"),
-    ),
-    currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")).optional(),
-    amountMajor: z.number(t("common.enter_a_valid_amount")).optional(),
-    dayOfMonth: z
-      .number(t("categories.pick_a_day_of_the_month"))
-      .int(t("categories.choose_a_whole_number_day"))
-      .min(1, t("categories.choose_a_day_from_1_to_31"))
-      .max(31, t("categories.choose_a_day_from_1_to_31"))
-      .optional(),
-    isActive: z.boolean(t("categories.choose_whether_this_recurring_bill_is_active")).optional(),
-    paidByMembershipId: z
-      .string(t("common.pick_who_pays"))
-      .min(1, t("common.pick_who_pays"))
-      .optional(),
-    syncCurrentEntry: z
-      .boolean(t("categories.choose_whether_to_update_this_month_s_bill"))
-      .optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.recurringType !== "recurring") return;
-    if (data.currency == null) {
-      ctx.addIssue({ code: "custom", path: ["currency"], message: t("common.choose_usd_or_khr") });
-    }
-    if (data.amountMajor == null || data.amountMajor <= 0) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["amountMajor"],
-        message: t("common.amount_must_be_greater_than_0"),
-      });
-    }
-    if (data.dayOfMonth == null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["dayOfMonth"],
-        message: t("categories.pick_a_day_of_the_month"),
-      });
-    }
-    if (typeof data.isActive !== "boolean") {
-      ctx.addIssue({
-        code: "custom",
-        path: ["isActive"],
-        message: t("categories.choose_whether_this_recurring_bill_is_active"),
-      });
-    }
-    if (!data.paidByMembershipId) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["paidByMembershipId"],
-        message: t("common.pick_who_pays"),
-      });
-    }
-  });
+const schema = computed(() =>
+  z
+    .object({
+      name: z
+        .string(t("common.name_is_required"))
+        .trim()
+        .min(1, t("common.name_is_required"))
+        .max(40, t("categories.keep_it_under_40_characters")),
+      recurringType: z.enum(
+        ["unlimited", "once", "recurring"],
+        t("categories.posting_rule_is_required"),
+      ),
+      currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")).optional(),
+      amountMajor: z.number(t("common.enter_a_valid_amount")).optional(),
+      dayOfMonth: z
+        .number(t("categories.pick_a_day_of_the_month"))
+        .int(t("categories.choose_a_whole_number_day"))
+        .min(1, t("categories.choose_a_day_from_1_to_31"))
+        .max(31, t("categories.choose_a_day_from_1_to_31"))
+        .optional(),
+      isActive: z.boolean(t("categories.choose_whether_this_recurring_bill_is_active")).optional(),
+      paidByMembershipId: z
+        .string(t("common.pick_who_pays"))
+        .min(1, t("common.pick_who_pays"))
+        .optional(),
+      syncCurrentEntry: z
+        .boolean(t("categories.choose_whether_to_update_this_month_s_bill"))
+        .optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (data.recurringType !== "recurring") return;
+      if (data.currency == null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["currency"],
+          message: t("common.choose_usd_or_khr"),
+        });
+      }
+      if (data.amountMajor == null || data.amountMajor <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["amountMajor"],
+          message: t("common.amount_must_be_greater_than_0"),
+        });
+      }
+      if (data.dayOfMonth == null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["dayOfMonth"],
+          message: t("categories.pick_a_day_of_the_month"),
+        });
+      }
+      if (typeof data.isActive !== "boolean") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["isActive"],
+          message: t("categories.choose_whether_this_recurring_bill_is_active"),
+        });
+      }
+      if (!data.paidByMembershipId) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["paidByMembershipId"],
+          message: t("common.pick_who_pays"),
+        });
+      }
+    }),
+);
 
-type Schema = z.output<typeof schema>;
+type Schema = z.output<typeof schema.value>;
 
 function isRecurring(data: Schema): data is Required<Schema> {
   return (
@@ -153,6 +163,10 @@ const hydrating = ref(false);
 const submitting = ref(false);
 
 const dayPickerMonth = new CalendarDate(2000, 1, 1);
+const dayLabel = computed(() => {
+  const day = state.dayOfMonth ?? 1;
+  return locale.value === "en" ? dayOrdinal(day) : String(day);
+});
 const dayOfMonthValue = computed({
   get: () => new CalendarDate(dayPickerMonth.year, dayPickerMonth.month, state.dayOfMonth ?? 1),
   set: (value) => {
@@ -161,12 +175,13 @@ const dayOfMonthValue = computed({
 });
 
 const canSyncCurrentEntry = computed(
-  () => !!props.category?.currentEntryId && isEdit.value && state.recurringType === "recurring",
+  () => !props.readonly && !!props.category?.currentEntryId && state.recurringType === "recurring",
 );
 
-const title = computed(() =>
-  isEdit.value ? t("categories.edit_category") : t("categories.new_category"),
-);
+const title = computed(() => {
+  if (props.readonly) return props.category?.name ?? t("common.category");
+  return isEdit.value ? t("categories.edit_category") : t("categories.new_category");
+});
 const description = computed(() => {
   if (!isEdit.value)
     return t("categories.add_spending_category_for_room", { room: roomName.value });
@@ -183,7 +198,7 @@ function isYou(member: Member) {
 }
 
 function memberTitle(member: Member) {
-  return isYou(member) ? `${memberName(member)} (You)` : memberName(member);
+  return isYou(member) ? `${memberName(member)} ${t("common.you_2")}` : memberName(member);
 }
 
 function avatarTheme(isCurrentUser: boolean) {
@@ -225,7 +240,11 @@ const currencyChoices = computed(() =>
 );
 
 const currencyItems = computed(() =>
-  currencyChoices.value.map((currency) => ({ label: currency, value: currency })),
+  currencyChoices.value.map((currency) => ({
+    label: currency,
+    value: currency,
+    disabled: props.readonly,
+  })),
 );
 
 const activeCurrency = computed<Currency>(() => state.currency ?? "USD");
@@ -242,24 +261,29 @@ const ledgerNote = computed(() =>
 const typeHelp = computed(() => {
   switch (state.recurringType) {
     case "unlimited":
-      return "Log as many entries as you want in a month. Split is set on each bill.";
+      return t("categories.unlimited_rule_hint");
     case "once":
-      return "One entry per month. A second is blocked; edit the existing one.";
+      return t("categories.once_rule_hint");
     case "recurring":
-      return `Auto-posts on the ${dayOrdinal(state.dayOfMonth ?? 1)} at 00:00 ICT. Edit while the month is open.`;
+      return t("categories.recurring_rule_hint");
     default:
       return t("categories.choose_how_bills_are_allowed_to_post");
   }
 });
 
 const shareState = computed(() => {
-  const current = bpsToPercent(weights.value.reduce((sum, weight) => sum + weight.weightBps, 0));
-  const valid = Math.abs(current - 100) <= 0.01;
+  const totalBps = weights.value.reduce((sum, weight) => sum + weight.weightBps, 0);
+  const current = bpsToPercent(totalBps);
+  const valid = totalBps === BPS_TOTAL;
   const currentLabel = Number.isInteger(current) ? String(current) : current.toFixed(2);
   return {
     valid,
-    message: valid ? undefined : `Shares must total 100% (currently ${current.toFixed(2)}%)`,
-    label: valid ? "Total: 100% (Balanced)" : `Total: ${currentLabel}% (Unbalanced)`,
+    message: valid ? undefined : t("categories.allocated_share", { percent: currentLabel }),
+    label: props.fullscreen
+      ? t("categories.allocated_share", { percent: currentLabel })
+      : valid
+        ? "Total: 100% (Balanced)"
+        : `Total: ${currentLabel}% (Unbalanced)`,
     color: (valid ? "success" : "error") as "success" | "error",
     icon: valid ? "i-lucide-circle-check" : "i-lucide-circle-alert",
   };
@@ -275,7 +299,7 @@ function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
 
 const saveLabel = computed(() => {
   const verb = isEdit.value ? t("categories.save_category") : t("categories.create_category");
-  if (state.recurringType !== "recurring") return verb;
+  if (props.fullscreen || state.recurringType !== "recurring") return verb;
   return `${verb} (${moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0))})`;
 });
 
@@ -393,7 +417,7 @@ function reset() {
     state.name = undefined;
     state.recurringType = undefined;
     state.currency = defaultCurrency();
-    state.amountMajor = 0;
+    state.amountMajor = props.fullscreen ? undefined : 0;
     state.dayOfMonth = 1;
     state.isActive = true;
     state.paidByMembershipId = defaultPayerId();
@@ -475,7 +499,7 @@ function showError(error: unknown, fallback: string) {
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
-  if (!props.roomId || submitting.value) return;
+  if (props.readonly || !props.roomId || submitting.value) return;
   const { data } = event;
   if (isRecurring(data) && !shareState.value.valid) {
     toast.add({
@@ -528,7 +552,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     });
     emit("refresh");
   } catch (error) {
-    showError(error, "Could not save category.");
+    showError(error, t("categories.could_not_save_category"));
   } finally {
     submitting.value = false;
   }
@@ -536,28 +560,30 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <Panel
+  <UModal
     v-model:open="open"
     :title="title"
-    :description="description"
-    :modal="{
-      scrollable: true,
-      ui: {
-        content: 'max-w-2xl rounded-2xl',
-        title: 'text-xl font-bold tracking-tight',
-        description: 'text-xs',
-        footer: 'bg-muted/50',
-      },
-    }"
-    :drawer="{
-      ui: {
-        content: 'rounded-t-2xl',
-        title: 'text-lg font-bold tracking-tight',
-        description: 'text-xs',
-      },
-    }"
+    fullscreen
+    :dismissible="!submitting"
+    closeIcon="i-lucide-chevron-left"
+    :close="{ disabled: submitting }"
+    :ui="fullscreenModalUi"
   >
-    <slot />
+    <template v-if="$slots.default" #default="slotProps">
+      <slot v-bind="slotProps" />
+    </template>
+
+    <template v-if="fullscreen && isEdit && !readonly" #actions>
+      <UButton
+        icon="i-lucide-trash-2"
+        :aria-label="$t('common.remove')"
+        color="neutral"
+        variant="ghost"
+        class="absolute inset-e-2 top-[calc(env(safe-area-inset-top)+0.375rem)] size-11 justify-center"
+        :disabled="submitting"
+        @click="emit('remove')"
+      />
+    </template>
 
     <template #body>
       <UTheme
@@ -565,23 +591,33 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           button: { size: 'lg' },
           formField: {
             ui: {
-              label: 'font-sans text-xs font-semibold tracking-wider text-muted uppercase',
+              label: fullscreen
+                ? 'text-sm font-semibold text-highlighted'
+                : 'font-sans text-xs font-semibold tracking-wider text-muted uppercase',
             },
           },
-          input: { size: 'lg', ui: { root: 'w-full' } },
-          select: { size: 'lg', ui: { base: 'w-full' } },
+          input: {
+            size: 'lg',
+            ui: { root: 'w-full', base: fullscreen ? 'min-h-11 rounded-lg' : '' },
+          },
+          select: {
+            size: 'lg',
+            ui: { base: fullscreen ? 'min-h-11 w-full rounded-lg' : 'w-full' },
+          },
           tabs: { size: 'lg' },
         }"
       >
         <UForm
-          id="category-form"
+          :id="formId"
           :schema="schema"
           :state="state"
           class="space-y-5"
+          :class="{ 'mx-auto max-w-xl': fullscreen }"
+          :disabled="readonly"
           @submit="onSubmit"
         >
           <UAlert
-            v-if="isEdit && category?.recurringType === 'recurring'"
+            v-if="isEdit && !readonly && category?.recurringType === 'recurring'"
             icon="i-lucide-repeat"
             :title="$t('categories.recurring_template')"
             :description="
@@ -593,7 +629,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           />
 
           <UFormField :label="$t('categories.category_name')" name="name" required>
-            <UInput v-model="state.name" autofocus placeholder="e.g. Rent" />
+            <UInput
+              v-model="state.name"
+              :autofocus="!fullscreen"
+              :placeholder="$t('categories.category_name_example')"
+            />
           </UFormField>
 
           <UFormField :label="$t('categories.posting_rule')" name="recurringType" required>
@@ -601,28 +641,59 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
               <UButton
                 v-for="item in recurringTypeItems"
                 :key="item.value"
-                :icon="item.icon"
+                :icon="fullscreen ? undefined : item.icon"
                 :label="item.label"
-                size="sm"
+                :size="fullscreen ? 'md' : 'sm'"
                 :color="state.recurringType === item.value ? 'primary' : 'neutral'"
                 :variant="state.recurringType === item.value ? 'soft' : 'outline'"
-                class="justify-center rounded-full"
+                :class="
+                  fullscreen
+                    ? 'min-h-11 justify-center rounded-lg px-1 text-center'
+                    : 'justify-center rounded-full'
+                "
+                :ui="fullscreen ? { label: 'whitespace-normal' } : undefined"
+                :aria-pressed="state.recurringType === item.value"
+                :disabled="readonly"
                 @click="state.recurringType = item.value"
               />
             </div>
 
-            <p class="mt-1.5 flex items-center gap-1.5 font-sans text-[11px] text-muted">
-              <UIcon name="i-lucide-info" class="size-3.5 shrink-0 text-primary" />
+            <p
+              class="mt-1.5 flex items-center gap-1.5 font-sans text-muted"
+              :class="fullscreen ? 'text-xs' : 'text-[11px]'"
+            >
+              <UIcon
+                v-if="!fullscreen"
+                name="i-lucide-info"
+                class="size-3.5 shrink-0 text-primary"
+              />
               {{ typeHelp }}
             </p>
           </UFormField>
 
-          <template v-if="state.recurringType === 'recurring'">
+          <UAlert
+            v-if="readonly && state.recurringType === 'recurring' && !category?.template"
+            :title="$t('categories.no_template')"
+            variant="subtle"
+            color="neutral"
+          />
+
+          <template v-else-if="state.recurringType === 'recurring'">
             <UFormField :label="$t('common.amount_currency')" name="amountMajor" required>
               <div class="flex items-center gap-2">
-                <UInput v-model="state.amountMajor" type="number">
+                <UInput
+                  v-model="state.amountMajor"
+                  type="number"
+                  min="0"
+                  :step="activeCurrency === 'KHR' ? 1 : 0.01"
+                  :inputmode="activeCurrency === 'KHR' ? 'numeric' : 'decimal'"
+                  :placeholder="activeCurrency === 'KHR' ? '0' : '0.00'"
+                >
                   <template #leading>
-                    <span class="font-sans text-xl font-bold text-highlighted sm:text-3xl">
+                    <span
+                      class="font-sans text-highlighted"
+                      :class="fullscreen ? 'text-sm' : 'text-xl font-bold sm:text-3xl'"
+                    >
                       {{ currencySymbol }}
                     </span>
                   </template>
@@ -636,11 +707,23 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   color="primary"
                   variant="pill"
                   class="shrink-0"
-                  :ui="{ trigger: 'font-sans', label: 'font-semibold' }"
+                  :ui="
+                    fullscreen
+                      ? {
+                          list: 'min-h-11 bg-default ring-1 ring-inset ring-accented',
+                          indicator: 'bg-primary/10 shadow-none',
+                          trigger: 'min-w-11 data-[state=active]:text-primary',
+                          label: 'font-semibold',
+                        }
+                      : { trigger: 'font-sans', label: 'font-semibold' }
+                  "
                 />
               </div>
 
-              <p class="mt-1.5 flex items-center gap-1.5 font-sans text-[11px] text-muted">
+              <p
+                v-if="!fullscreen"
+                class="mt-1.5 flex items-center gap-1.5 font-sans text-[11px] text-muted"
+              >
                 <UIcon name="i-lucide-info" class="size-3.5 text-primary" />
                 {{ ledgerNote }}
               </p>
@@ -651,10 +734,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 <UPopover>
                   <UButton
                     icon="i-lucide-calendar"
-                    :label="dayOrdinal(state.dayOfMonth ?? 1)"
+                    :label="dayLabel"
                     color="neutral"
                     variant="outline"
                     class="w-full"
+                    :class="{ 'min-h-11 rounded-lg': fullscreen }"
+                    :disabled="readonly"
                   />
                   <template #content="{ close }">
                     <UCalendar
@@ -675,12 +760,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 <USelect
                   v-model="state.paidByMembershipId"
                   :items="memberItems"
-                  :avatar="{
-                    src: selectedPayer?.avatarUrl || undefined,
-                    text: selectedPayer ? payerInitials(memberName(selectedPayer)) : '',
-                    loading: 'lazy',
-                    size: '2xs',
-                  }"
+                  :avatar="
+                    fullscreen
+                      ? undefined
+                      : {
+                          src: selectedPayer?.avatarUrl || undefined,
+                          text: selectedPayer ? payerInitials(memberName(selectedPayer)) : '',
+                          loading: 'lazy',
+                          size: '2xs',
+                        }
+                  "
                 />
               </UFormField>
             </div>
@@ -705,18 +794,30 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             </UFormField>
 
             <UFormField>
-              <div class="space-y-2 rounded-md border border-default bg-muted/50 p-2">
+              <div
+                :class="
+                  fullscreen
+                    ? 'space-y-2 border-t border-default pt-4'
+                    : 'space-y-2 rounded-md border border-default bg-muted/50 p-2'
+                "
+              >
                 <div class="flex items-center justify-between gap-2 border-b border-default pb-2.5">
                   <p
-                    class="flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wider text-toned uppercase"
+                    class="flex items-center gap-1.5 font-sans font-semibold"
+                    :class="
+                      fullscreen
+                        ? 'text-sm text-highlighted'
+                        : 'text-[11px] tracking-wider text-toned uppercase'
+                    "
                   >
-                    <UIcon name="i-lucide-users" class="size-3.5" />
+                    <UIcon v-if="!fullscreen" name="i-lucide-users" class="size-3.5" />
                     {{ $t("common.split_with_roommates") }}
                   </p>
                   <UButton
-                    :label="equalLabel"
-                    size="xs"
-                    color="neutral"
+                    v-if="!readonly"
+                    :label="fullscreen ? $t('categories.split_equally') : equalLabel"
+                    :size="fullscreen ? 'sm' : 'xs'"
+                    :color="fullscreen ? 'primary' : 'neutral'"
                     variant="ghost"
                     :disabled="!weights.length"
                     @click="equalSplit"
@@ -726,18 +827,31 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 <p v-if="members.length === 0" class="text-sm text-muted">
                   {{ $t("common.no_members_yet") }}
                 </p>
-                <ul v-else class="space-y-1">
+                <ul
+                  v-else
+                  :class="
+                    fullscreen ? 'divide-y divide-default border-b border-default' : 'space-y-1'
+                  "
+                >
                   <li
                     v-for="member in members"
                     :key="member.id"
-                    class="flex items-center justify-between gap-2 rounded-lg border border-default bg-default px-3.5 py-1.5"
+                    class="flex items-center justify-between gap-2 bg-default"
+                    :class="
+                      fullscreen
+                        ? 'min-h-13 py-1.5'
+                        : 'rounded-lg border border-default px-3.5 py-1.5'
+                    "
                   >
                     <div class="flex min-w-0 items-center gap-2.5">
                       <UCheckbox
+                        :aria-label="memberName(member)"
                         :model-value="isAttendee(member.id)"
+                        :disabled="readonly"
                         @update:model-value="setIncluded(member.id, $event)"
                       />
                       <UAvatar
+                        v-if="!fullscreen"
                         :src="member.avatarUrl || undefined"
                         :text="payerInitials(memberName(member))"
                         size="xs"
@@ -750,7 +864,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                             {{ $t("common.you_2") }}
                           </span>
                         </p>
-                        <p class="font-sans text-muted">
+                        <p v-if="!fullscreen" class="font-sans text-muted">
                           {{ shareText(member.id, isAttendee(member.id)) }}
                         </p>
                       </div>
@@ -759,9 +873,19 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     <div class="flex shrink-0 items-center gap-1">
                       <UInput
                         type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputmode="decimal"
+                        :aria-label="`${memberName(member)} (%)`"
                         :model-value="weightPercent(member.id)"
-                        :disabled="!isAttendee(member.id)"
-                        :ui="{ root: 'w-20', base: 'text-center font-sans font-bold' }"
+                        :disabled="readonly || !isAttendee(member.id)"
+                        :ui="{
+                          root: 'w-20',
+                          base: fullscreen
+                            ? 'min-h-11 rounded-lg text-center font-semibold'
+                            : 'text-center font-sans font-bold',
+                        }"
                         @update:model-value="setPercent(member.id, $event)"
                       />
                       <span class="font-sans text-xs text-dimmed">%</span>
@@ -769,7 +893,24 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   </li>
                 </ul>
 
-                <div class="flex items-center justify-between gap-2 pt-0.5 sm:justify-center">
+                <p
+                  v-if="fullscreen"
+                  class="flex flex-wrap items-center gap-1.5 pt-1 text-xs"
+                  :class="shareState.valid ? 'text-muted' : 'text-error'"
+                >
+                  <UIcon
+                    :name="shareState.icon"
+                    class="size-4"
+                    :class="{ 'text-success': shareState.valid }"
+                  />
+                  {{ shareState.label }}
+                  <span v-if="!shareState.valid">{{ $t("common.shares_must_total_100") }}</span>
+                </p>
+
+                <div
+                  v-else
+                  class="flex items-center justify-between gap-2 pt-0.5 sm:justify-center"
+                >
                   <span class="font-sans text-xs text-muted sm:hidden">{{
                     $t("common.allocation_status")
                   }}</span>
@@ -788,8 +929,20 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       </UTheme>
     </template>
 
-    <template #footer="{ close }">
-      <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
+    <template v-if="!readonly" #footer="{ close }">
+      <UButton
+        v-if="fullscreen"
+        type="submit"
+        :form="formId"
+        :label="saveLabel"
+        :loading="submitting"
+        :disabled="state.recurringType === 'recurring' && !shareState.valid"
+        size="lg"
+        block
+        class="mx-auto min-h-13 max-w-xl rounded-lg"
+      />
+
+      <div v-else class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <UButton
           :label="$t('common.cancel')"
           color="neutral"
@@ -799,12 +952,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         />
         <UButton
           type="submit"
-          form="category-form"
+          :form="formId"
           :label="saveLabel"
           :loading="submitting"
           class="order-1 justify-center md:order-2"
         />
       </div>
     </template>
-  </Panel>
+  </UModal>
 </template>

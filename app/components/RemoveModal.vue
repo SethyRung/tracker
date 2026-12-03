@@ -29,9 +29,16 @@ async function onConfirm(close: () => void) {
   <Panel
     v-model:open="open"
     :title="props.title ?? $t('common.delete_this_data')"
-    :modal="{ ui: { footer: 'justify-end' } }"
+    :modal="{
+      dismissible: !busy,
+      close: { disabled: busy },
+      ui: { footer: 'justify-end' },
+    }"
+    :drawer="{ dismissible: !busy, ui: { footer: 'flex-col-reverse' } }"
   >
-    <slot />
+    <template v-if="$slots.default" #default="slotProps">
+      <slot v-bind="slotProps" />
+    </template>
 
     <template #body>
       <p class="text-toned">
@@ -41,19 +48,20 @@ async function onConfirm(close: () => void) {
 
     <template #footer="{ close }">
       <UButton
-        v-if="isMD"
         :label="$t('common.cancel')"
         color="neutral"
         variant="ghost"
+        :block="!isMD"
         :disabled="busy"
+        class="min-h-11"
         @click="close"
       />
 
       <UButton
         :label="$t('common.delete')"
-        color="error"
         :block="!isMD"
         :loading="busy"
+        class="min-h-11"
         @click="onConfirm(close)"
       />
     </template>

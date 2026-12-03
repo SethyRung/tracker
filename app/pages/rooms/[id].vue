@@ -55,13 +55,18 @@ const currentMonth = currentDate.format("YYYY-MM");
 const monthLabel = computed(() => currentDate.locale(locale.value).format("MMMM YYYY"));
 const greeting = getGreetingKey(currentDate.hour());
 
-const { data, status } = useLazyFetch(() => `/api/rooms/${roomId.value}/overview`, {
+const {
+  data,
+  status,
+  refresh: refreshOverview,
+} = useLazyFetch(() => `/api/rooms/${roomId.value}/overview`, {
   query: { month: currentMonth },
 });
 
 const overview = computed(() => (isSuccessResponse(data.value) ? data.value.data : undefined));
 const monthClosed = computed(() => overview.value?.snapshot.status === "closed");
 const balancesVisible = ref(false);
+const categoriesOpen = ref(false);
 
 const currentMembershipId = computed(
   () => overview.value?.members.find((item) => item.userId === user.value?.id)?.id,
@@ -243,17 +248,21 @@ function balanceLabel(amount: number, currency: Currency) {
             },
           }"
         >
-          <UButton icon="i-lucide-house" :label="t('rooms.all_rooms')" />
+          <UButton icon="i-lucide-house" :label="$t('rooms.all_rooms')" to="/rooms" />
 
-          <UButton icon="i-lucide-tag" :label="t('common.categories')" />
+          <UButton
+            icon="i-lucide-tag"
+            :label="$t('common.categories')"
+            @click="categoriesOpen = true"
+          />
 
-          <UButton icon="i-lucide-users" :label="t('common.members')" />
+          <UButton icon="i-lucide-users" :label="$t('common.members')" />
 
-          <UButton icon="i-lucide-receipt-text" :label="t('common.ledger')" />
+          <UButton icon="i-lucide-receipt-text" :label="$t('common.ledger')" />
 
-          <UButton icon="i-lucide-plus" :label="t('common.add_bill')" />
+          <UButton icon="i-lucide-plus" :label="$t('common.add_bill')" />
 
-          <UButton icon="i-lucide-calendar-days" :label="t('common.summary')" />
+          <UButton icon="i-lucide-calendar-days" :label="$t('common.summary')" />
         </UTheme>
       </section>
     </div>
@@ -349,5 +358,16 @@ function balanceLabel(amount: number, currency: Currency) {
         </div>
       </div>
     </section>
+
+    <RoomCategories
+      :key="roomId"
+      v-model:open="categoriesOpen"
+      :room-id="roomId"
+      :month-label="monthLabel"
+      :entries="overview?.entries"
+      :members="overview?.members"
+      :is-admin="room?.role === 'admin'"
+      @refresh="refreshOverview()"
+    />
   </div>
 </template>
