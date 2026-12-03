@@ -1,293 +1,151 @@
 <script setup lang="ts">
-const { t } = useI18n();
+definePageMeta({
+  layout: "room",
+});
 
-const { rooms, status } = useRoomMemberships();
-const lastRoomId = useLastRoomId();
+const { t, locale, setLocale } = useI18n();
 
-const loading = computed(() => status.value === "pending" && rooms.value.length === 0);
-const onboarding = computed(() => !loading.value && rooms.value.length === 0);
-const createOpen = ref(false);
-const joinOpen = ref(false);
+function switchLanguage() {
+  setLocale(locale.value === "km" ? "en" : "km");
+}
+
+const { rooms, status, refresh } = useRoomMemberships();
 const query = ref("");
 
-useHead({
-  title: () => (onboarding.value ? "Welcome · Tracker" : "Choose a room · Tracker"),
-});
-
-const lastRoom = computed(() => rooms.value.find((r) => r.id === lastRoomId.value) ?? null);
-
-const sortedRooms = computed(() => {
-  const last = lastRoomId.value;
-  if (!last) return rooms.value;
-  return [...rooms.value].sort((a, b) => Number(b.id === last) - Number(a.id === last));
-});
-
 const filteredRooms = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  if (!q) return sortedRooms.value;
-  return sortedRooms.value.filter((r) => r.name.toLowerCase().includes(q));
+  const search = query.value.trim().toLowerCase();
+  return rooms.value.filter((room) => room.name.toLowerCase().includes(search));
 });
 
-const showLastVisited = computed(() => {
-  const room = lastRoom.value;
-  if (!room) return false;
-  return filteredRooms.value.some((r) => r.id === room.id);
-});
+function roomDetails(room: (typeof rooms.value)[number]) {
+  const currencies = [room.usdEnabled ? "USD" : null, room.khrEnabled ? "KHR" : null].filter(
+    Boolean,
+  );
 
-const roomCountLabel = computed(() => {
-  const n = rooms.value.length;
-  return `${n} active household${n === 1 ? "" : "s"}`;
-});
+  const ledger =
+    currencies.length === 1
+      ? t("rooms.currency_only", { currency: currencies[0] })
+      : currencies.join(" + ");
 
-function openRoom(id: string) {
-  lastRoomId.value = id;
-}
-
-function roomInitial(name: string) {
-  return name.trim().slice(0, 1).toUpperCase() || "?";
-}
-
-function roomMeta(r: (typeof rooms.value)[number]) {
-  return `${r.memberCount} member${r.memberCount === 1 ? "" : "s"} · ${r.role === "admin" ? "Admin" : t("common.member")}`;
-}
-
-function ledgerLabel(r: (typeof rooms.value)[number]) {
-  if (r.usdEnabled && r.khrEnabled) return "USD + KHR";
-  if (r.usdEnabled) return "USD only";
-  return "KHR only";
+  return [
+    t("rooms.member_count", room.memberCount),
+    t(room.role === "admin" ? "rooms.admin" : "common.member"),
+    ledger,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 </script>
 
 <template>
-  <UContainer>
-    <div v-if="loading" class="space-y-6">
-      <div class="max-w-xl space-y-3">
-        <USkeleton class="h-3 w-24" />
-        <USkeleton class="h-8 w-48" />
-        <USkeleton class="h-4 w-full max-w-md" />
-      </div>
-      <USkeleton class="h-24 rounded-2xl" />
-      <div class="grid gap-3 lg:grid-cols-3">
-        <USkeleton v-for="i in 3" :key="i" class="h-40 rounded-2xl" />
-      </div>
+  <div class="relative h-screen overflow-y-auto">
+    <div class="sticky top-0 z-10 flex justify-end bg-default p-4">
+      <UTheme
+        :props="{
+          button: {
+            size: 'xl',
+            color: 'neutral',
+            variant: 'ghost',
+            square: true,
+          },
+        }"
+      >
+        <UButton icon="i-lucide-languages" @click="switchLanguage" />
+        <UButton icon="i-lucide-square-pen" />
+        <UButton icon="i-lucide-square-plus" />
+      </UTheme>
     </div>
 
-    <template v-else>
-      <Onboarding v-if="onboarding" />
+    <div class="px-4">
+      <div class="max-w-xl space-y-1">
+        <p class="font-sans text-xs tracking-wider text-toned uppercase">
+          {{ $t("rooms.households") }}
+        </p>
 
-      <div v-else class="space-y-6">
-        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div class="max-w-xl space-y-1">
-            <p class="font-sans text-xs tracking-wider text-toned uppercase">
-              {{ $t("rooms.households") }}
-            </p>
+        <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
+          {{ $t("rooms.choose_a_room") }}
+        </h1>
+      </div>
 
-            <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-              {{ $t("rooms.choose_a_room") }}
-            </h1>
-
-            <p class="text-sm text-muted">
-              {{ $t("rooms.manage_multiple_shared_living_spaces_across_separate_currency_ledgers") }}
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <UButton
-              icon="i-lucide-ticket"
-              :label="$t('rooms.join_room')"
-              color="neutral"
-              variant="outline"
-              @click="joinOpen = true"
-            />
-
-            <UButton
-              icon="i-lucide-plus"
-              :label="$t('rooms.create_room')"
-              @click="createOpen = true"
-            />
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <UBadge
-            :label="roomCountLabel"
-            color="neutral"
-            variant="outline"
-            class="w-fit font-sans"
-          />
-
-          <UInput
-            v-model="query"
-            icon="i-lucide-search"
-            :placeholder="$t('rooms.search_rooms')"
-            color="neutral"
-            variant="outline"
-            class="w-full sm:max-w-xs"
-          />
-        </div>
-
-        <section
-          v-if="lastRoom && showLastVisited"
-          class="flex flex-col gap-4 rounded-2xl border border-primary/40 bg-default p-4 sm:flex-row sm:items-center sm:justify-between dark:border-default"
-        >
-          <div class="flex min-w-0 items-start gap-3">
-            <span
-              class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary"
-            >
-              <UIcon name="i-lucide-house" class="size-5" />
-            </span>
-            <div class="min-w-0">
-              <p class="font-sans text-[11px] tracking-wider text-toned uppercase">
-                {{ $t("rooms.last_visited") }}
-              </p>
-              <p class="truncate text-base font-bold text-highlighted">{{ lastRoom.name }}</p>
-              <p class="text-xs text-muted">{{ ledgerLabel(lastRoom) }}</p>
-            </div>
-          </div>
-
-          <UButton
-            :to="`/rooms/${lastRoom.id}/dashboard`"
-            size="lg"
-            class="w-full justify-center font-semibold sm:w-auto sm:shrink-0"
-            @click="openRoom(lastRoom.id)"
-          >
-            <span class="sm:hidden">{{ $t("rooms.continue_in") }} {{ lastRoom.name }}</span>
-            <span class="hidden sm:inline">{{ $t("rooms.continue_to_dashboard") }}</span>
-            <UIcon name="i-lucide-arrow-right" class="size-4" />
-          </UButton>
-        </section>
-
-        <UEmpty
-          v-if="filteredRooms.length === 0"
+      <div class="mt-6 max-w-xl space-y-4 pb-6">
+        <UInput
+          v-model="query"
+          type="search"
           icon="i-lucide-search"
-          :title="$t('rooms.no_matching_rooms')"
-          :description="$t('rooms.try_a_different_name')"
-          variant="subtle"
+          color="neutral"
+          size="lg"
+          :placeholder="$t('rooms.search_rooms')"
+          :aria-label="$t('rooms.search_rooms')"
+          class="w-full"
+          :ui="{ base: 'min-h-11 rounded-lg placeholder:text-muted', leadingIcon: 'text-muted' }"
         />
 
-        <template v-else>
-          <div class="space-y-3 lg:hidden">
+        <ul
+          v-if="filteredRooms.length"
+          role="list"
+          class="divide-y divide-default rounded-lg border border-default bg-default"
+        >
+          <li
+            v-for="room in filteredRooms"
+            :key="room.id"
+            class="first:rounded-t-lg last:rounded-b-lg"
+          >
+            <NuxtLink
+              :to="`/rooms/${room.id}`"
+              class="flex min-h-17 items-center gap-3 rounded-[inherit] px-3 py-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-elevated"
+            >
+              <UAvatar
+                :text="[...room.name.trim()][0]?.toUpperCase() || '?'"
+                size="xl"
+                :ui="{ root: 'rounded-lg', fallback: 'font-semibold text-highlighted' }"
+                aria-hidden="true"
+              />
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold wrap-anywhere text-highlighted">{{ room.name }}</p>
+                <p class="text-sm text-muted">{{ roomDetails(room) }}</p>
+              </div>
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-5 shrink-0 text-muted"
+                aria-hidden="true"
+              />
+            </NuxtLink>
+          </li>
+        </ul>
+
+        <div v-else-if="status === 'pending'" role="status">
+          <span class="sr-only">{{ $t("rooms.loading_rooms") }}</span>
+
+          <div aria-hidden="true" class="divide-y divide-default rounded-lg border border-default">
             <div
-              class="flex items-center justify-between font-sans text-[11px] tracking-wider text-dimmed uppercase"
+              v-for="titleWidth in ['w-3/5', 'w-1/2', 'w-2/5']"
+              :key="titleWidth"
+              class="flex min-h-17 items-center gap-3 px-3 py-3"
             >
-              <span>{{ $t("rooms.all_rooms") }}</span>
-              <span>{{ filteredRooms.length }} {{ $t("rooms.total") }}</span>
+              <USkeleton class="size-10 shrink-0 rounded-lg motion-reduce:animate-none" />
+
+              <div class="min-w-0 flex-1 space-y-2">
+                <USkeleton class="h-4 max-w-40 motion-reduce:animate-none" :class="titleWidth" />
+                <USkeleton class="h-3 w-4/5 max-w-52 motion-reduce:animate-none" />
+              </div>
+
+              <USkeleton class="size-5 shrink-0 motion-reduce:animate-none" />
             </div>
-
-            <ul
-              class="divide-y divide-default overflow-hidden rounded-2xl border border-default bg-default"
-            >
-              <li v-for="r in filteredRooms" :key="r.id">
-                <NuxtLink
-                  :to="`/rooms/${r.id}/dashboard`"
-                  class="flex min-h-16 items-center gap-3 px-4 py-3.5 hover:bg-elevated/60"
-                  @click="openRoom(r.id)"
-                >
-                  <UAvatar
-                    :text="roomInitial(r.name)"
-                    size="md"
-                    :color="r.id === lastRoomId ? 'primary' : 'neutral'"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
-                      <p class="truncate text-sm font-semibold text-highlighted">{{ r.name }}</p>
-                      <UBadge
-                        v-if="r.id === lastRoomId"
-                        :label="$t('rooms.last_used')"
-                        color="primary"
-                        variant="subtle"
-                        size="xs"
-                      />
-                    </div>
-                    <p class="truncate text-xs text-muted">
-                      {{ roomMeta(r) }} · {{ ledgerLabel(r) }}
-                    </p>
-                  </div>
-                  <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-dimmed" />
-                </NuxtLink>
-              </li>
-            </ul>
           </div>
+        </div>
 
-          <div class="hidden gap-4 lg:grid lg:grid-cols-3">
-            <UCard
-              v-for="r in filteredRooms"
-              :key="r.id"
-              variant="outline"
-              :class="r.id === lastRoomId ? 'ring-primary/40 dark:ring-default' : undefined"
-              :ui="{ root: 'h-full', body: 'flex h-full flex-col justify-between gap-4' }"
-            >
-              <div>
-                <div class="flex items-start gap-3">
-                  <UAvatar
-                    :text="roomInitial(r.name)"
-                    size="md"
-                    :color="r.id === lastRoomId ? 'primary' : 'neutral'"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate font-semibold text-highlighted">{{ r.name }}</p>
-                    <p class="text-xs text-muted">{{ roomMeta(r) }}</p>
-                  </div>
-                </div>
+        <div v-else-if="status === 'error'" class="space-y-2 rounded-lg border border-default p-4">
+          <p role="status" class="text-sm text-muted">{{ $t("rooms.could_not_load_rooms") }}</p>
 
-                <div class="mt-3 flex flex-wrap gap-1.5">
-                  <UBadge
-                    :label="ledgerLabel(r)"
-                    color="neutral"
-                    variant="subtle"
-                    size="sm"
-                    class="font-sans"
-                  />
-                  <UBadge
-                    v-if="r.id === lastRoomId"
-                    :label="$t('rooms.last_used')"
-                    color="primary"
-                    variant="subtle"
-                    size="sm"
-                  />
-                </div>
-              </div>
+          <UButton color="neutral" variant="outline" @click="refresh()">
+            {{ $t("common.try_again") }}
+          </UButton>
+        </div>
 
-              <UButton
-                :label="$t('rooms.open_room')"
-                trailing-icon="i-lucide-chevron-right"
-                :color="r.id === lastRoomId ? 'primary' : 'neutral'"
-                :variant="r.id === lastRoomId ? 'solid' : 'soft'"
-                class="w-full justify-center"
-                :to="`/rooms/${r.id}/dashboard`"
-                @click="openRoom(r.id)"
-              />
-            </UCard>
-
-            <UCard variant="outline" :ui="{ root: 'h-full', body: 'flex h-full flex-col gap-4' }">
-              <div
-                class="flex size-10 items-center justify-center rounded-lg bg-elevated text-toned"
-              >
-                <UIcon name="i-lucide-plus" class="size-5" />
-              </div>
-
-              <div>
-                <p class="font-semibold text-highlighted">{{ $t("rooms.create_a_new_room") }}</p>
-                <p class="mt-1 text-sm text-muted">
-                  {{ $t("rooms.start_a_shared_ledger_for_a_new_apartment_or_house") }}
-                </p>
-              </div>
-
-              <UButton
-                :label="$t('rooms.create_room')"
-                icon="i-lucide-plus"
-                color="neutral"
-                variant="outline"
-                class="mt-auto w-full justify-center"
-                @click="createOpen = true"
-              />
-            </UCard>
-          </div>
-        </template>
+        <p v-else role="status" class="rounded-lg border border-default p-4 text-sm text-muted">
+          {{ $t(rooms.length ? "rooms.no_matching_rooms" : "rooms.no_rooms_yet") }}
+        </p>
       </div>
-    </template>
-
-    <CreateRoomForm v-model:open="createOpen" />
-    <JoinRoomModal v-model:open="joinOpen" />
-  </UContainer>
+    </div>
+  </div>
 </template>
