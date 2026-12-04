@@ -175,7 +175,7 @@ async function onAccept() {
           color="info"
           variant="subtle"
           icon="i-lucide-info"
-          :title="`You will join as ${joinAs}. You can set a room nickname later in account settings.`"
+          :title="`You will join as ${joinAs}. You can set a room nickname later in room settings.`"
         />
 
         <div class="space-y-2">

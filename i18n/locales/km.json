@@ -132,7 +132,19 @@
     "lost_a_device_or_signed_in_on_a_shared_computer_sign_out_everywhere_in": "បាត់ឧបករណ៍ ឬបានចូលគណនីលើកុំព្យូទ័ររួម? ចាកចេញពីគណនីគ្រប់ទីកន្លែង រួមទាំងឧបករណ៍នេះ។",
     "manage_your_public_profile_household_nicknames_and_password": "គ្រប់គ្រងប្រវត្តិរូបសាធារណៈ ឈ្មោះហៅក្រៅក្នុងគ្រួសារ និងពាក្យសម្ងាត់របស់អ្នក។",
     "you_ll_be_signed_out_after_changing_your_password_and_need_to_sign_in_": "អ្នកនឹងត្រូវបានចាកចេញពីគណនីបន្ទាប់ពីប្ដូរពាក្យសម្ងាត់ ហើយត្រូវចូលគណនីម្ដងទៀត។",
-    "your_households_stay_separate_roommates_can_only_see_expenses_in_rooms": "គ្រួសាររបស់អ្នកនៅដាច់ដោយឡែកពីគ្នា។ អ្នករួមបន្ទប់អាចមើលឃើញតែចំណាយក្នុងបន្ទប់ដែលពួកគេជាសមាជិកប៉ុណ្ណោះ。"
+    "your_households_stay_separate_roommates_can_only_see_expenses_in_rooms": "គ្រួសាររបស់អ្នកនៅដាច់ដោយឡែកពីគ្នា។ អ្នករួមបន្ទប់អាចមើលឃើញតែចំណាយក្នុងបន្ទប់ដែលពួកគេជាសមាជិកប៉ុណ្ណោះ。",
+    "profile": "ប្រវត្តិរូប",
+    "security": "សុវត្ថិភាព",
+    "verified": "បានផ្ទៀងផ្ទាត់",
+    "sessions": "វគ្គចូលប្រើ",
+    "active_rooms_count": "{count} បន្ទប់សកម្ម",
+    "avatar_file_type_hint": "រូបប្រវត្តិរូបត្រូវជាឯកសាររូបភាពដូចជា JPG, PNG ឬ WebP។",
+    "avatar_file_size_hint": "រូបប្រវត្តិរូបត្រូវមានទំហំ ១ MB ឬតូចជាង។",
+    "could_not_upload_photo": "មិនអាចបង្ហោះរូបថតរបស់អ្នកបានទេ។",
+    "could_not_update_profile": "មិនអាចធ្វើបច្ចុប្បន្នភាពប្រវត្តិរូបរបស់អ្នកបានទេ។",
+    "could_not_change_password": "មិនអាចប្ដូរពាក្យសម្ងាត់របស់អ្នកបានទេ។",
+    "your_room_profile": "ប្រវត្តិរូបរបស់អ្នកក្នុងបន្ទប់",
+    "how_you_appear_in_this_room": "របៀបដែលឈ្មោះ និងពណ៌របស់អ្នកបង្ហាញទៅកាន់អ្នករួមបន្ទប់នៅទីនេះ។"
   },
   "rooms": {
     "account_active": "គណនីសកម្ម",

@@ -132,7 +132,19 @@
     "lost_a_device_or_signed_in_on_a_shared_computer_sign_out_everywhere_in": "Lost a device or signed in on a shared computer? Sign out everywhere, including this device.",
     "manage_your_public_profile_household_nicknames_and_password": "Manage your public profile, household nicknames, and password.",
     "you_ll_be_signed_out_after_changing_your_password_and_need_to_sign_in_": "You'll be signed out after changing your password and need to sign in again.",
-    "your_households_stay_separate_roommates_can_only_see_expenses_in_rooms": "Your households stay separate. Roommates can only see expenses in rooms they belong to."
+    "your_households_stay_separate_roommates_can_only_see_expenses_in_rooms": "Your households stay separate. Roommates can only see expenses in rooms they belong to.",
+    "profile": "Profile",
+    "security": "Security",
+    "verified": "Verified",
+    "sessions": "Sessions",
+    "active_rooms_count": "{count} active room | {count} active rooms",
+    "avatar_file_type_hint": "Avatars must be an image such as JPG, PNG, or WebP.",
+    "avatar_file_size_hint": "Avatars must be 1 MB or smaller.",
+    "could_not_upload_photo": "Could not upload your photo.",
+    "could_not_update_profile": "Could not update your profile.",
+    "could_not_change_password": "Could not change your password.",
+    "your_room_profile": "Your room profile",
+    "how_you_appear_in_this_room": "How your name and color appear to roommates here."
   },
   "rooms": {
     "account_active": "Account active",

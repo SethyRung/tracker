@@ -1,0 +1,721 @@
+<script setup lang="ts">
+import * as z from "zod";
+import type { FormSubmitEvent } from "@nuxt/ui";
+import type { ApiResponse } from "#shared/types/response";
+import { normalizePhone } from "#shared/utils/contact";
+
+const open = defineModel<boolean>("open", { default: false });
+const emit = defineEmits<{ refresh: [] }>();
+
+const { t, locale } = useI18n();
+const { user, session, fetchSession, signOut, updateUser } = useUserSession();
+const revokeSessions = useAuthClientAction((client) => client.revokeSessions);
+const toast = useToast();
+const profileFormId = useId();
+const fileInput = useTemplateRef("fileInput");
+
+const MAX_AVATAR_BYTES = 1024 * 1024;
+const activeTab = ref<"profile" | "security">("profile");
+
+const { data, status, refresh } = useLazyFetch("/api/account", {
+  server: false,
+  immediate: false,
+});
+const account = computed(() => (isSuccessResponse(data.value) ? data.value.data : null));
+const loadFailed = computed(
+  () => status.value === "error" || (status.value === "success" && !account.value),
+);
+
+const tabs = computed(() => [
+  { label: t("account.profile"), value: "profile" },
+  { label: t("account.security"), value: "security" },
+]);
+
+const profileSchema = computed(() =>
+  z.object({
+    name: z
+      .string(t("common.name_is_required"))
+      .trim()
+      .min(1, t("common.name_is_required"))
+      .max(80, t("common.keep_it_under_80_characters")),
+    phone: z
+      .string()
+      .refine(
+        (value) => !value || !!normalizePhone(value),
+        t("common.use_an_international_phone_number"),
+      ),
+  }),
+);
+type ProfileSchema = z.output<typeof profileSchema.value>;
+
+const passwordSchema = computed(() =>
+  z
+    .object({
+      currentPassword: z
+        .string(t("account.current_password_is_required"))
+        .min(1, t("account.current_password_is_required")),
+      newPassword: z
+        .string(t("account.new_password_is_required"))
+        .min(8, t("common.password_must_be_at_least_8_characters"))
+        .max(128, t("account.keep_it_under_128_characters")),
+      confirmPassword: z
+        .string(t("common.please_confirm_your_password"))
+        .min(8, t("common.please_confirm_your_password")),
+    })
+    .refine((value) => value.newPassword === value.confirmPassword, {
+      message: t("common.passwords_do_not_match"),
+      path: ["confirmPassword"],
+    }),
+);
+type PasswordSchema = z.output<typeof passwordSchema.value>;
+
+const profileState = reactive<ProfileSchema>({ name: "", phone: "" });
+const passwordState = reactive<Partial<PasswordSchema>>({
+  currentPassword: "",
+  newPassword: "",
+  confirmPassword: "",
+});
+
+const interaction = reactive({
+  savingProfile: false,
+  savingPassword: false,
+  avatarAction: null as "upload" | "remove" | null,
+  showCurrent: false,
+  showNew: false,
+  signOutMode: null as "one" | "all" | null,
+});
+
+const busy = computed(
+  () =>
+    interaction.savingProfile ||
+    interaction.savingPassword ||
+    !!interaction.avatarAction ||
+    !!interaction.signOutMode,
+);
+
+const profileDirty = computed(
+  () =>
+    !!account.value &&
+    (profileState.name.trim() !== account.value.name ||
+      profileState.phone.trim() !== (account.value.phone ?? "")),
+);
+
+const avatarInitials = computed(() =>
+  (account.value?.name ?? user.value?.name ?? "")
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .slice(0, 2)
+    .join("")
+    .toUpperCase(),
+);
+
+const memberSince = computed(() =>
+  user.value?.createdAt
+    ? toDayJS(new Date(user.value.createdAt).toISOString())
+        .tz(PHNOM_PENH_TZ)
+        .locale(locale.value)
+        .format("MMMM YYYY")
+    : null,
+);
+
+const sessionStarted = computed(() =>
+  session.value?.createdAt
+    ? toDayJS(new Date(session.value.createdAt).toISOString())
+        .tz(PHNOM_PENH_TZ)
+        .locale(locale.value)
+        .format("MMM D, YYYY")
+    : null,
+);
+
+const verificationBadge = computed(() => ({
+  label: user.value?.emailVerified ? t("account.verified") : t("common.email_unverified"),
+  icon: user.value?.emailVerified ? "i-lucide-check" : "i-lucide-mail",
+  color: user.value?.emailVerified ? ("success" as const) : ("warning" as const),
+}));
+
+watch(
+  account,
+  (value) => {
+    if (!value || interaction.savingProfile) return;
+    profileState.name = value.name;
+    profileState.phone = value.phone ?? "";
+  },
+  { immediate: true },
+);
+
+watch(
+  open,
+  (shown) => {
+    if (shown) {
+      activeTab.value = "profile";
+      void refresh();
+      return;
+    }
+    passwordState.currentPassword = "";
+    passwordState.newPassword = "";
+    passwordState.confirmPassword = "";
+    interaction.showCurrent = false;
+    interaction.showNew = false;
+  },
+  { immediate: true },
+);
+
+function onPickAvatar(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    toast.add({
+      icon: "i-lucide-circle-x",
+      title: t("account.use_an_image_file"),
+      color: "error",
+      description: t("account.avatar_file_type_hint"),
+    });
+    return;
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    toast.add({
+      icon: "i-lucide-circle-x",
+      title: t("account.image_too_large"),
+      color: "error",
+      description: t("account.avatar_file_size_hint"),
+    });
+    return;
+  }
+  void uploadAvatar(file);
+}
+
+async function uploadAvatar(file: File) {
+  if (interaction.avatarAction) return;
+  interaction.avatarAction = "upload";
+  try {
+    const body = new FormData();
+    body.append("avatar", file);
+    const res = await $fetch<ApiResponse<{ image: string }>>("/api/account/avatar", {
+      method: "POST",
+      body,
+    });
+    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    await Promise.all([refresh(), fetchSession({ force: true })]);
+    emit("refresh");
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("account.photo_updated"),
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      icon: "i-lucide-circle-x",
+      title: t("common.error"),
+      color: "error",
+      description: getErrorMessage(error, t("account.could_not_upload_photo")),
+    });
+  } finally {
+    interaction.avatarAction = null;
+  }
+}
+
+async function removeAvatar() {
+  if (interaction.avatarAction || !account.value?.image) return;
+  interaction.avatarAction = "remove";
+  try {
+    await updateUser({ image: null });
+    await Promise.all([refresh(), fetchSession({ force: true })]);
+    emit("refresh");
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("account.photo_removed"),
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      icon: "i-lucide-circle-x",
+      title: t("account.could_not_remove_photo"),
+      color: "error",
+      description: getErrorMessage(error, t("common.please_try_again")),
+    });
+  } finally {
+    interaction.avatarAction = null;
+  }
+}
+
+async function onSaveProfile(event: FormSubmitEvent<ProfileSchema>) {
+  if (interaction.savingProfile || !profileDirty.value) return;
+  interaction.savingProfile = true;
+  try {
+    const res = await $fetch<ApiResponse<{ name: string }>>("/api/account", {
+      method: "PATCH",
+      body: { name: event.data.name, phone: event.data.phone.trim() || null },
+    });
+    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    await Promise.all([refresh(), fetchSession({ force: true })]);
+    emit("refresh");
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("account.name_updated"),
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      icon: "i-lucide-circle-x",
+      title: t("common.error"),
+      color: "error",
+      description: getErrorMessage(error, t("account.could_not_update_profile")),
+    });
+  } finally {
+    interaction.savingProfile = false;
+  }
+}
+
+async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
+  if (interaction.savingPassword) return;
+  interaction.savingPassword = true;
+  try {
+    const res = await $fetch<ApiResponse<{ signedOut: true }>>("/api/account/password", {
+      method: "POST",
+      body: {
+        currentPassword: event.data.currentPassword,
+        newPassword: event.data.newPassword,
+      },
+    });
+    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    toast.add({
+      icon: "i-lucide-circle-check",
+      title: t("account.password_changed"),
+      color: "success",
+    });
+    open.value = false;
+    await signOut({
+      onSuccess: async () => {
+        await navigateTo("/");
+      },
+    });
+  } catch (error) {
+    toast.add({
+      icon: "i-lucide-circle-x",
+      title: t("common.error"),
+      color: "error",
+      description: getErrorMessage(error, t("account.could_not_change_password")),
+    });
+  } finally {
+    interaction.savingPassword = false;
+  }
+}
+
+async function signOutCurrentDevice() {
+  if (interaction.signOutMode) return;
+  interaction.signOutMode = "one";
+  try {
+    open.value = false;
+    await signOut({
+      onSuccess: async () => {
+        await navigateTo("/");
+      },
+    });
+  } catch (error) {
+    toast.add({
+      title: t("common.error"),
+      color: "error",
+      description: getErrorMessage(error, t("common.please_try_again")),
+    });
+  } finally {
+    interaction.signOutMode = null;
+  }
+}
+
+async function signOutAllDevices() {
+  if (interaction.signOutMode) return;
+  interaction.signOutMode = "all";
+  try {
+    await revokeSessions.execute();
+    if (revokeSessions.status.value !== "success") {
+      throw new Error(
+        revokeSessions.error.value?.message ?? t("account.could_not_sign_out_all_devices"),
+      );
+    }
+    open.value = false;
+    await signOut({
+      onSuccess: async () => {
+        await navigateTo("/");
+      },
+    });
+  } catch (error) {
+    toast.add({
+      title: t("account.could_not_sign_out_all_devices"),
+      color: "error",
+      description: getErrorMessage(error, t("common.please_try_again")),
+    });
+  } finally {
+    interaction.signOutMode = null;
+  }
+}
+</script>
+
+<template>
+  <UModal
+    v-model:open="open"
+    :title="$t('common.account')"
+    fullscreen
+    :dismissible="!busy"
+    close-icon="i-lucide-chevron-left"
+    :close="{ disabled: busy }"
+    :ui="fullscreenModalUi"
+  >
+    <template #body>
+      <div class="mx-auto w-full max-w-xl space-y-5">
+        <UTabs
+          v-model="activeTab"
+          :items="tabs"
+          :content="false"
+          color="primary"
+          variant="pill"
+          :ui="{
+            list: 'min-h-10 bg-default ring-1 ring-inset ring-accented',
+            indicator: 'bg-primary/10 shadow-none',
+            trigger: 'flex-1 data-[state=active]:text-primary',
+            label: 'font-semibold',
+          }"
+        />
+
+        <template v-if="activeTab === 'profile'">
+          <UAlert
+            v-if="loadFailed"
+            icon="i-lucide-circle-alert"
+            color="error"
+            variant="subtle"
+            :title="$t('account.account_unavailable')"
+            :description="$t('account.we_could_not_load_your_profile_please_try_again')"
+            :actions="[
+              {
+                label: $t('common.try_again'),
+                color: 'error',
+                variant: 'outline',
+                onClick: () => refresh(),
+              },
+            ]"
+          />
+
+          <div v-else-if="!account" class="space-y-4">
+            <div class="flex items-center gap-3.5">
+              <USkeleton class="size-16 shrink-0 rounded-2xl" />
+              <div class="flex-1 space-y-2">
+                <USkeleton class="h-4 w-36" />
+                <USkeleton class="h-3 w-44" />
+              </div>
+            </div>
+            <USkeleton v-for="index in 3" :key="index" class="h-14 rounded-xl" />
+          </div>
+
+          <template v-else>
+            <div class="flex items-center gap-3.5">
+              <UAvatar
+                :src="account.image ?? undefined"
+                :text="avatarInitials"
+                size="3xl"
+                class="size-16 shrink-0 rounded-2xl bg-primary/10"
+                :ui="{ fallback: 'font-semibold text-primary' }"
+              />
+
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="truncate text-base font-bold text-highlighted">{{ account.name }}</p>
+                  <UBadge
+                    :label="verificationBadge.label"
+                    :icon="verificationBadge.icon"
+                    :color="verificationBadge.color"
+                    variant="subtle"
+                    size="xs"
+                    class="rounded-full"
+                  />
+                </div>
+
+                <p class="truncate text-xs text-muted">{{ account.email }}</p>
+
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <UButton
+                    :label="$t('account.upload_photo')"
+                    icon="i-lucide-upload"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                    :loading="interaction.avatarAction === 'upload'"
+                    :disabled="!!interaction.avatarAction"
+                    @click="fileInput?.click()"
+                  />
+                  <UButton
+                    v-if="account.image"
+                    :label="$t('common.remove')"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    :loading="interaction.avatarAction === 'remove'"
+                    :disabled="!!interaction.avatarAction"
+                    @click="removeAvatar"
+                  />
+                </div>
+
+                <input
+                  ref="fileInput"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  @change="onPickAvatar"
+                />
+              </div>
+            </div>
+
+            <UForm
+              :id="profileFormId"
+              :schema="profileSchema"
+              :state="profileState"
+              class="space-y-4"
+              @submit="onSaveProfile"
+            >
+              <UFormField
+                :label="$t('account.display_name')"
+                name="name"
+                required
+                :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+              >
+                <UInput
+                  v-model="profileState.name"
+                  autocomplete="name"
+                  size="lg"
+                  class="w-full"
+                  :maxlength="80"
+                  :disabled="interaction.savingProfile"
+                  :ui="{ base: 'min-h-11' }"
+                />
+              </UFormField>
+
+              <UFormField
+                :label="$t('common.phone_number')"
+                name="phone"
+                :help="$t('common.include_the_country_code_for_example_855')"
+                :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+              >
+                <UInput
+                  v-model="profileState.phone"
+                  type="tel"
+                  autocomplete="tel"
+                  placeholder="+855 12 345 678"
+                  size="lg"
+                  class="w-full"
+                  :disabled="interaction.savingProfile"
+                  :ui="{ base: 'min-h-11' }"
+                />
+              </UFormField>
+
+              <UFormField
+                :label="$t('common.email')"
+                name="email"
+                :help="$t('account.your_email_is_used_to_sign_in_and_cannot_be_changed_here')"
+                :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+              >
+                <UInput
+                  :model-value="account.email"
+                  type="email"
+                  icon="i-lucide-lock"
+                  readonly
+                  size="lg"
+                  class="w-full"
+                  :ui="{ base: 'min-h-11 bg-elevated text-toned' }"
+                />
+              </UFormField>
+            </UForm>
+
+            <dl
+              class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default text-sm"
+            >
+              <div v-if="memberSince" class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <dt class="text-muted">{{ $t("account.member_since") }}</dt>
+                <dd class="font-semibold text-highlighted">{{ memberSince }}</dd>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <dt class="text-muted">{{ $t("rooms.households") }}</dt>
+                <dd class="font-semibold text-highlighted">
+                  {{ $t("account.active_rooms_count", account.memberships.length) }}
+                </dd>
+              </div>
+            </dl>
+          </template>
+        </template>
+
+        <template v-else>
+          <UForm
+            :schema="passwordSchema"
+            :state="passwordState"
+            class="space-y-4"
+            @submit="onChangePassword"
+          >
+            <div class="space-y-0.5">
+              <h2 class="text-sm font-bold text-highlighted">
+                {{ $t("account.password_security") }}
+              </h2>
+              <p class="text-xs text-muted">
+                {{
+                  $t(
+                    "account.you_ll_be_signed_out_after_changing_your_password_and_need_to_sign_in_",
+                  )
+                }}
+              </p>
+            </div>
+
+            <UFormField
+              :label="$t('account.current_password')"
+              name="currentPassword"
+              required
+              :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+            >
+              <UInput
+                v-model="passwordState.currentPassword"
+                :type="interaction.showCurrent ? 'text' : 'password'"
+                autocomplete="current-password"
+                size="lg"
+                class="w-full"
+                :disabled="interaction.savingPassword"
+                :ui="{ base: 'min-h-11' }"
+              >
+                <template #trailing>
+                  <UButton
+                    type="button"
+                    :icon="interaction.showCurrent ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    @click="interaction.showCurrent = !interaction.showCurrent"
+                  />
+                </template>
+              </UInput>
+            </UFormField>
+
+            <UFormField
+              :label="$t('common.new_password')"
+              name="newPassword"
+              required
+              :help="$t('account.use_8_to_128_characters')"
+              :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+            >
+              <UInput
+                v-model="passwordState.newPassword"
+                :type="interaction.showNew ? 'text' : 'password'"
+                autocomplete="new-password"
+                size="lg"
+                class="w-full"
+                :disabled="interaction.savingPassword"
+                :ui="{ base: 'min-h-11' }"
+              >
+                <template #trailing>
+                  <UButton
+                    type="button"
+                    :icon="interaction.showNew ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    @click="interaction.showNew = !interaction.showNew"
+                  />
+                </template>
+              </UInput>
+            </UFormField>
+
+            <UFormField
+              :label="$t('account.confirm_new_password')"
+              name="confirmPassword"
+              required
+              :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+            >
+              <UInput
+                v-model="passwordState.confirmPassword"
+                type="password"
+                autocomplete="new-password"
+                size="lg"
+                class="w-full"
+                :disabled="interaction.savingPassword"
+                :ui="{ base: 'min-h-11' }"
+              />
+            </UFormField>
+
+            <UButton
+              type="submit"
+              :label="$t('common.update_password')"
+              icon="i-lucide-key-round"
+              size="lg"
+              block
+              :loading="interaction.savingPassword"
+              class="min-h-11"
+            />
+          </UForm>
+
+          <div class="space-y-3 border-t border-default pt-4">
+            <h2 class="text-sm font-bold text-highlighted">{{ $t("account.sessions") }}</h2>
+
+            <dl
+              class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default text-sm"
+            >
+              <div
+                v-if="sessionStarted"
+                class="flex items-center justify-between gap-3 px-3.5 py-2.5"
+              >
+                <dt class="text-muted">{{ $t("account.current_session") }}</dt>
+                <dd class="font-semibold text-highlighted">
+                  {{ $t("account.signed_in") }} {{ sessionStarted }}
+                </dd>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <dt class="text-muted">{{ $t("account.sign_in_method") }}</dt>
+                <dd class="font-semibold text-highlighted">
+                  {{ $t("account.email_password") }}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="space-y-2">
+              <UButton
+                :label="$t('common.sign_out')"
+                icon="i-lucide-log-out"
+                color="neutral"
+                variant="outline"
+                size="lg"
+                block
+                :loading="interaction.signOutMode === 'one'"
+                :disabled="!!interaction.signOutMode"
+                class="min-h-11"
+                @click="signOutCurrentDevice"
+              />
+
+              <UButton
+                :label="$t('account.sign_out_all_devices')"
+                icon="i-lucide-monitor-smartphone"
+                color="error"
+                variant="soft"
+                size="lg"
+                block
+                :loading="interaction.signOutMode === 'all'"
+                :disabled="!!interaction.signOutMode"
+                class="min-h-11"
+                @click="signOutAllDevices"
+              />
+            </div>
+          </div>
+        </template>
+      </div>
+    </template>
+
+    <template v-if="activeTab === 'profile' && account" #footer>
+      <UButton
+        type="submit"
+        :form="profileFormId"
+        :label="$t('account.save_changes')"
+        size="lg"
+        block
+        :loading="interaction.savingProfile"
+        :disabled="!profileDirty"
+        class="mx-auto min-h-12 max-w-xl"
+      />
+    </template>
+  </UModal>
+</template>

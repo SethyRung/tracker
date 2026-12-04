@@ -2,6 +2,7 @@
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { Currency } from "#shared/types/money";
+import { MEMBER_COLORS } from "#shared/types/member-color";
 import type { ApiResponse } from "#shared/types/response";
 
 const props = defineProps<{
@@ -13,6 +14,11 @@ const props = defineProps<{
     khrEnabled: boolean;
     memberCount: number;
   };
+  membership?: {
+    id: string;
+    nickname: string | null;
+    color: string | null;
+  } | null;
 }>();
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ refresh: []; manageMembers: [] }>();
@@ -38,11 +44,23 @@ const schema = computed(() =>
         t("rooms.pick_at_least_one_currency"),
       )
       .min(1, t("rooms.pick_at_least_one_currency")),
+    nickname: z
+      .string(t("common.enter_a_nickname_or_leave_it_blank"))
+      .trim()
+      .max(80, t("common.keep_it_under_80_characters")),
+    color: z
+      .string(t("account.pick_a_color"))
+      .regex(/^#[0-9a-fA-F]{6}$/, t("account.pick_a_color")),
   }),
 );
 type Schema = z.output<typeof schema.value>;
 
-const state = reactive<Schema>({ name: "", currencies: [] });
+const state = reactive<Schema>({
+  name: "",
+  currencies: [],
+  nickname: "",
+  color: MEMBER_COLORS[0],
+});
 const submitting = ref(false);
 
 const currencyItems = computed(() => [
@@ -64,25 +82,38 @@ const isAdmin = computed(() => props.room.role === "admin");
 const emailVerified = computed(() => user.value?.emailVerified === true);
 const isSoleMember = computed(() => props.room.memberCount === 1);
 const canDelete = computed(() => isAdmin.value && emailVerified.value && isSoleMember.value);
-const dirty = computed(
+const roomDirty = computed(
   () =>
-    state.name.trim() !== props.room.name ||
-    state.currencies.includes("USD") !== props.room.usdEnabled ||
-    state.currencies.includes("KHR") !== props.room.khrEnabled,
+    isAdmin.value &&
+    (state.name.trim() !== props.room.name ||
+      state.currencies.includes("USD") !== props.room.usdEnabled ||
+      state.currencies.includes("KHR") !== props.room.khrEnabled),
 );
+const profileDirty = computed(
+  () =>
+    !!props.membership &&
+    (state.nickname.trim() !== (props.membership.nickname ?? "") ||
+      state.color !== (props.membership.color || MEMBER_COLORS[0])),
+);
+const dirty = computed(() => roomDirty.value || profileDirty.value);
 
-function syncFromRoom(room: { name: string; usdEnabled: boolean; khrEnabled: boolean }) {
+function syncFromRoom(
+  room: { name: string; usdEnabled: boolean; khrEnabled: boolean },
+  membership?: { nickname: string | null; color: string | null } | null,
+) {
   state.name = room.name;
   state.currencies = [
     ...(room.usdEnabled ? (["USD"] as const) : []),
     ...(room.khrEnabled ? (["KHR"] as const) : []),
   ];
+  state.nickname = membership?.nickname ?? "";
+  state.color = membership?.color || MEMBER_COLORS[0];
 }
 
 watch(
-  [open, () => props.room],
-  ([shown, room]) => {
-    if (shown && !submitting.value) syncFromRoom(room);
+  [open, () => props.room, () => props.membership],
+  ([shown, room, membership]) => {
+    if (shown && !submitting.value) syncFromRoom(room, membership);
   },
   { immediate: true, deep: true },
 );
@@ -97,29 +128,42 @@ function toggleCurrency(code: Currency) {
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
-  if (submitting.value || !isAdmin.value || !dirty.value) return;
+  if (submitting.value || !dirty.value) return;
+  const saveRoom = roomDirty.value;
+  const saveProfile = profileDirty.value;
   submitting.value = true;
   try {
-    const res = await $fetch<ApiResponse<{ name: string }>>(`/api/rooms/${props.room.id}`, {
-      method: "PATCH",
-      body: {
-        name: event.data.name,
-        usdEnabled: event.data.currencies.includes("USD"),
-        khrEnabled: event.data.currencies.includes("KHR"),
-      },
-    });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
-    await refreshRooms();
+    if (saveRoom) {
+      const res = await $fetch<ApiResponse<{ name: string }>>(`/api/rooms/${props.room.id}`, {
+        method: "PATCH",
+        body: {
+          name: event.data.name,
+          usdEnabled: event.data.currencies.includes("USD"),
+          khrEnabled: event.data.currencies.includes("KHR"),
+        },
+      });
+      if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    }
+
+    if (saveProfile) {
+      const res = await $fetch<ApiResponse<unknown>>(`/api/rooms/${props.room.id}/membership`, {
+        method: "PATCH",
+        body: { nickname: event.data.nickname || null, color: event.data.color },
+      });
+      if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    }
+
+    if (saveRoom) await refreshRooms();
     emit("refresh");
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t("rooms.room_updated"),
+      title: t(saveRoom ? "rooms.room_updated" : "account.room_profile_updated"),
       color: "success",
     });
   } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: t("rooms.could_not_update_room"),
+      title: t(saveRoom ? "rooms.could_not_update_room" : "account.could_not_update_room_profile"),
       color: "error",
       description: getErrorMessage(error, t("common.please_try_again")),
     });
@@ -236,6 +280,78 @@ async function onDeleted() {
               }}
             </p>
           </UFormField>
+
+          <section v-if="membership" class="space-y-3 border-t border-default pt-4">
+            <div class="space-y-0.5">
+              <h2 class="text-sm font-semibold text-highlighted">
+                {{ $t("account.your_room_profile") }}
+              </h2>
+              <p class="text-xs text-muted">{{ $t("account.how_you_appear_in_this_room") }}</p>
+            </div>
+
+            <div class="space-y-4 rounded-xl border border-default bg-default p-4">
+              <UFormField
+                :label="$t('account.room_nickname')"
+                name="nickname"
+                :hint="$t('common.optional')"
+                :help="$t('account.leave_blank_to_use_your_account_name')"
+                :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+              >
+                <UInput
+                  v-model="state.nickname"
+                  size="lg"
+                  class="w-full"
+                  :placeholder="$t('account.your_account_name')"
+                  :maxlength="80"
+                  :disabled="submitting"
+                  :ui="{ base: 'min-h-11' }"
+                />
+              </UFormField>
+
+              <UFormField
+                :label="$t('account.avatar_accent_color')"
+                name="color"
+                :ui="{ label: 'text-sm font-semibold text-highlighted' }"
+              >
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    v-for="color in MEMBER_COLORS"
+                    :key="color"
+                    type="button"
+                    class="grid size-7 place-items-center rounded-full border border-default"
+                    :class="{
+                      'ring-highlighted ring-2 ring-offset-2 ring-offset-default':
+                        state.color === color,
+                    }"
+                    :style="{ backgroundColor: color }"
+                    :disabled="submitting"
+                    @click="state.color = color"
+                  >
+                    <UIcon
+                      v-if="state.color === color"
+                      name="i-lucide-check"
+                      class="size-4"
+                      :class="initialsOnColor(color)"
+                    />
+                  </button>
+
+                  <UPopover>
+                    <UButton
+                      icon="i-lucide-palette"
+                      color="neutral"
+                      variant="outline"
+                      size="xs"
+                      class="rounded-full"
+                      :disabled="submitting"
+                    />
+                    <template #content>
+                      <UColorPicker v-model="state.color" format="hex" class="p-3" />
+                    </template>
+                  </UPopover>
+                </div>
+              </UFormField>
+            </div>
+          </section>
         </UForm>
 
         <section class="space-y-2">
@@ -363,7 +479,7 @@ async function onDeleted() {
       </div>
     </template>
 
-    <template v-if="isAdmin" #footer>
+    <template v-if="isAdmin || !!membership" #footer>
       <UButton
         type="submit"
         :form="formId"

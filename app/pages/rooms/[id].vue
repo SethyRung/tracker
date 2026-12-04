@@ -14,7 +14,6 @@ const { rooms } = useRoomMemberships();
 
 const roomId = computed(() => String(route.params.id));
 const room = computed(() => rooms.value.find((item) => item.id === roomId.value));
-const accountPath = computed(() => ({ path: "/account", query: { room: room.value?.id } }));
 const name = computed(() => user.value?.name?.trim() || t("common.account"));
 
 const roomScroll = useTemplateRef("roomScroll");
@@ -73,6 +72,7 @@ const membersOpen = ref(false);
 const ledgerOpen = ref(false);
 const summaryOpen = ref(false);
 const settingsOpen = ref(false);
+const accountOpen = ref(false);
 const addBillOpen = ref(false);
 const editCategoryId = ref<string | null>(null);
 
@@ -125,9 +125,10 @@ const shortcutButtonUi = {
   leadingIcon: "size-8",
 };
 
-const currentMembershipId = computed(
-  () => overview.value?.members.find((item) => item.userId === user.value?.id)?.id,
+const currentMembership = computed(
+  () => overview.value?.members.find((item) => item.userId === user.value?.id) ?? null,
 );
+const currentMembershipId = computed(() => currentMembership.value?.id);
 
 const balances = computed(() => {
   if (!overview.value) return [];
@@ -248,7 +249,11 @@ function balanceLabel(amount: number, currency: Currency) {
       ref="profileRow"
       class="pointer-events-none sticky top-2 z-20 px-4 pe-24 motion-reduce:static"
     >
-      <NuxtLink class="flex h-12 w-fit max-w-full items-center gap-3 rounded-lg" :to="accountPath">
+      <button
+        type="button"
+        class="flex h-12 w-fit max-w-full items-center gap-3 rounded-lg text-start"
+        @click="accountOpen = true"
+      >
         <span class="pointer-events-auto flex size-12 shrink-0 items-center">
           <span ref="profileAvatar" class="flex origin-left">
             <UAvatar
@@ -265,7 +270,7 @@ function balanceLabel(amount: number, currency: Currency) {
 
           <h1 class="truncate text-xl font-semibold">{{ name }}</h1>
         </div>
-      </NuxtLink>
+      </button>
     </div>
 
     <div
@@ -464,8 +469,11 @@ function balanceLabel(amount: number, currency: Currency) {
       :key="roomId"
       v-model:open="settingsOpen"
       :room="room"
+      :membership="currentMembership"
       @refresh="refreshOverview()"
       @manage-members="openMembersFromSettings"
     />
+
+    <AccountSettings v-model:open="accountOpen" @refresh="refreshOverview()" />
   </div>
 </template>
