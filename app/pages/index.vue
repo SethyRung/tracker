@@ -1,6 +1,4 @@
 <script setup lang="ts">
-definePageMeta({ layout: "landing" });
-
 useHead({
   htmlAttrs: { lang: "en" },
   title: "Tracker — Shared bills, settled simply",
