@@ -195,7 +195,7 @@ async function onSubmit() {
         :loading="submitting"
         size="lg"
         block
-        class="min-h-13"
+        class="min-h-11"
       />
     </template>
   </UModal>

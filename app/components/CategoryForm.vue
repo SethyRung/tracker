@@ -938,7 +938,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         :disabled="state.recurringType === 'recurring' && !shareState.valid"
         size="lg"
         block
-        class="mx-auto min-h-13 max-w-xl"
+        class="mx-auto min-h-11 max-w-xl"
       />
 
       <div v-else class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">

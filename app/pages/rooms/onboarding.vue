@@ -96,7 +96,7 @@ function advance() {
         :trailing-icon="isLastStep ? undefined : 'i-lucide-arrow-right'"
         size="xl"
         block
-        class="min-h-13"
+        class="min-h-11"
         :ui="{ trailingIcon: 'ms-0' }"
         @click="advance"
       />
@@ -108,7 +108,7 @@ function advance() {
         color="neutral"
         variant="outline"
         block
-        class="min-h-13"
+        class="min-h-11"
         @click="joinOpen = true"
       />
       <div v-else class="h-13" />

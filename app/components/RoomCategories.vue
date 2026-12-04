@@ -295,7 +295,7 @@ async function removeCategory(close: () => void) {
         :label="$t('categories.new_category')"
         size="lg"
         block
-        class="mx-auto min-h-13 max-w-xl"
+        class="mx-auto min-h-11 max-w-xl"
         @click="showForm()"
       />
     </template>

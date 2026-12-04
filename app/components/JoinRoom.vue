@@ -62,7 +62,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema.value>>) {
         :label="$t('rooms.continue')"
         size="lg"
         block
-        class="min-h-13"
+        class="min-h-11"
       />
     </template>
   </UModal>
