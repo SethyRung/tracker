@@ -527,7 +527,9 @@
     "pays": "បង់ឱ្យ",
     "settlement_2": "ការទូទាត់",
     "suggested_transfer": "ការផ្ទេរដែលបានណែនាំ",
-    "review_balances_and_suggested_transfers": "· ពិនិត្យសមតុល្យ និងការផ្ទេរដែលបានណែនាំ។"
+    "review_balances_and_suggested_transfers": "· ពិនិត្យសមតុល្យ និងការផ្ទេរដែលបានណែនាំ។",
+    "no_currency_activity": "គ្មានសកម្មភាព {currency} ទេ",
+    "to_settle_amount": "ត្រូវទូទាត់ {amount}"
   },
   "entries": {
     "log_shared_expense_for_room": "កត់ត្រាការចំណាយរួមសម្រាប់ {room}",
@@ -647,6 +649,15 @@
     "settle": "ទូទាត់",
     "totals_this_month": "សរុបក្នុងខែនេះ",
     "no_edits_deletes_or_publishes_until_an_admin_reopens_this_month": "មិនអាចកែប្រែ លុប ឬផ្សាយបានទេ រហូតដល់អ្នកគ្រប់គ្រងបើកខែនេះឡើងវិញ។",
-    "paid_by_2": "បង់ដោយ"
+    "paid_by_2": "បង់ដោយ",
+    "open": "កំពុងបើក",
+    "reopen_month": "បើកខែឡើងវិញ",
+    "currency_spent": "ចំណាយ {currency}",
+    "paid_and_share": "បានបង់ {paid} · ចំណែក {share}",
+    "gets_back": "ទទួលបានវិញ",
+    "owes": "ជំពាក់",
+    "even": "ស្មើគ្នា",
+    "spending_by_category": "ការចំណាយតាមប្រភេទ",
+    "close_month_question": "បិទខែ {month}?"
   }
 }

@@ -527,7 +527,9 @@
     "pays": "pays",
     "settlement_2": "settlement",
     "suggested_transfer": "suggested transfer",
-    "review_balances_and_suggested_transfers": "· Review balances and suggested transfers."
+    "review_balances_and_suggested_transfers": "· Review balances and suggested transfers.",
+    "no_currency_activity": "No {currency} activity",
+    "to_settle_amount": "To settle {amount}"
   },
   "entries": {
     "log_shared_expense_for_room": "Log a shared expense for {room}",
@@ -647,6 +649,15 @@
     "settle": "Settle",
     "totals_this_month": "Totals this month",
     "no_edits_deletes_or_publishes_until_an_admin_reopens_this_month": "No edits, deletes, or publishes until an admin reopens this month.",
-    "paid_by_2": "paid by"
+    "paid_by_2": "paid by",
+    "open": "Open",
+    "reopen_month": "Reopen month",
+    "currency_spent": "{currency} spent",
+    "paid_and_share": "Paid {paid} · Share {share}",
+    "gets_back": "Gets back",
+    "owes": "Owes",
+    "even": "Even",
+    "spending_by_category": "Spending by category",
+    "close_month_question": "Close {month}?"
   }
 }

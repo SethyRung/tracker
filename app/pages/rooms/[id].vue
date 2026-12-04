@@ -71,6 +71,7 @@ const balancesVisible = ref(false);
 const categoriesOpen = ref(false);
 const membersOpen = ref(false);
 const ledgerOpen = ref(false);
+const summaryOpen = ref(false);
 const addBillOpen = ref(false);
 const editCategoryId = ref<string | null>(null);
 
@@ -108,7 +109,13 @@ const roomShortcuts = [
       addBillOpen.value = true;
     },
   },
-  { icon: "i-lucide-calendar-days", label: "common.summary" },
+  {
+    icon: "i-lucide-calendar-days",
+    label: "common.summary",
+    onClick: () => {
+      summaryOpen.value = true;
+    },
+  },
 ];
 
 const shortcutButtonUi = {
@@ -435,6 +442,14 @@ function balanceLabel(amount: number, currency: Currency) {
       :loading="status === 'idle' || status === 'pending'"
       :load-error="status === 'error' || (status === 'success' && !overview)"
       :month-closed="monthClosed"
+      @refresh="refreshOverview()"
+    />
+
+    <RoomSummary
+      v-if="room"
+      :key="roomId"
+      v-model:open="summaryOpen"
+      :room="room"
       @refresh="refreshOverview()"
     />
   </div>
