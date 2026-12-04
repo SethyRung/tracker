@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { CURRENCIES } from "#shared/types/money";
-import { gsap } from "gsap";
 
 useHead({ title: "Home · Tracker" });
 
@@ -16,40 +15,6 @@ const { rooms } = useRoomMemberships();
 const roomId = computed(() => String(route.params.id));
 const room = computed(() => rooms.value.find((item) => item.id === roomId.value));
 const name = computed(() => user.value?.name?.trim() || t("common.account"));
-
-const roomScroll = useTemplateRef("roomScroll");
-const toolbar = useTemplateRef("toolbar");
-const profileRow = useTemplateRef("profileRow");
-const profileAvatar = useTemplateRef("profileAvatar");
-const profileGreeting = useTemplateRef("profileGreeting");
-let profileMotion: ReturnType<typeof gsap.matchMedia> | undefined;
-
-onMounted(() => {
-  const scroller = roomScroll.value;
-  const bar = toolbar.value;
-  const row = profileRow.value;
-  const avatar = profileAvatar.value;
-  const greeting = profileGreeting.value;
-  if (!scroller || !bar || !row || !avatar || !greeting) return;
-
-  profileMotion = gsap.matchMedia();
-  profileMotion.add("(prefers-reduced-motion: no-preference)", () => {
-    const distance = bar.offsetHeight - Number.parseFloat(getComputedStyle(row).top);
-    const collapse = gsap
-      .timeline({ paused: true, defaults: { ease: "none" } })
-      .to(avatar, { scale: 2 / 3, duration: 1 }, 0)
-      .to(greeting, { autoAlpha: 0, x: -8, duration: 0.6 }, 0);
-
-    const syncProfile = () => {
-      collapse.progress(gsap.utils.clamp(0, 1, scroller.scrollTop / distance));
-    };
-    syncProfile();
-    scroller.addEventListener("scroll", syncProfile, { passive: true });
-    return () => scroller.removeEventListener("scroll", syncProfile);
-  });
-});
-
-onUnmounted(() => profileMotion?.revert());
 
 const currentTime = useState("room-home-time", () => now().toISOString());
 const currentDate = toDayJS(currentTime.value).tz(PHNOM_PENH_TZ);
@@ -247,11 +212,8 @@ function balanceLabel(amount: number, currency: Currency) {
 </script>
 
 <template>
-  <div ref="roomScroll" class="relative h-screen overflow-y-auto">
-    <div
-      ref="toolbar"
-      class="sticky top-0 z-10 flex h-16 items-center justify-end gap-1 bg-default px-4"
-    >
+  <div class="relative h-screen overflow-y-auto">
+    <div class="sticky top-0 z-10 flex h-16 items-center justify-end gap-1 bg-default px-4">
       <UTheme
         :props="{
           button: {
@@ -268,29 +230,22 @@ function balanceLabel(amount: number, currency: Currency) {
       </UTheme>
     </div>
 
-    <div
-      ref="profileRow"
-      class="pointer-events-none sticky top-2 z-20 px-4 pe-24 motion-reduce:static"
-    >
+    <div class="px-4">
       <button
         type="button"
         class="flex h-14 w-fit max-w-full items-center gap-3 rounded-lg text-start"
         @click="accountOpen = true"
       >
-        <span class="pointer-events-auto flex size-12 shrink-0 items-center">
-          <span ref="profileAvatar" class="flex origin-left">
-            <UAvatar
-              icon="i-lucide-user-round"
-              :src="user?.image || undefined"
-              color="primary"
-              size="3xl"
-              class="size-12 bg-default ring-2 ring-primary/75 ring-inset"
-              :ui="{ image: 'p-0.5' }"
-            />
-          </span>
-        </span>
+        <UAvatar
+          icon="i-lucide-user-round"
+          :src="user?.image || undefined"
+          color="primary"
+          size="3xl"
+          class="size-12 bg-default ring-2 ring-primary/75 ring-inset"
+          :ui="{ image: 'p-0.5' }"
+        />
 
-        <div ref="profileGreeting" class="pointer-events-auto min-w-0">
+        <div class="min-w-0">
           <p class="text-sm text-muted">{{ $t(greeting) }}</p>
 
           <h1 class="truncate text-2xl font-bold tracking-tight text-highlighted">{{ name }}</h1>
