@@ -174,6 +174,7 @@ async function rotateLink() {
       icon: "i-lucide-circle-check",
       title: t("members.invite_link_rotated"),
       description: t("members.previous_unused_links_no_longer_work"),
+      color: "success",
     });
   } catch (e) {
     toast.add({
@@ -191,7 +192,7 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(joinUrl.value);
     copied.value = true;
-    toast.add({ icon: "i-lucide-circle-check", title: t("members.copied") });
+    toast.add({ icon: "i-lucide-circle-check", title: t("members.copied"), color: "success" });
     setTimeout(() => {
       copied.value = false;
     }, 2000);

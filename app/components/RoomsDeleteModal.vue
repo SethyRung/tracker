@@ -27,7 +27,7 @@ async function onConfirm() {
       method: "DELETE",
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
-    toast.add({ icon: "i-lucide-circle-check", title: t("rooms.room_deleted") });
+    toast.add({ icon: "i-lucide-circle-check", title: t("rooms.room_deleted"), color: "success" });
     open.value = false;
     emits("deleted");
   } catch (e) {

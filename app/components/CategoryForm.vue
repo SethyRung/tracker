@@ -549,6 +549,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     toast.add({
       icon: "i-lucide-circle-check",
       title: editing ? t("categories.category_updated") : t("categories.category_created"),
+      color: "success",
     });
     emit("refresh");
   } catch (error) {

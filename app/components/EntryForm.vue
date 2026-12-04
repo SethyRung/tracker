@@ -499,6 +499,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     toast.add({
       icon: "i-lucide-circle-check",
       title: editing ? t("entries.entry_updated") : t("entries.entry_created"),
+      color: "success",
     });
     emit("refresh");
   } catch (error) {
@@ -518,7 +519,11 @@ async function resetToTemplate() {
     });
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     populate(res.data);
-    toast.add({ icon: "i-lucide-rotate-ccw", title: t("entries.reset_to_template") });
+    toast.add({
+      icon: "i-lucide-rotate-ccw",
+      title: t("entries.reset_to_template"),
+      color: "success",
+    });
     emit("refresh");
   } catch (error) {
     showError(error, "Could not reset entry.");
