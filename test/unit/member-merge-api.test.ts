@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,13 +52,11 @@ let client: PGlite;
 
 beforeAll(async () => {
   client = new PGlite();
-  await client.exec(
-    await readFile("server/db/migrations/postgresql/0000_nice_ender_wiggin.sql", "utf8"),
-  );
-  await client.exec(await readFile("server/db/migrations/postgresql/0001_silky_sumo.sql", "utf8"));
-  await client.exec(
-    await readFile("server/db/migrations/postgresql/0002_slim_magdalene.sql", "utf8"),
-  );
+  const migrationDir = "server/db/migrations/postgresql";
+  const migrations = (await readdir(migrationDir)).filter((file) => file.endsWith(".sql")).sort();
+  for (const migration of migrations) {
+    await client.exec(await readFile(`${migrationDir}/${migration}`, "utf8"));
+  }
   await client.exec(`INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at) VALUES ('admin', 'Admin', 'admin@example.com', true, now(), now()), ('user-a', 'Member', 'member@example.com', true, now(), now()), ('user-b', 'Sokha', 'sokha@example.com', true, now(), now());
     INSERT INTO rooms (id, name, created_by_user_id) VALUES ('room-a', 'Home', 'admin');`);
   const schema = await import("../../server/db/schema");

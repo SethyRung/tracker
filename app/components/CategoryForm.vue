@@ -2,7 +2,9 @@
 import { CalendarDate } from "@internationalized/date";
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { bpsToPercent, equalSplitBps, percentToBps, splitRemainderBps } from "#shared/types/weight";
+import { bpsToPercent, percentToBps } from "#shared/types/weight";
+import { equalSplitSnapshot } from "#shared/utils/recurring";
+import { splitAmount } from "#shared/utils/settle";
 
 const { t, locale } = useI18n();
 
@@ -21,6 +23,7 @@ interface CategoryTemplate {
   dayOfMonth: number;
   isActive: boolean;
   paidByMembershipId?: string | null;
+  splitEqually?: boolean;
   memberSnapshot: Array<{ membershipId: string; weightBps: number }>;
 }
 
@@ -157,6 +160,10 @@ const state = reactive<Partial<Schema> & { attendees: string[] }>({
 });
 
 const weights = ref<Weight[]>([]);
+const splitEqually = ref(false);
+const approximateSplit = computed(
+  () => splitEqually.value && weights.value.length > 0 && BPS_TOTAL % weights.value.length !== 0,
+);
 const hydrating = ref(false);
 const submitting = ref(false);
 
@@ -307,24 +314,16 @@ function joinedTime(membershipId: string) {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-const shareByMember = computed(() => {
-  const amountMinor = toAmountMinor(activeCurrency.value, state.amountMajor ?? 0);
-  const shares = new Map(
-    weights.value.map((row) => [
-      row.membershipId,
-      Math.floor((amountMinor * row.weightBps) / BPS_TOTAL),
-    ]),
-  );
-  const remainder = amountMinor - [...shares.values()].reduce((sum, value) => sum + value, 0);
-  const first = weights.value[0];
-  if (remainder > 0 && first) {
-    const target = weights.value.reduce((earliest, row) =>
-      joinedTime(row.membershipId) < joinedTime(earliest.membershipId) ? row : earliest,
-    );
-    shares.set(target.membershipId, (shares.get(target.membershipId) ?? 0) + remainder);
-  }
-  return shares;
-});
+const shareByMember = computed(() =>
+  splitAmount(
+    {
+      amountMinor: toAmountMinor(activeCurrency.value, state.amountMajor ?? 0),
+      weights: weights.value,
+      splitEqually: splitEqually.value,
+    },
+    joinedTime,
+  ),
+);
 
 function shareText(membershipId: string, included: boolean) {
   if (!included) return "Excluded";
@@ -332,13 +331,8 @@ function shareText(membershipId: string, included: boolean) {
 }
 
 function equalSplit() {
-  const count = weights.value.length;
-  if (!count) return;
-  const base = equalSplitBps(count);
-  const remainder = splitRemainderBps(count);
-  weights.value.forEach((weight, index) => {
-    weight.weightBps = base + (index === 0 ? remainder : 0);
-  });
+  splitEqually.value = true;
+  weights.value = equalSplitSnapshot(weights.value.map(({ membershipId }) => membershipId));
 }
 
 function defaultPayerId() {
@@ -390,6 +384,7 @@ function setIncluded(membershipId: string, value: boolean | "indeterminate") {
 function setPercent(membershipId: string, value: string | number | null) {
   const row = weights.value.find((weight) => weight.membershipId === membershipId);
   if (!row) return;
+  splitEqually.value = false;
   const percent = Number(value);
   row.weightBps = Math.min(
     BPS_TOTAL,
@@ -398,6 +393,9 @@ function setPercent(membershipId: string, value: string | number | null) {
 }
 
 function weightPercent(membershipId: string) {
+  if (splitEqually.value && isAttendee(membershipId)) {
+    return Number((100 / weights.value.length).toFixed(2));
+  }
   const bps = weights.value.find((weight) => weight.membershipId === membershipId)?.weightBps ?? 0;
   return bpsToPercent(bps);
 }
@@ -431,6 +429,7 @@ function populate(category: Category) {
     state.recurringType = category.recurringType;
     state.syncCurrentEntry = false;
     const template = category.template;
+    splitEqually.value = template?.splitEqually ?? false;
     if (category.recurringType === "recurring" && template) {
       state.currency = template.currency;
       state.amountMajor = toAmountMajor(template.currency, template.amountMinor);
@@ -518,6 +517,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         dayOfMonth: data.dayOfMonth,
         isActive: data.isActive,
         paidByMembershipId: data.paidByMembershipId,
+        splitEqually: splitEqually.value,
         memberSnapshot: weights.value.map(({ membershipId, weightBps }) => ({
           membershipId,
           weightBps,
@@ -870,6 +870,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     </div>
 
                     <div class="flex shrink-0 items-center gap-1">
+                      <span
+                        v-if="approximateSplit && isAttendee(member.id)"
+                        class="text-xs text-dimmed"
+                      >
+                        ≈
+                      </span>
                       <UInput
                         type="number"
                         min="0"

@@ -90,6 +90,25 @@ describe("recurring templates", () => {
   });
 
   describe("planDraftForTemplate", () => {
+    it("keeps an equal split when an attendee leaves", () => {
+      const plan = planDraftForTemplate(
+        template({
+          splitEqually: true,
+          memberSnapshot: equalSplitSnapshot(["m_a", "m_b", "m_c"]),
+        }),
+        new Set(["m_a", "m_c"]),
+        {
+          newEntryId: "draft_1",
+          roomId: "room_1",
+          createdByUserId: "user_1",
+          monthStart: new Date("2026-08-01T00:00:00Z"),
+          paidByMembershipId: "m_a",
+        },
+      );
+      expect(plan?.draft.splitEqually).toBe(true);
+      expect(plan?.weights).toEqual(equalSplitSnapshot(["m_a", "m_c"]));
+    });
+
     it("produces a row with status='published' and templateId set", () => {
       const plan = planDraftForTemplate(template(), new Set(["m_a", "m_b"]), {
         newEntryId: "draft_1",
@@ -225,6 +244,13 @@ describe("recurring templates", () => {
         { membershipId: "m_a", weightBps: 3334 },
         { membershipId: "m_b", weightBps: 3333 },
         { membershipId: "m_c", weightBps: 3333 },
+      ]);
+    });
+
+    it("distributes the four extra basis points across four of six members", () => {
+      const result = equalSplitSnapshot(["a", "b", "c", "d", "e", "f"]);
+      expect(result.map(({ weightBps }) => weightBps)).toEqual([
+        1667, 1667, 1667, 1667, 1666, 1666,
       ]);
     });
 

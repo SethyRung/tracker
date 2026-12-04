@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { withDbTransaction } from "./db-transaction";
 
 export interface MaterializeOptions {
   roomId?: string;
@@ -31,6 +32,7 @@ export async function materializeRecurringDrafts(
       amountMinor: schema.recurringTemplates.amountMinor,
       paidByMembershipId: schema.recurringTemplates.paidByMembershipId,
       memberSnapshot: schema.recurringTemplates.memberSnapshot,
+      splitEqually: schema.recurringTemplates.splitEqually,
       roomCreatedByUserId: schema.rooms.createdByUserId,
     })
     .from(schema.recurringTemplates)
@@ -130,6 +132,7 @@ export async function materializeRecurringDrafts(
       categoryId: t.categoryId,
       currency: t.currency as "USD" | "KHR",
       amountMinor: Number(t.amountMinor),
+      splitEqually: t.splitEqually,
       memberSnapshot: (t.memberSnapshot ?? []) as TemplateSnapshotInput["memberSnapshot"],
     };
 
@@ -145,17 +148,19 @@ export async function materializeRecurringDrafts(
       continue;
     }
 
-    await db.insert(schema.entries).values({
-      ...planned.draft,
-      createdByUserId: payer.userId ?? t.roomCreatedByUserId,
+    await withDbTransaction(async (tx) => {
+      await tx.insert(schema.entries).values({
+        ...planned.draft,
+        createdByUserId: payer.userId ?? t.roomCreatedByUserId,
+      });
+      await tx.insert(schema.entryWeights).values(
+        planned.weights.map((w) => ({
+          entryId: planned.draft.id,
+          membershipId: w.membershipId,
+          weightBps: w.weightBps,
+        })),
+      );
     });
-    await db.insert(schema.entryWeights).values(
-      planned.weights.map((w) => ({
-        entryId: planned.draft.id,
-        membershipId: w.membershipId,
-        weightBps: w.weightBps,
-      })),
-    );
     draftsCreated++;
   }
 
@@ -175,6 +180,7 @@ export interface TemplateRef {
   amountMinor: number;
   paidByMembershipId: string | null;
   memberSnapshot: Array<{ membershipId: string; weightBps: number }>;
+  splitEqually: boolean;
 }
 
 export async function findCurrentMonthEntryForTemplate(
@@ -216,7 +222,7 @@ export async function syncEntryToTemplate(
   const activeIds = new Set(activeMembers.map((m) => m.id));
   if (activeIds.size === 0) return null;
 
-  const pruned = pruneSnapshot(template.memberSnapshot, activeIds);
+  const pruned = pruneSnapshot(template.memberSnapshot, activeIds, template.splitEqually);
   if (!pruned) return null;
 
   const oldest = activeMembers[0];
@@ -226,17 +232,20 @@ export async function syncEntryToTemplate(
       : (oldest?.id ?? null);
   if (!payerId) return null;
 
-  await db
-    .update(schema.entries)
-    .set({
-      currency: template.currency,
-      amountMinor: template.amountMinor,
-      paidByMembershipId: payerId,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.entries.id, entryId));
+  await withDbTransaction(async (tx) => {
+    await tx
+      .update(schema.entries)
+      .set({
+        currency: template.currency,
+        amountMinor: template.amountMinor,
+        splitEqually: template.splitEqually,
+        paidByMembershipId: payerId,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.entries.id, entryId));
 
-  await replaceEntryWeights(entryId, pruned);
+    await replaceEntryWeights(entryId, pruned, tx);
+  });
 
   const entry = await db.query.entries.findFirst({ where: (e, { eq }) => eq(e.id, entryId) });
   const weights = await findEntryWeights(entryId);

@@ -1,4 +1,4 @@
-import { BPS_TOTAL } from "../types/weight";
+import { BPS_TOTAL, equalSplitBps, splitRemainderBps } from "../types/weight";
 
 export interface SnapshotEntry {
   membershipId: string;
@@ -10,6 +10,7 @@ export interface TemplateSnapshotInput {
   categoryId: string;
   currency: "USD" | "KHR";
   amountMinor: number;
+  splitEqually?: boolean;
   memberSnapshot: SnapshotEntry[];
 }
 
@@ -19,6 +20,7 @@ export interface DraftRow {
   categoryId: string;
   currency: "USD" | "KHR";
   amountMinor: number;
+  splitEqually: boolean;
   date: Date;
   paidByMembershipId: string;
   status: "published";
@@ -42,9 +44,11 @@ export interface PlanDraftOptions {
 export function pruneSnapshot(
   snapshot: SnapshotEntry[],
   activeMemberIds: ReadonlySet<string>,
+  splitEqually = false,
 ): SnapshotEntry[] | null {
   const kept = snapshot.filter((s) => activeMemberIds.has(s.membershipId));
   if (kept.length === 0) return null;
+  if (splitEqually) return equalSplitSnapshot(kept.map(({ membershipId }) => membershipId));
   if (kept.length === snapshot.length) return kept;
 
   const rawTotal = kept.reduce((s, e) => s + e.weightBps, 0);
@@ -68,7 +72,7 @@ export function planDraftForTemplate(
   activeMemberIds: ReadonlySet<string>,
   options: PlanDraftOptions,
 ): PlannedDraft | null {
-  const weights = pruneSnapshot(template.memberSnapshot, activeMemberIds);
+  const weights = pruneSnapshot(template.memberSnapshot, activeMemberIds, template.splitEqually);
   if (!weights) return null;
 
   return {
@@ -78,6 +82,7 @@ export function planDraftForTemplate(
       categoryId: template.categoryId,
       currency: template.currency,
       amountMinor: template.amountMinor,
+      splitEqually: template.splitEqually ?? false,
       date: options.monthStart,
       paidByMembershipId: options.paidByMembershipId,
       status: "published",
@@ -105,13 +110,10 @@ export function alreadyMaterialized(
 }
 
 export function equalSplitSnapshot(memberIds: string[]): SnapshotEntry[] {
-  const n = memberIds.length;
-  if (n === 0) return [];
-  const base = Math.floor(BPS_TOTAL / n);
-  const out = memberIds.map((membershipId) => ({ membershipId, weightBps: base }));
-  const remainder = BPS_TOTAL - base * n;
-  if (remainder > 0 && out[0]) {
-    out[0] = { ...out[0], weightBps: out[0].weightBps + remainder };
-  }
-  return out;
+  const base = equalSplitBps(memberIds.length);
+  const remainder = splitRemainderBps(memberIds.length);
+  return memberIds.map((membershipId, index) => ({
+    membershipId,
+    weightBps: base + (index < remainder ? 1 : 0),
+  }));
 }

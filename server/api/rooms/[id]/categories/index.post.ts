@@ -55,6 +55,7 @@ const templateFields = z.object({
   isActive: z.boolean("Choose whether this recurring bill is active").default(true),
   paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays").nullish(),
   memberSnapshot: memberSnapshotSchema,
+  splitEqually: z.boolean().optional(),
 });
 
 const createCategorySchema = z
@@ -82,6 +83,7 @@ const createCategorySchema = z
     isActive: z.boolean("Choose whether this recurring bill is active").optional(),
     paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays").nullish(),
     memberSnapshot: memberSnapshotSchema.optional(),
+    splitEqually: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.recurringType !== "recurring") return;
@@ -162,6 +164,7 @@ export default defineEventHandler(async (event) => {
         isActive: template.isActive,
         paidByMembershipId: template.paidByMembershipId ?? null,
         memberSnapshot: template.memberSnapshot,
+        splitEqually: template.splitEqually,
       });
     } catch (e) {
       await db.delete(schema.categories).where(eq(schema.categories.id, category.id));

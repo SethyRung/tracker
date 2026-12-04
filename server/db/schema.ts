@@ -120,6 +120,7 @@ export const entries = pgTable("entries", {
     .notNull()
     .references(() => roomMemberships.id, { onDelete: "restrict" }),
   notes: text("notes"),
+  splitEqually: boolean("split_equally").notNull().default(false),
   status: text("status", { enum: ["draft", "published"] })
     .notNull()
     .default("draft"),
@@ -168,6 +169,7 @@ export const recurringTemplates = pgTable("recurring_templates", {
   memberSnapshot: jsonb("member_snapshot")
     .$type<Array<{ membershipId: string; weightBps: number }>>()
     .notNull(),
+  splitEqually: boolean("split_equally").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

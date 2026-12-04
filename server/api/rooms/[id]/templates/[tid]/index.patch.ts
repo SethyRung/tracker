@@ -56,6 +56,7 @@ const bodySchema = z
     isActive: z.boolean("Choose whether this recurring bill is active").optional(),
     paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays").nullish(),
     memberSnapshot: memberSnapshotSchema.optional(),
+    splitEqually: z.boolean().optional(),
     syncCurrentEntry: z.boolean("Choose whether to update this month’s bill").optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "No updates provided" });
@@ -85,6 +86,9 @@ export default defineEventHandler(async (event) => {
     updates.paidByMembershipId = body.paidByMembershipId ?? null;
   }
   if (body.memberSnapshot !== undefined) updates.memberSnapshot = body.memberSnapshot;
+  if (body.splitEqually !== undefined || body.memberSnapshot) {
+    updates.splitEqually = body.splitEqually ?? false;
+  }
 
   await db
     .update(schema.recurringTemplates)

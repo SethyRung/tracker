@@ -55,6 +55,7 @@ const templateFields = z.object({
   isActive: z.boolean("Choose whether this recurring bill is active").default(true),
   paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays").nullish(),
   memberSnapshot: memberSnapshotSchema,
+  splitEqually: z.boolean().optional(),
 });
 
 const updateCategorySchema = z.object({
@@ -85,6 +86,7 @@ const updateCategorySchema = z.object({
   isActive: z.boolean("Choose whether this recurring bill is active").optional(),
   paidByMembershipId: z.string("Pick who pays").min(1, "Pick who pays").nullish(),
   memberSnapshot: memberSnapshotSchema.optional(),
+  splitEqually: z.boolean().optional(),
   syncCurrentEntry: z.boolean("Choose whether to update this month’s bill").optional(),
 });
 
@@ -99,7 +101,8 @@ function hasTemplateFields(body: z.output<typeof updateCategorySchema>): boolean
     body.dayOfMonth !== undefined ||
     body.isActive !== undefined ||
     body.paidByMembershipId !== undefined ||
-    body.memberSnapshot !== undefined
+    body.memberSnapshot !== undefined ||
+    body.splitEqually !== undefined
   );
 }
 
@@ -169,6 +172,9 @@ export default defineEventHandler(async (event) => {
         templateUpdates.paidByMembershipId = body.paidByMembershipId ?? null;
       }
       if (body.memberSnapshot !== undefined) templateUpdates.memberSnapshot = body.memberSnapshot;
+      if (body.splitEqually !== undefined || body.memberSnapshot) {
+        templateUpdates.splitEqually = body.splitEqually ?? false;
+      }
     }
   }
 
@@ -205,6 +211,7 @@ export default defineEventHandler(async (event) => {
       isActive: createTemplate.isActive,
       paidByMembershipId: createTemplate.paidByMembershipId ?? null,
       memberSnapshot: createTemplate.memberSnapshot,
+      splitEqually: createTemplate.splitEqually,
     });
   } else if (templateUpdates && existingTemplate) {
     await db

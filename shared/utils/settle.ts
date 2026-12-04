@@ -3,6 +3,7 @@ import { BPS_TOTAL } from "../types/weight";
 export interface SettlementEntry {
   amountMinor: number;
   paidByMembershipId: string;
+  splitEqually?: boolean;
   weights: ReadonlyArray<{ membershipId: string; weightBps: number }>;
 }
 
@@ -32,12 +33,40 @@ export interface SettlementResult {
   totalImbalance: number;
 }
 
+export function splitAmount(
+  { amountMinor, weights, splitEqually }: Omit<SettlementEntry, "paidByMembershipId">,
+  joinedTime: (membershipId: string) => number,
+): Map<string, number> {
+  const first = weights[0];
+  if (!first) return new Map();
+
+  if (splitEqually) {
+    const base = Math.floor(amountMinor / weights.length);
+    const remainder = amountMinor % weights.length;
+    const ids = weights.map(({ membershipId }) => membershipId).sort();
+    return new Map(ids.map((id, index) => [id, base + (index < remainder ? 1 : 0)]));
+  }
+
+  let target = first.membershipId;
+  let remainder = amountMinor;
+  const shares = new Map<string, number>();
+  for (const { membershipId, weightBps } of weights) {
+    const share = Math.floor((amountMinor * weightBps) / BPS_TOTAL);
+    shares.set(membershipId, share);
+    remainder -= share;
+    if (joinedTime(membershipId) < joinedTime(target)) target = membershipId;
+  }
+  if (remainder > 0) shares.set(target, shares.get(target)! + remainder);
+  return shares;
+}
+
 export function settle(
   entries: ReadonlyArray<SettlementEntry>,
   members: ReadonlyArray<SettlementMember>,
 ): SettlementResult {
   const paidByMember = new Map<string, number>();
   const owedByMember = new Map<string, number>();
+  const joinedAtByMember = new Map(members.map((member) => [member.id, member.joinedAt.getTime()]));
   for (const m of members) {
     paidByMember.set(m.id, 0);
     owedByMember.set(m.id, 0);
@@ -49,35 +78,15 @@ export function settle(
       owedByMember.set(entry.paidByMembershipId, 0);
     }
 
-    const floorOwed = new Map<string, number>();
-    let sumFloor = 0;
-    const orderedMids: string[] = [];
-    for (const { membershipId, weightBps } of entry.weights) {
-      const owed = Math.floor((entry.amountMinor * weightBps) / BPS_TOTAL);
-      floorOwed.set(membershipId, owed);
-      sumFloor += owed;
-      orderedMids.push(membershipId);
-    }
-    const remainder = entry.amountMinor - sumFloor;
-
     paidByMember.set(
       entry.paidByMembershipId,
       (paidByMember.get(entry.paidByMembershipId) ?? 0) + entry.amountMinor,
     );
 
-    if (remainder > 0 && orderedMids.length > 0) {
-      const memberById = new Map(members.map((m) => [m.id, m]));
-      let target = orderedMids[0]!;
-      for (const mid of orderedMids) {
-        const cur = memberById.get(target);
-        const next = memberById.get(mid);
-        if (!cur || !next) continue;
-        if (next.joinedAt.getTime() < cur.joinedAt.getTime()) target = mid;
-      }
-      floorOwed.set(target, (floorOwed.get(target) ?? 0) + remainder);
-    }
-
-    for (const [membershipId, owed] of floorOwed) {
+    for (const [membershipId, owed] of splitAmount(
+      entry,
+      (id) => joinedAtByMember.get(id) ?? Number.NaN,
+    )) {
       owedByMember.set(membershipId, (owedByMember.get(membershipId) ?? 0) + owed);
     }
   }

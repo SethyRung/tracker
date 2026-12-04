@@ -32,6 +32,25 @@ const entry = (
 });
 
 describe("settle", () => {
+  it.each([
+    [6000, [1000, 1000, 1000, 1000, 1000, 1000]],
+    [6004, [1001, 1001, 1001, 1001, 1000, 1000]],
+    [2, [1, 1, 0, 0, 0, 0]],
+  ])("splits %i minor units equally across six members", (amountMinor, expected) => {
+    const bill = entry(amountMinor, "a", [
+      ["f", 1666],
+      ["e", 1666],
+      ["d", 1667],
+      ["c", 1667],
+      ["b", 1667],
+      ["a", 1667],
+    ]);
+    const members = ["a", "b", "c", "d", "e", "f"].map((id) => member(id));
+    const result = settle([{ ...bill, splitEqually: true }], members);
+    expect(result.balances.map(({ owed }) => owed)).toEqual(expected);
+    expect(result.balances.reduce((total, { net }) => total + net, 0)).toBe(0);
+  });
+
   it("returns empty balances and transfers for no entries", () => {
     const result = settle([], [member("m_a"), member("m_b"), member("m_c")]);
     expect(result.balances).toHaveLength(3);

@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
       isActive: schema.recurringTemplates.isActive,
       paidByMembershipId: schema.recurringTemplates.paidByMembershipId,
       memberSnapshot: schema.recurringTemplates.memberSnapshot,
+      splitEqually: schema.recurringTemplates.splitEqually,
       createdAt: schema.recurringTemplates.createdAt,
       updatedAt: schema.recurringTemplates.updatedAt,
     })

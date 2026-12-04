@@ -78,6 +78,7 @@ export default defineEventHandler(async (event) => {
       isActive: true,
       paidByMembershipId: membershipId,
       memberSnapshot,
+      splitEqually: true,
     });
 
     try {

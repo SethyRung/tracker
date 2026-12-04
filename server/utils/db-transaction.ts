@@ -4,7 +4,7 @@ import { entityKind, type ExtractTablesWithRelations } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import type { PgQueryResultHKT, PgTransaction } from "drizzle-orm/pg-core";
 
-type Transaction = PgTransaction<
+export type Transaction = PgTransaction<
   PgQueryResultHKT,
   typeof schema,
   ExtractTablesWithRelations<typeof schema>

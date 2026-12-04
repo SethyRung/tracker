@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
 import { CURRENCIES, type Currency } from "#shared/types/money";
-import { BPS_TOTAL, bpsToPercent } from "#shared/types/weight";
+import { bpsToPercent } from "#shared/types/weight";
 import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
+import { splitAmount } from "#shared/utils/settle";
 import type RoomBillForm from "./RoomBillForm.vue";
 
 const props = defineProps<{
@@ -62,27 +63,7 @@ function buildBreakdown(
   memberById: Map<string, RawMember>,
   joinedAtByMember: Map<string, number>,
 ) {
-  const shares = new Map<string, number>();
-  let sumFloor = 0;
-  for (const weight of entry.weights) {
-    const share = Math.floor((entry.amountMinor * weight.weightBps) / BPS_TOTAL);
-    shares.set(weight.membershipId, share);
-    sumFloor += share;
-  }
-
-  const remainder = entry.amountMinor - sumFloor;
-  const first = entry.weights[0];
-  if (remainder > 0 && first) {
-    let target = first.membershipId;
-    for (const weight of entry.weights) {
-      const targetJoined = joinedAtByMember.get(target);
-      const nextJoined = joinedAtByMember.get(weight.membershipId);
-      if (targetJoined !== undefined && nextJoined !== undefined && nextJoined < targetJoined) {
-        target = weight.membershipId;
-      }
-    }
-    shares.set(target, (shares.get(target) ?? 0) + remainder);
-  }
+  const shares = splitAmount(entry, (id) => joinedAtByMember.get(id) ?? Number.NaN);
 
   return entry.weights.map((weight) => {
     const member = memberById.get(weight.membershipId);
@@ -91,11 +72,15 @@ function buildBreakdown(
       : t("common.former_roommate");
     const percent = bpsToPercent(weight.weightBps);
     const percentLabel = Number.isInteger(percent) ? String(percent) : percent.toFixed(2);
+    const shareLabel =
+      entry.splitEqually && entry.weights.length > 1
+        ? `1/${entry.weights.length}`
+        : `${percentLabel}%`;
     return {
       membershipId: weight.membershipId,
       name,
       isYou: member?.userId != null && member.userId === user.value?.id,
-      percentLabel,
+      shareLabel,
       formattedShare: formatMoney({
         amount_minor: shares.get(weight.membershipId) ?? 0,
         currency: entry.currency,
@@ -130,9 +115,11 @@ const ledger = computed(() => {
       const payerName = payer
         ? payer.nickname || payer.userName || t("common.member")
         : t("common.former_roommate");
-      const customSplit = entry.weights.some(
-        (weight) => Math.abs(weight.weightBps - entry.weights[0]!.weightBps) > 1,
-      );
+      const customSplit =
+        !entry.splitEqually &&
+        entry.weights.some(
+          (weight) => Math.abs(weight.weightBps - entry.weights[0]!.weightBps) > 1,
+        );
       const recurring = !!entry.templateId || category?.recurringType === "recurring";
       const breakdown = buildBreakdown(entry, memberById, joinedAtByMember);
 
@@ -145,7 +132,7 @@ const ledger = computed(() => {
 
       const splitSummary =
         entry.weights.length === 2
-          ? t("entries.split_ratio", { ratio })
+          ? t("entries.split_ratio", { ratio: entry.splitEqually ? "50/50" : ratio })
           : entry.weights.length === 1
             ? t("entries.one_person")
             : entry.weights.length
@@ -785,7 +772,7 @@ onBeforeUnmount(() => {
                   }}</span>
                 </span>
                 <span class="shrink-0 font-medium text-toned">
-                  {{ row.percentLabel }}% · {{ row.formattedShare }}
+                  {{ row.shareLabel }} · {{ row.formattedShare }}
                 </span>
               </div>
             </div>

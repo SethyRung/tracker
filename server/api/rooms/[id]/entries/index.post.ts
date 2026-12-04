@@ -1,5 +1,6 @@
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { withDbTransaction } from "../../../../utils/db-transaction";
 
 const weightEntrySchema = z.object(
   {
@@ -53,6 +54,7 @@ const createEntrySchema = z.object({
     .nullable()
     .optional(),
   weights: weightsSchema,
+  splitEqually: z.boolean().optional(),
   templateId: z.string("Choose a valid recurring bill").nullable().optional(),
 });
 
@@ -121,28 +123,29 @@ export default defineEventHandler(async (event) => {
   }
 
   const id = newId();
-  await db.insert(schema.entries).values({
-    id,
-    roomId,
-    categoryId: body.categoryId ?? null,
-    currency: body.currency,
-    amountMinor: body.amountMinor,
-    date: body.date,
-    paidByMembershipId: body.paidByMembershipId,
-    notes: body.notes ?? null,
-    status,
-    templateId,
-    createdByUserId: ctx.userId,
-  });
-  if (body.weights.length > 0) {
-    await db.insert(schema.entryWeights).values(
+  await withDbTransaction(async (tx) => {
+    await tx.insert(schema.entries).values({
+      id,
+      roomId,
+      categoryId: body.categoryId ?? null,
+      currency: body.currency,
+      amountMinor: body.amountMinor,
+      date: body.date,
+      paidByMembershipId: body.paidByMembershipId,
+      notes: body.notes ?? null,
+      splitEqually: body.splitEqually,
+      status,
+      templateId,
+      createdByUserId: ctx.userId,
+    });
+    await tx.insert(schema.entryWeights).values(
       body.weights.map((w) => ({
         entryId: id,
         membershipId: w.membershipId,
         weightBps: w.weightBps,
       })),
     );
-  }
+  });
 
   const created = await findRoomEntry(roomId, id);
   const weights = await findEntryWeights(id);

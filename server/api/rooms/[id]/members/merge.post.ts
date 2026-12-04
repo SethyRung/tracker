@@ -59,6 +59,7 @@ export default defineEventHandler(async (event) => {
     const changed: Array<{
       entryId: string;
       weights: Array<{ membershipId: string; weightBps: number }>;
+      clearEqualSplit: boolean;
     }> = [];
     for (const entry of entries) {
       const beforeWeights = weights.filter((weight) => weight.entryId === entry.id);
@@ -76,12 +77,14 @@ export default defineEventHandler(async (event) => {
         membershipId,
         weightBps,
       }));
+      const splitEqually = !!entry.splitEqually && beforeWeights.length === afterWeights.length;
       const before = settle(
         [
           {
             amountMinor: Number(entry.amountMinor),
             paidByMembershipId: entry.paidByMembershipId,
             weights: beforeWeights,
+            splitEqually: entry.splitEqually,
           },
         ],
         members,
@@ -93,6 +96,7 @@ export default defineEventHandler(async (event) => {
             paidByMembershipId:
               entry.paidByMembershipId === sourceId ? targetId : entry.paidByMembershipId,
             weights: afterWeights,
+            splitEqually,
           },
         ],
         members.filter((member) => member.id !== sourceId),
@@ -109,7 +113,11 @@ export default defineEventHandler(async (event) => {
               "This merge would change a historical split because of rounding. Update the split before merging.",
           });
       }
-      changed.push({ entryId: entry.id, weights: afterWeights });
+      changed.push({
+        entryId: entry.id,
+        weights: afterWeights,
+        clearEqualSplit: !!entry.splitEqually && !splitEqually,
+      });
     }
 
     for (const entry of changed) {
@@ -118,6 +126,12 @@ export default defineEventHandler(async (event) => {
         await tx
           .insert(schema.entryWeights)
           .values(entry.weights.map((weight) => ({ entryId: entry.entryId, ...weight })));
+      if (entry.clearEqualSplit) {
+        await tx
+          .update(schema.entries)
+          .set({ splitEqually: false })
+          .where(eq(schema.entries.id, entry.entryId));
+      }
     }
     await tx
       .update(schema.entries)
@@ -132,18 +146,20 @@ export default defineEventHandler(async (event) => {
       .where(eq(schema.recurringTemplates.roomId, roomId))
       .for("update");
     for (const template of templates) {
-      const snapshot = new Map<string, number>();
-      for (const weight of template.memberSnapshot) {
-        const id = weight.membershipId === sourceId ? targetId : weight.membershipId;
-        snapshot.set(id, (snapshot.get(id) ?? 0) + weight.weightBps);
-      }
       if (
         template.paidByMembershipId === sourceId ||
         template.memberSnapshot.some((weight) => weight.membershipId === sourceId)
       ) {
+        const snapshot = new Map<string, number>();
+        for (const weight of template.memberSnapshot) {
+          const id = weight.membershipId === sourceId ? targetId : weight.membershipId;
+          snapshot.set(id, (snapshot.get(id) ?? 0) + weight.weightBps);
+        }
         await tx
           .update(schema.recurringTemplates)
           .set({
+            splitEqually:
+              !!template.splitEqually && template.memberSnapshot.length === snapshot.size,
             paidByMembershipId:
               template.paidByMembershipId === sourceId ? targetId : template.paidByMembershipId,
             memberSnapshot: [...snapshot].map(([membershipId, weightBps]) => ({
@@ -176,15 +192,13 @@ export default defineEventHandler(async (event) => {
       .update(schema.roomMemberships)
       .set({ isActive: false, leftAt: new Date(), contactEmail: null, contactPhone: null })
       .where(eq(schema.roomMemberships.id, sourceId));
-    await tx
-      .insert(schema.memberMerges)
-      .values({
-        id: newId(),
-        roomId,
-        sourceMembershipId: sourceId,
-        targetMembershipId: targetId,
-        mergedByUserId: ctx.userId,
-      });
+    await tx.insert(schema.memberMerges).values({
+      id: newId(),
+      roomId,
+      sourceMembershipId: sourceId,
+      targetMembershipId: targetId,
+      mergedByUserId: ctx.userId,
+    });
     return createResponse({ code: ApiResponseCode.Success }, { membershipId: targetId });
   });
 });

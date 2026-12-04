@@ -2,7 +2,9 @@
 import { CalendarDate, parseAbsolute, today } from "@internationalized/date";
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { bpsToPercent, equalSplitBps, percentToBps, splitRemainderBps } from "#shared/types/weight";
+import { bpsToPercent, percentToBps } from "#shared/types/weight";
+import { equalSplitSnapshot } from "#shared/utils/recurring";
+import { splitAmount } from "#shared/utils/settle";
 
 const { t, locale } = useI18n();
 
@@ -30,6 +32,7 @@ interface Entry {
   paidByMembershipId: string;
   categoryId: string | null;
   templateId?: string | null;
+  splitEqually?: boolean;
   weights: Array<{ membershipId: string; weightBps: number }>;
 }
 
@@ -100,6 +103,10 @@ const state = reactive<Partial<Schema>>({
 });
 
 const weights = ref<Weight[]>([]);
+const splitEqually = ref(false);
+const approximateSplit = computed(
+  () => splitEqually.value && weights.value.length > 0 && BPS_TOTAL % weights.value.length !== 0,
+);
 const hydrating = ref(false);
 const submitting = ref(false);
 const resetting = ref(false);
@@ -219,8 +226,9 @@ watch(displayCategories, (categories) => {
 const title = computed(() => (isEdit.value ? t("entries.edit_bill") : t("common.add_bill")));
 
 const shareState = computed(() => {
-  const current = bpsToPercent(weights.value.reduce((sum, weight) => sum + weight.weightBps, 0));
-  const valid = Math.abs(current - 100) <= 0.01;
+  const totalBps = weights.value.reduce((sum, weight) => sum + weight.weightBps, 0);
+  const current = bpsToPercent(totalBps);
+  const valid = totalBps === BPS_TOTAL;
   const currentLabel = Number.isInteger(current) ? String(current) : current.toFixed(2);
   return {
     valid,
@@ -241,24 +249,16 @@ function joinedTime(membershipId: string) {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-const shareByMember = computed(() => {
-  const amountMinor = toAmountMinor(activeCurrency.value, state.amountMajor ?? 0);
-  const shares = new Map(
-    weights.value.map((row) => [
-      row.membershipId,
-      Math.floor((amountMinor * row.weightBps) / BPS_TOTAL),
-    ]),
-  );
-  const remainder = amountMinor - [...shares.values()].reduce((sum, value) => sum + value, 0);
-  const first = weights.value[0];
-  if (remainder > 0 && first) {
-    const target = weights.value.reduce((earliest, row) =>
-      joinedTime(row.membershipId) < joinedTime(earliest.membershipId) ? row : earliest,
-    );
-    shares.set(target.membershipId, (shares.get(target.membershipId) ?? 0) + remainder);
-  }
-  return shares;
-});
+const shareByMember = computed(() =>
+  splitAmount(
+    {
+      amountMinor: toAmountMinor(activeCurrency.value, state.amountMajor ?? 0),
+      weights: weights.value,
+      splitEqually: splitEqually.value,
+    },
+    joinedTime,
+  ),
+);
 
 function shareText(membershipId: string, included: boolean) {
   if (!included) return t("entries.excluded");
@@ -266,13 +266,8 @@ function shareText(membershipId: string, included: boolean) {
 }
 
 function equalSplit() {
-  const count = weights.value.length;
-  if (!count) return;
-  const base = equalSplitBps(count);
-  const remainder = splitRemainderBps(count);
-  weights.value.forEach((weight, index) => {
-    weight.weightBps = base + (index === 0 ? remainder : 0);
-  });
+  splitEqually.value = true;
+  weights.value = equalSplitSnapshot(weights.value.map(({ membershipId }) => membershipId));
 }
 
 function defaultPayerId() {
@@ -311,6 +306,7 @@ function setIncluded(membershipId: string, value: boolean | "indeterminate") {
 function setPercent(membershipId: string, value: string | number | null) {
   const row = weights.value.find((weight) => weight.membershipId === membershipId);
   if (!row) return;
+  splitEqually.value = false;
   const percent = Number(value);
   row.weightBps = Math.min(
     BPS_TOTAL,
@@ -319,6 +315,9 @@ function setPercent(membershipId: string, value: string | number | null) {
 }
 
 function weightPercent(membershipId: string) {
+  if (splitEqually.value && isAttendee(membershipId)) {
+    return Number((100 / weights.value.length).toFixed(2));
+  }
   const bps = weights.value.find((weight) => weight.membershipId === membershipId)?.weightBps ?? 0;
   return bpsToPercent(bps);
 }
@@ -354,6 +353,7 @@ function populate(entry: Entry) {
     state.date = entry.date ? toDateIso(toCalendarDate(new Date(entry.date).toISOString())) : "";
     state.paidByMembershipId = entry.paidByMembershipId;
     state.categoryId = entry.categoryId ?? undefined;
+    splitEqually.value = entry.splitEqually ?? false;
     weights.value = entry.weights.map(({ membershipId, weightBps }) => ({
       membershipId,
       weightBps,
@@ -463,6 +463,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     date: data.date,
     paidByMembershipId: data.paidByMembershipId,
     notes: data.description || null,
+    splitEqually: splitEqually.value,
     weights: weights.value.map(({ membershipId, weightBps }) => ({ membershipId, weightBps })),
   };
 
@@ -743,6 +744,12 @@ async function resetToTemplate() {
                   </div>
 
                   <div class="flex shrink-0 items-center gap-1">
+                    <span
+                      v-if="approximateSplit && isAttendee(member.id)"
+                      class="text-xs text-dimmed"
+                    >
+                      ≈
+                    </span>
                     <UInput
                       type="number"
                       min="0"

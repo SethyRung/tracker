@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import type { Transaction } from "./db-transaction";
 
 export async function findRoomEntry(roomId: string, entryId: string) {
   return db.query.entries.findFirst({
@@ -48,10 +49,11 @@ export async function areActiveAttendees(
 export async function replaceEntryWeights(
   entryId: string,
   weights: Array<{ membershipId: string; weightBps: number }>,
+  tx: Transaction,
 ) {
-  await db.delete(schema.entryWeights).where(eq(schema.entryWeights.entryId, entryId));
+  await tx.delete(schema.entryWeights).where(eq(schema.entryWeights.entryId, entryId));
   if (weights.length === 0) return;
-  await db.insert(schema.entryWeights).values(
+  await tx.insert(schema.entryWeights).values(
     weights.map((w) => ({
       entryId,
       membershipId: w.membershipId,

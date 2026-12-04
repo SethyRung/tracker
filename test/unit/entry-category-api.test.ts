@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
 }));
 
+vi.mock("../../server/utils/db-transaction", () => ({
+  withDbTransaction: (callback: (tx: unknown) => unknown) =>
+    callback({ update: mocks.update, insert: mocks.insert }),
+}));
+
 vi.mock("@nuxthub/db", () => ({
   db: {
     query: {
@@ -36,8 +41,9 @@ beforeAll(async () => {
   vi.stubGlobal("getRoomId", () => "room-a");
   vi.stubGlobal("getEntryId", () => "entry-a");
   vi.stubGlobal("requireRoomContext", async () => ({ userId: "user-a" }));
-  vi.stubGlobal("readValidatedBody", (event: { body: unknown }, parse: (body: unknown) => unknown) =>
-    parse(event.body),
+  vi.stubGlobal(
+    "readValidatedBody",
+    (event: { body: unknown }, parse: (body: unknown) => unknown) => parse(event.body),
   );
   vi.stubGlobal("findRoomEntry", mocks.findEntry);
   vi.stubGlobal("findEntryWeights", async () => []);
@@ -113,14 +119,15 @@ describe("entry category rules", () => {
       lt: (column: string, value: Date) => ["lt", column, value.toISOString()],
       and: (...conditions: unknown[]) => conditions,
     };
-    expect(where({ roomId: "room", categoryId: "category", id: "id", date: "date" }, operators))
-      .toEqual([
-        ["eq", "room", "room-a"],
-        ["eq", "category", "utilities"],
-        ["ne", "id", "entry-a"],
-        ["gte", "date", "2026-06-30T17:00:00.000Z"],
-        ["lt", "date", "2026-07-31T17:00:00.000Z"],
-      ]);
+    expect(
+      where({ roomId: "room", categoryId: "category", id: "id", date: "date" }, operators),
+    ).toEqual([
+      ["eq", "room", "room-a"],
+      ["eq", "category", "utilities"],
+      ["ne", "id", "entry-a"],
+      ["gte", "date", "2026-06-30T17:00:00.000Z"],
+      ["lt", "date", "2026-07-31T17:00:00.000Z"],
+    ]);
   });
 
   it("allows a once-per-month category when no other entry uses it", async () => {
@@ -147,7 +154,9 @@ describe("entry category rules", () => {
 
   it("rejects categories outside the room on create and edit", async () => {
     mocks.category.mockResolvedValue(undefined);
-    expect((await edit({ categoryId: "other-room" })).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await edit({ categoryId: "other-room" })).status.code).toBe(
+      ApiResponseCode.InvalidRequest,
+    );
     expect((await add("other-room")).status.code).toBe(ApiResponseCode.InvalidRequest);
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.insert).not.toHaveBeenCalled();

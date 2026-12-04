@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { withDbTransaction } from "../../../../../utils/db-transaction";
 
 const weightEntrySchema = z.object(
   {
@@ -54,6 +55,7 @@ const updateEntrySchema = z.object({
     .nullable()
     .optional(),
   weights: weightsSchema.optional(),
+  splitEqually: z.boolean().optional(),
 });
 
 export default defineEventHandler(async (event) => {
@@ -118,7 +120,8 @@ export default defineEventHandler(async (event) => {
       if (existing) {
         return createResponse({
           code: ApiResponseCode.InvalidRequest,
-          message: "This category allows only one entry per month. Edit the existing entry instead.",
+          message:
+            "This category allows only one entry per month. Edit the existing entry instead.",
         });
       }
     }
@@ -143,12 +146,18 @@ export default defineEventHandler(async (event) => {
   if (body.date !== undefined) updates.date = body.date;
   if (body.paidByMembershipId !== undefined) updates.paidByMembershipId = body.paidByMembershipId;
   if (body.notes !== undefined) updates.notes = body.notes ?? null;
-
-  if (Object.keys(updates).length > 1) {
-    await db.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
+  if (body.splitEqually !== undefined || body.weights) {
+    updates.splitEqually = body.splitEqually ?? false;
   }
+
   if (body.weights) {
-    await replaceEntryWeights(eid, body.weights);
+    const weights = body.weights;
+    await withDbTransaction(async (tx) => {
+      await tx.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
+      await replaceEntryWeights(eid, weights, tx);
+    });
+  } else if (Object.keys(updates).length > 1) {
+    await db.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
   }
 
   const updated = await findRoomEntry(roomId, eid);
