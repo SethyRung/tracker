@@ -65,7 +65,7 @@ async function onAccept() {
   if (!invite || submitting.value) return;
   if (invite.alreadyMember) {
     lastRoomId.value = invite.room.id;
-    await navigateTo(`/rooms/${invite.room.id}/dashboard`);
+    await navigateTo(`/rooms/${invite.room.id}`);
     return;
   }
 
@@ -79,7 +79,7 @@ async function onAccept() {
 
     lastRoomId.value = res.data.roomId;
     await Promise.all([fetchSession({ force: true }), refresh()]);
-    await navigateTo(`/rooms/${res.data.roomId}/dashboard`);
+    await navigateTo(`/rooms/${res.data.roomId}`);
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",

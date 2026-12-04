@@ -10,13 +10,14 @@ interface RemoveModalProps {
 const props = defineProps<RemoveModalProps>();
 const open = defineModel<boolean>("open", { default: false });
 
-const { isMD } = useBreakpoints();
-
 const busy = ref(false);
-async function onConfirm(close: () => void) {
+async function onConfirm() {
+  if (busy.value) return;
   busy.value = true;
   try {
-    await props.onDelete(close);
+    await props.onDelete(() => {
+      open.value = false;
+    });
   } catch (e) {
     console.error(e);
   } finally {
@@ -26,18 +27,19 @@ async function onConfirm(close: () => void) {
 </script>
 
 <template>
-  <Panel
+  <UDrawer
     v-model:open="open"
     :title="props.title ?? $t('common.delete_this_data')"
-    :modal="{
-      dismissible: !busy,
-      close: { disabled: busy },
-      ui: { footer: 'justify-end' },
+    handle-only
+    fixed
+    :dismissible="!busy"
+    :ui="{
+      content: 'rounded-t-2xl',
+      container: 'mx-auto max-w-xl pb-[max(1rem,env(safe-area-inset-bottom))]',
     }"
-    :drawer="{ dismissible: !busy, ui: { footer: 'flex-col-reverse' } }"
   >
-    <template v-if="$slots.default" #default="slotProps">
-      <slot v-bind="slotProps" />
+    <template v-if="$slots.default" #default>
+      <slot />
     </template>
 
     <template #body>
@@ -46,24 +48,26 @@ async function onConfirm(close: () => void) {
       </p>
     </template>
 
-    <template #footer="{ close }">
+    <template #footer>
+      <UButton
+        :label="$t('common.delete')"
+        block
+        size="lg"
+        :loading="busy"
+        class="min-h-11 rounded-lg"
+        @click="onConfirm"
+      />
+
       <UButton
         :label="$t('common.cancel')"
         color="neutral"
         variant="ghost"
-        :block="!isMD"
+        block
+        size="lg"
         :disabled="busy"
         class="min-h-11"
-        @click="close"
-      />
-
-      <UButton
-        :label="$t('common.delete')"
-        :block="!isMD"
-        :loading="busy"
-        class="min-h-11"
-        @click="onConfirm(close)"
+        @click="open = false"
       />
     </template>
-  </Panel>
+  </UDrawer>
 </template>

@@ -67,6 +67,7 @@ const overview = computed(() => (isSuccessResponse(data.value) ? data.value.data
 const monthClosed = computed(() => overview.value?.snapshot.status === "closed");
 const balancesVisible = ref(false);
 const categoriesOpen = ref(false);
+const membersOpen = ref(false);
 
 const currentMembershipId = computed(
   () => overview.value?.members.find((item) => item.userId === user.value?.id)?.id,
@@ -256,7 +257,11 @@ function balanceLabel(amount: number, currency: Currency) {
             @click="categoriesOpen = true"
           />
 
-          <UButton icon="i-lucide-users" :label="$t('common.members')" />
+          <UButton
+            icon="i-lucide-users"
+            :label="$t('common.members')"
+            @click="membersOpen = true"
+          />
 
           <UButton icon="i-lucide-receipt-text" :label="$t('common.ledger')" />
 
@@ -367,6 +372,16 @@ function balanceLabel(amount: number, currency: Currency) {
       :entries="overview?.entries"
       :members="overview?.members"
       :is-admin="room?.role === 'admin'"
+      @refresh="refreshOverview()"
+    />
+
+    <RoomMembers
+      v-if="room"
+      :key="roomId"
+      v-model:open="membersOpen"
+      :room="room"
+      :month-label="monthLabel"
+      :settlement="overview?.settlement"
       @refresh="refreshOverview()"
     />
   </div>

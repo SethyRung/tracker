@@ -16,6 +16,7 @@ const open = defineModel<boolean>("open", { default: false });
 
 const toast = useToast();
 const saving = ref(false);
+const formId = useId();
 
 const schema = z.object({
   nickname: z
@@ -24,7 +25,7 @@ const schema = z.object({
 });
 
 const state = reactive({ nickname: "" });
-const description = computed(() => `Shown in ${props.roomName} instead of the account name.`);
+const description = computed(() => t("members.nickname_description", { room: props.roomName }));
 
 watch([open, () => props.member], ([isOpen]) => {
   if (!isOpen) return;
@@ -64,41 +65,50 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
 </script>
 
 <template>
-  <Panel
+  <UDrawer
     v-model:open="open"
     :title="$t('members.edit_nickname')"
     :description="description"
-    :modal="{ ui: { footer: 'bg-muted/50' } }"
+    handle-only
+    fixed
+    :dismissible="!saving"
+    :ui="{
+      content: 'rounded-t-2xl',
+      container: 'mx-auto max-w-xl pb-[max(1rem,env(safe-area-inset-bottom))]',
+    }"
   >
     <template #body>
-      <UForm id="nickname-form" :schema="schema" :state="state" @submit="onSubmit">
+      <UForm :id="formId" :schema="schema" :state="state" @submit="onSubmit">
         <UFormField :label="$t('members.nickname')" name="nickname">
           <UInput
             v-model="state.nickname"
-            autofocus
+            size="lg"
             :placeholder="$t('members.uses_the_account_name_if_empty')"
-            :ui="{ root: 'w-full' }"
+            :ui="{ root: 'w-full', base: 'min-h-11' }"
           />
         </UFormField>
       </UForm>
     </template>
-    <template #footer="{ close }">
-      <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <UButton
-          :label="$t('common.cancel')"
-          color="neutral"
-          variant="ghost"
-          class="order-2 justify-center md:order-1"
-          @click="close"
-        />
-        <UButton
-          type="submit"
-          form="nickname-form"
-          :label="$t('members.save')"
-          :loading="saving"
-          class="order-1 justify-center md:order-2"
-        />
-      </div>
+    <template #footer>
+      <UButton
+        type="submit"
+        :form="formId"
+        :label="$t('members.save')"
+        :loading="saving"
+        block
+        size="lg"
+        class="min-h-11 rounded-lg"
+      />
+      <UButton
+        :label="$t('common.cancel')"
+        color="neutral"
+        variant="ghost"
+        block
+        size="lg"
+        class="min-h-11"
+        :disabled="saving"
+        @click="open = false"
+      />
     </template>
-  </Panel>
+  </UDrawer>
 </template>

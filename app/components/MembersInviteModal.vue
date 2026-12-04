@@ -5,26 +5,23 @@ const { t } = useI18n();
 
 const props = defineProps<{ roomId: string }>();
 const open = defineModel<boolean>("open", { default: false });
+const formId = useId();
 
 const toast = useToast();
 const { rooms } = useRoomMemberships();
-const { isMD } = useBreakpoints();
-
 const room = computed(() => rooms.value.find((item) => item.id === props.roomId) ?? null);
-const roomName = computed(() => room.value?.name ?? "this room");
-const ledgerLabel = computed(() => {
-  if (!room.value) return "—";
-  if (room.value.usdEnabled && room.value.khrEnabled) return "USD + KHR";
-  if (room.value.usdEnabled) return "USD";
-  if (room.value.khrEnabled) return "KHR";
-  return "—";
-});
+const roomName = computed(() => room.value?.name ?? "");
 
 const tab = ref<"link" | "email">("link");
 const loading = ref(false);
 const rotating = ref(false);
 const submitting = ref(false);
 const copied = ref(false);
+const canShare = ref(false);
+
+onMounted(() => {
+  canShare.value = typeof navigator.share === "function";
+});
 
 const joinUrl = ref("");
 const expiresAt = ref("");
@@ -67,23 +64,20 @@ const hasInvalid = computed(() =>
 );
 
 const sendLabel = computed(() => {
-  if (readyCount.value === 1) return "Send 1 invite";
-  if (readyCount.value > 1) return `Send ${readyCount.value} invites`;
-  return "Send invites";
+  return readyCount.value
+    ? t("members.send_invite_count", readyCount.value)
+    : t("members.send_invites");
 });
 
 const validityLabel = computed(() => {
-  if (!expiresAt.value) return "Valid for 7 days";
-  const hours = toDayJS(expiresAt.value).diff(toDayJS(new Date().toISOString()), "hour");
-  const days = Math.max(1, Math.ceil(hours / 24));
-  return days === 1 ? t("members.valid_for_1_day") : `Valid for ${days} days`;
+  const days = Math.max(1, Math.ceil(toDayJS(expiresAt.value).diff(now(), "day", true)));
+  return t("members.link_validity", days);
 });
 
 const tabItems = computed(() => [
-  { label: t("members.share_link"), icon: "i-lucide-link", value: "link", slot: "link" },
+  { label: t("members.share_link"), value: "link", slot: "link" },
   {
     label: t("members.email_invites"),
-    icon: "i-lucide-mail",
     value: "email",
     slot: "email",
     badge: readyCount.value > 0 ? readyCount.value : undefined,
@@ -94,11 +88,11 @@ const storageKey = computed(() => `tracker.invite-link.${props.roomId}`);
 
 function readStoredLink() {
   if (!import.meta.client) return null;
-  const raw =
-    sessionStorage.getItem(storageKey.value) ??
-    sessionStorage.getItem(`tricker.invite-link.${props.roomId}`);
-  if (!raw) return null;
   try {
+    const raw =
+      sessionStorage.getItem(storageKey.value) ??
+      sessionStorage.getItem(`tricker.invite-link.${props.roomId}`);
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as { joinUrl?: string; expiresAt?: string };
     if (!parsed.joinUrl || !parsed.expiresAt) return null;
     if (!toDayJS(parsed.expiresAt).isAfter(toDayJS(new Date().toISOString()))) return null;
@@ -109,14 +103,17 @@ function readStoredLink() {
 }
 
 function applyLink(link: { joinUrl: string; expiresAt: string }) {
-  joinUrl.value = link.joinUrl;
+  joinUrl.value = new URL(link.joinUrl, location.origin).href;
   expiresAt.value = link.expiresAt;
-  if (import.meta.client) sessionStorage.setItem(storageKey.value, JSON.stringify(link));
+  try {
+    sessionStorage.setItem(storageKey.value, JSON.stringify(link));
+  } catch {
+    // The link stays usable when browser storage is blocked.
+  }
 }
 
 function resetEmails() {
   emails.value = [blankRow()];
-  submitting.value = false;
   copied.value = false;
   tab.value = "link";
 }
@@ -137,16 +134,18 @@ function removeEmail(id: number) {
 function rowError(email: string) {
   const value = email.trim();
   if (!value || isValidEmail(value)) return;
-  return "Invalid email";
+  return t("members.enter_a_valid_email");
 }
 
 async function createInviteLink() {
+  if (loading.value) return;
   const stored = readStoredLink();
   if (stored) {
     applyLink(stored);
     return;
   }
 
+  joinUrl.value = "";
   loading.value = true;
   try {
     const res = await $fetch(`/api/rooms/${props.roomId}/invite-links/create`, { method: "POST" });
@@ -156,7 +155,7 @@ async function createInviteLink() {
     toast.add({
       icon: "i-lucide-circle-x",
       title: t("common.error"),
-      description: e instanceof Error ? e.message : "Could not create invite link.",
+      description: getErrorMessage(e, t("members.could_not_create_invite_link")),
     });
   } finally {
     loading.value = false;
@@ -209,7 +208,10 @@ async function shareLink() {
   if (!joinUrl.value) return;
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title: `Join ${roomName.value}`, url: joinUrl.value });
+      await navigator.share({
+        title: t("members.join_room", { room: roomName.value }),
+        url: joinUrl.value,
+      });
       return;
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -250,6 +252,8 @@ async function onSubmit() {
     }
 
     if (failed.length > 0) {
+      const failedEmails = new Set(failed.map((email) => email.toLowerCase()));
+      emails.value = emails.value.filter((row) => failedEmails.has(row.email.trim().toLowerCase()));
       toast.add({
         color: "warning",
         icon: "i-lucide-triangle-alert",
@@ -277,131 +281,108 @@ async function onSubmit() {
   }
 }
 
-watch(open, (isOpen) => {
-  if (isOpen) createInviteLink();
-  else resetEmails();
-});
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen && import.meta.client) void createInviteLink();
+    if (!isOpen) resetEmails();
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
-  <Panel
+  <UModal
     v-model:open="open"
     :title="$t('members.invite_roommates')"
-    :description="$t('members.bring_housemates_into_room', { room: roomName })"
-    :modal="{ ui: { content: 'max-w-lg', footer: 'block' } }"
-    :drawer="{ ui: { footer: 'block' } }"
+    fullscreen
+    close-icon="i-lucide-chevron-left"
+    :dismissible="!submitting && !rotating"
+    :close="{ disabled: submitting || rotating }"
+    :ui="fullscreenModalUi"
   >
-    <slot />
-
     <template #body>
       <UTabs
         v-model="tab"
         :items="tabItems"
         variant="pill"
-        color="neutral"
-        size="sm"
-        :unmount-on-hide="false"
-        class="w-full"
-        :ui="{ list: 'w-full', trigger: 'flex-1 justify-center' }"
+        size="lg"
+        class="mx-auto w-full max-w-xl"
+        :ui="{
+          list: 'w-full rounded-lg border border-default bg-default p-0',
+          indicator: 'inset-y-0 rounded-lg bg-primary/10',
+          trigger:
+            'min-h-11 min-w-0 flex-1 justify-center whitespace-normal data-[state=active]:text-primary',
+        }"
       >
         <template #link>
           <div class="space-y-4 pt-4">
-            <div class="space-y-3 rounded-xl border border-default bg-elevated/40 p-4">
-              <div class="flex items-center justify-between gap-2">
-                <p class="font-sans text-[11px] tracking-wider text-muted uppercase">
-                  {{ $t("members.universal_join_link") }}
-                </p>
-                <UBadge
-                  color="success"
-                  variant="subtle"
-                  icon="i-lucide-clock"
-                  :label="validityLabel"
-                  class="rounded-full"
-                />
+            <p class="text-sm text-toned">{{ $t("members.invite_to_room", { room: roomName }) }}</p>
+
+            <div class="space-y-3 rounded-xl border border-default p-4">
+              <div>
+                <p class="font-semibold text-highlighted">{{ $t("members.invite_link") }}</p>
+                <p v-if="joinUrl" class="text-sm text-muted">{{ validityLabel }}</p>
               </div>
 
-              <UFieldGroup class="flex" size="md">
+              <div v-if="loading" class="space-y-2">
+                <USkeleton class="h-5 w-3/4 motion-reduce:animate-none" />
+                <p class="text-sm text-muted">{{ $t("members.generating_link") }}</p>
+              </div>
+              <div v-else-if="!joinUrl" class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-error">
+                  {{ $t("members.could_not_create_invite_link") }}
+                </p>
+                <UButton
+                  :label="$t('common.try_again')"
+                  variant="outline"
+                  @click="createInviteLink"
+                />
+              </div>
+              <div v-else class="flex items-center gap-2">
                 <UInput
                   :model-value="joinUrl"
-                  :placeholder="loading ? 'Generating…' : ''"
+                  :aria-label="$t('members.invite_link')"
+                  variant="none"
                   readonly
-                  :ui="{ root: 'flex-1', base: 'h-full font-sans text-xs' }"
+                  class="min-w-0 flex-1"
+                  :ui="{ base: 'min-h-11 truncate px-0' }"
                 />
                 <UButton
-                  :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
-                  :loading="loading"
-                  :disabled="loading || !joinUrl"
+                  v-if="canShare"
+                  :label="$t(copied ? 'members.copied' : 'members.copy_link')"
                   color="neutral"
                   variant="outline"
+                  :disabled="rotating"
+                  class="min-h-11 shrink-0"
                   @click="copyLink"
                 />
-              </UFieldGroup>
+              </div>
+            </div>
 
-              <div class="flex items-center justify-between gap-2 border-t border-default pt-2">
+            <template v-if="joinUrl">
+              <p class="text-sm wrap-anywhere text-muted">
+                {{ $t("members.anyone_with_link_can_join_room", { room: roomName }) }}
+              </p>
+              <div class="space-y-1.5">
                 <UButton
                   icon="i-lucide-refresh-cw"
                   :label="$t('members.rotate_link')"
                   color="neutral"
-                  variant="ghost"
-                  size="xs"
+                  variant="outline"
                   :loading="rotating"
-                  :disabled="loading || rotating || !joinUrl"
+                  class="min-h-11"
                   @click="rotateLink"
                 />
-                <UButton
-                  icon="i-lucide-share"
-                  :label="$t('members.share')"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  :disabled="!joinUrl"
-                  @click="shareLink"
-                />
+                <p class="text-xs text-muted">{{ $t("members.rotate_link_help") }}</p>
               </div>
-            </div>
-
-            <UAlert
-              color="warning"
-              variant="subtle"
-              icon="i-lucide-shield"
-              :title="$t('members.zero_approval_link')"
-              :description="$t('members.anyone_with_link_can_join_room', { room: roomName })"
-            />
-
-            <div class="grid grid-cols-2 gap-2">
-              <div class="rounded-lg border border-default bg-default p-2.5">
-                <p class="font-sans text-[11px] tracking-wider text-dimmed uppercase">
-                  {{ $t("members.target_room") }}
-                </p>
-                <p class="mt-1 flex items-center gap-1.5 text-sm font-semibold text-highlighted">
-                  <span class="size-1.5 shrink-0 rounded-full bg-primary" />
-                  <span class="truncate">{{ roomName }}</span>
-                </p>
-              </div>
-              <div class="rounded-lg border border-default bg-default p-2.5">
-                <p class="font-sans text-[11px] tracking-wider text-dimmed uppercase">
-                  {{ $t("members.active_ledgers") }}
-                </p>
-                <p class="mt-1 font-sans text-sm font-semibold text-highlighted">
-                  {{ ledgerLabel }}
-                </p>
-              </div>
-            </div>
+            </template>
           </div>
         </template>
 
         <template #email>
-          <form id="invite-form" class="space-y-4 pt-4" @submit.prevent="onSubmit">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-sm font-medium text-highlighted">{{ $t("members.invite_by_email") }}</p>
-              <UBadge
-                v-if="readyCount"
-                color="primary"
-                variant="subtle"
-                :label="`${readyCount} ready to send`"
-                class="rounded-full"
-              />
-            </div>
+          <form :id="formId" class="space-y-4 pt-4" @submit.prevent="onSubmit">
+            <p class="text-sm font-medium text-highlighted">{{ $t("members.invite_by_email") }}</p>
 
             <div class="space-y-2">
               <div v-for="row in emails" :key="row.id" class="flex items-start gap-2">
@@ -410,10 +391,12 @@ watch(open, (isOpen) => {
                     v-model="row.email"
                     type="email"
                     icon="i-lucide-mail"
+                    :aria-label="$t('common.email')"
+                    :disabled="submitting"
                     placeholder="name@example.com"
                     size="lg"
                     autocomplete="off"
-                    :ui="{ root: 'w-full', base: 'font-sans text-xs' }"
+                    :ui="{ root: 'w-full', base: 'min-h-11' }"
                   >
                     <template v-if="isValidEmail(row.email)" #trailing>
                       <UIcon name="i-lucide-circle-check" class="text-success" />
@@ -425,7 +408,8 @@ watch(open, (isOpen) => {
                   color="error"
                   variant="ghost"
                   :aria-label="$t('members.remove_email')"
-                  :disabled="emails.length === 1 && !row.email"
+                  :disabled="submitting || (emails.length === 1 && !row.email)"
+                  class="size-11 justify-center"
                   @click="removeEmail(row.id)"
                 />
               </div>
@@ -436,7 +420,8 @@ watch(open, (isOpen) => {
               variant="soft"
               icon="i-lucide-plus"
               :label="$t('members.add_another_email')"
-              :disabled="emails.length >= 20"
+              :disabled="submitting || emails.length >= 20"
+              class="min-h-11"
               @click="addEmail"
             />
 
@@ -455,28 +440,32 @@ watch(open, (isOpen) => {
       </UTabs>
     </template>
 
-    <template #footer="{ close }">
-      <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-        <UButton
-          :label="$t('common.cancel')"
-          color="neutral"
-          variant="ghost"
-          :disabled="submitting"
-          :block="!isMD"
-          @click="close"
-        />
-        <UButton
-          v-if="tab === 'email'"
-          type="submit"
-          form="invite-form"
-          icon="i-lucide-send"
-          :label="sendLabel"
-          :block="!isMD"
-          :loading="submitting"
-          :disabled="readyCount === 0 || hasInvalid"
-        />
-        <UButton v-else :label="$t('members.done')" :block="!isMD" @click="close" />
-      </div>
+    <template #footer>
+      <UButton
+        v-if="tab === 'email'"
+        type="submit"
+        :form="formId"
+        icon="i-lucide-send"
+        :label="sendLabel"
+        block
+        size="lg"
+        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        :loading="submitting"
+        :disabled="readyCount === 0 || hasInvalid"
+      />
+      <UButton
+        v-else
+        :icon="canShare ? 'i-lucide-share' : 'i-lucide-copy'"
+        :label="
+          $t(canShare ? 'members.share_link' : copied ? 'members.copied' : 'members.copy_link')
+        "
+        :disabled="!joinUrl || rotating"
+        :loading="loading"
+        block
+        size="lg"
+        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        @click="shareLink"
+      />
     </template>
-  </Panel>
+  </UModal>
 </template>

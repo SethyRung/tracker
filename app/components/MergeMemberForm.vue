@@ -10,7 +10,11 @@ type Member = {
   email: string;
   positions: Array<{ currency: string; formatted: string }>;
 };
-const props = defineProps<{ roomId: string; source: Member | null; members: Member[] }>();
+const props = defineProps<{
+  roomId: string;
+  source: Member | null;
+  members: Member[];
+}>();
 const emit = defineEmits<{ refresh: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 const targetId = ref("");
@@ -40,7 +44,11 @@ async function merge() {
     if (!isSuccessResponse(result)) throw new Error(result.status.message);
     open.value = false;
     emit("refresh");
-    toast.add({ title: t("members.roommates_merged"), color: "success", icon: "i-lucide-circle-check" });
+    toast.add({
+      title: t("members.roommates_merged"),
+      color: "success",
+      icon: "i-lucide-circle-check",
+    });
   } catch (error) {
     toast.add({
       title: t("members.could_not_merge_roommates"),
@@ -55,20 +63,30 @@ async function merge() {
 </script>
 
 <template>
-  <Panel
+  <UModal
     v-model:open="open"
     :title="$t('members.merge_roommates')"
-    :description="$t('members.combine_this_placeholder_with_a_joined_roommate_this_cannot_be_undone')"
+    fullscreen
+    close-icon="i-lucide-chevron-left"
+    :dismissible="!saving"
+    :close="{ disabled: saving }"
+    :ui="fullscreenModalUi"
   >
     <template #body>
-      <div class="space-y-4">
-        <UFormField :label="$t('members.joined_roommate')"
-          ><USelect
+      <div class="mx-auto w-full max-w-xl space-y-4">
+        <p class="text-sm text-muted">
+          {{ $t("members.combine_this_placeholder_with_a_joined_roommate_this_cannot_be_undone") }}
+        </p>
+        <UFormField :label="$t('members.joined_roommate')">
+          <USelect
             v-model="targetId"
             :items="options"
             :placeholder="$t('members.choose_a_roommate')"
-            class="w-full"
-        /></UFormField>
+            :disabled="saving"
+            size="lg"
+            class="min-h-11 w-full"
+          />
+        </UFormField>
         <div v-if="source && target" class="space-y-3 rounded-lg border border-default p-4">
           <p class="text-sm text-muted">
             {{ $t("members.review_current_month_balances_before_merging") }}
@@ -91,16 +109,16 @@ async function merge() {
         </div>
       </div>
     </template>
-    <template #footer="{ close }">
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="close" /><UButton
-          :label="$t('members.confirm_merge')"
-          color="primary"
-          :disabled="!target"
-          :loading="saving"
-          @click="merge"
-        />
-      </div>
+    <template #footer>
+      <UButton
+        :label="$t('members.confirm_merge')"
+        :disabled="!target"
+        :loading="saving"
+        block
+        size="lg"
+        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        @click="merge"
+      />
     </template>
-  </Panel>
+  </UModal>
 </template>
