@@ -259,7 +259,16 @@
     "you_don_t_have_any_household_rooms_yet_to_start_tracking_shared_bills_": "You don't have any household rooms yet. To start tracking shared bills and splitting expenses, create a home or join an existing one.",
     "you_ve_been_invited_by": "You've been invited by",
     "you_ve_been_invited_to_share_household_expenses": "You've been invited to share household expenses.",
-    "total": "total"
+    "total": "total",
+    "usd_ledger_hint": "Rent, deposits, and utilities.",
+    "khr_ledger_hint": "Markets, groceries, and daily bills.",
+    "active_count": "{count} active",
+    "email_verified": "Email verified",
+    "verify_email_first": "Verify your email",
+    "sole_resident_met": "Only 1 resident",
+    "sole_resident_needed": "Only 1 resident ({count} active)",
+    "delete_room_question": "Delete {name}?",
+    "save_changes": "Save changes"
   },
   "onboarding": {
     "label": "Household onboarding",

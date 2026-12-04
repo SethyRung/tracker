@@ -259,7 +259,16 @@
     "you_don_t_have_any_household_rooms_yet_to_start_tracking_shared_bills_": "អ្នកមិនទាន់មានបន្ទប់គ្រួសារនៅឡើយទេ។ ដើម្បីចាប់ផ្ដើមតាមដានវិក្កយបត្ររួម និងបែងចែកចំណាយ សូមបង្កើតបន្ទប់ ឬចូលរួមបន្ទប់ដែលមានស្រាប់។",
     "you_ve_been_invited_by": "អ្នកត្រូវបានអញ្ជើញដោយ",
     "you_ve_been_invited_to_share_household_expenses": "អ្នកត្រូវបានអញ្ជើញឱ្យចែករំលែកចំណាយគ្រួសារ។",
-    "total": "សរុប"
+    "total": "សរុប",
+    "usd_ledger_hint": "ថ្លៃជួល ប្រាក់កក់ និងថ្លៃទឹកភ្លើង។",
+    "khr_ledger_hint": "ផ្សារ ម្ហូបអាហារ និងវិក្កយបត្រប្រចាំថ្ងៃ។",
+    "active_count": "សកម្ម {count}",
+    "email_verified": "បានផ្ទៀងផ្ទាត់អ៊ីមែល",
+    "verify_email_first": "ផ្ទៀងផ្ទាត់អ៊ីមែលរបស់អ្នក",
+    "sole_resident_met": "សមាជិកតែ ១ នាក់",
+    "sole_resident_needed": "សមាជិកតែ ១ នាក់ (សកម្ម {count})",
+    "delete_room_question": "លុប {name}?",
+    "save_changes": "រក្សាទុកការផ្លាស់ប្ដូរ"
   },
   "onboarding": {
     "label": "ការរៀបចំគ្រួសារ",

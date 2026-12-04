@@ -72,6 +72,7 @@ const categoriesOpen = ref(false);
 const membersOpen = ref(false);
 const ledgerOpen = ref(false);
 const summaryOpen = ref(false);
+const settingsOpen = ref(false);
 const addBillOpen = ref(false);
 const editCategoryId = ref<string | null>(null);
 
@@ -213,6 +214,11 @@ function openCategoryTemplate(categoryId: string | null) {
   categoriesOpen.value = true;
 }
 
+function openMembersFromSettings() {
+  settingsOpen.value = false;
+  membersOpen.value = true;
+}
+
 function balanceLabel(amount: number, currency: Currency) {
   const sign = amount > 0 ? "+ " : amount < 0 ? "- " : "";
   return `${sign}${formatCurrency(amount, currency)}`;
@@ -234,7 +240,7 @@ function balanceLabel(amount: number, currency: Currency) {
       >
         <UButton icon="i-lucide-languages" @click="switchLanguage" />
 
-        <UButton v-if="room" icon="i-lucide-settings" :to="`/rooms/${room.id}/settings`" />
+        <UButton v-if="room" icon="i-lucide-settings" @click="settingsOpen = true" />
       </UTheme>
     </div>
 
@@ -451,6 +457,15 @@ function balanceLabel(amount: number, currency: Currency) {
       v-model:open="summaryOpen"
       :room="room"
       @refresh="refreshOverview()"
+    />
+
+    <RoomSettings
+      v-if="room"
+      :key="roomId"
+      v-model:open="settingsOpen"
+      :room="room"
+      @refresh="refreshOverview()"
+      @manage-members="openMembersFromSettings"
     />
   </div>
 </template>

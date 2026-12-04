@@ -17,8 +17,6 @@ const open = defineModel<boolean>("open");
 const toast = useToast();
 const busy = ref(false);
 
-const { isMD } = useBreakpoints();
-
 async function onConfirm() {
   if (busy.value) return;
   busy.value = true;
@@ -33,6 +31,7 @@ async function onConfirm() {
   } catch (e) {
     toast.add({
       icon: "i-lucide-circle-x",
+      color: "error",
       title: t("common.error"),
       description: e instanceof Error ? e.message : t("rooms.could_not_delete_room"),
     });
@@ -43,35 +42,57 @@ async function onConfirm() {
 </script>
 
 <template>
-  <Panel
+  <UDrawer
     v-model:open="open"
-    :title="`Delete ${roomName}?`"
-    :modal="{ ui: { footer: 'justify-end' } }"
+    handle-only
+    fixed
+    :dismissible="!busy"
+    :ui="{
+      content: 'rounded-t-2xl',
+      container: 'mx-auto max-w-xl pb-[max(1rem,env(safe-area-inset-bottom))]',
+    }"
   >
-    <slot></slot>
-
-    <template #body>
-      <p class="text-toned">
-        {{ $t("rooms.this_room_will_disappear_from_everyone_s_lists_history_is_kept_for_30_") }}
-      </p>
+    <template v-if="$slots.default" #default>
+      <slot />
     </template>
 
-    <template #footer="{ close }">
-      <UButton
-        v-if="isMD"
-        :label="$t('common.cancel')"
-        color="neutral"
-        variant="ghost"
-        :disabled="busy"
-        @click="close"
-      />
+    <template #body>
+      <div class="space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="grid size-10 shrink-0 place-items-center rounded-lg bg-error/10 text-error">
+            <UIcon name="i-lucide-trash-2" class="size-5" />
+          </div>
+          <p class="text-base font-bold wrap-anywhere text-highlighted">
+            {{ $t("rooms.delete_room_question", { name: roomName }) }}
+          </p>
+        </div>
+
+        <p class="rounded-xl bg-elevated p-3.5 text-sm leading-relaxed text-toned">
+          {{ $t("rooms.this_room_will_disappear_from_everyone_s_lists_history_is_kept_for_30_") }}
+        </p>
+      </div>
+    </template>
+
+    <template #footer>
       <UButton
         :label="$t('rooms.delete_room')"
         color="error"
-        :block="!isMD"
+        size="lg"
+        block
         :loading="busy"
+        class="min-h-12"
         @click="onConfirm"
       />
+      <UButton
+        :label="$t('common.cancel')"
+        color="neutral"
+        variant="ghost"
+        size="lg"
+        block
+        :disabled="busy"
+        class="min-h-11"
+        @click="open = false"
+      />
     </template>
-  </Panel>
+  </UDrawer>
 </template>
