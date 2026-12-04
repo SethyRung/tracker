@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const phone = session.user.phone ? normalizePhone(session.user.phone) : null;
-    if (session.user.emailVerified && phone) {
+    if (phone) {
       const candidates = await tx.query.roomMemberships.findMany({
         where: (member, { and, eq, isNull }) =>
           and(

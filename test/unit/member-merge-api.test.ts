@@ -175,10 +175,10 @@ describe("joining with a placeholder", () => {
     expect(members.data.find((member) => member.id === "placeholder-a")?.userId).toBeNull();
   });
 
-  it("creates a separate member if the email is unverified", async () => {
+  it("claims a matching placeholder even when email is unverified", async () => {
     joiningUser.emailVerified = false;
     const result = await join({ body: { token: "token" } } as never);
-    expect(result.data.membershipId).not.toBe("placeholder-a");
+    expect(result.data.membershipId).toBe("placeholder-a");
   });
 
   it("does not claim a placeholder when multiple members match", async () => {

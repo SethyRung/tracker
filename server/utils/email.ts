@@ -96,26 +96,6 @@ function greeting(name: string | null | undefined): string {
   return `Hi ${trimmed && trimmed.length > 0 ? trimmed : "there"},`;
 }
 
-export function sendVerificationEmail(params: {
-  to: string;
-  name: string | null | undefined;
-  url: string;
-}): void {
-  const { to, name, url } = params;
-  void sendEmail({
-    to,
-    subject: "Verify your Tracker email",
-    html: renderTemplate({
-      heading: "Verify your email address",
-      greeting: greeting(name),
-      body: "Welcome to Tracker! Confirm your email so you can invite members to your household and start tracking shared bills.",
-      buttonText: "Verify email",
-      url,
-      note: "This link expires in 24 hours. If you didn't sign up, you can safely ignore this email.",
-    }),
-  });
-}
-
 export function sendPasswordResetEmail(params: {
   to: string;
   name: string | null | undefined;

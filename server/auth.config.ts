@@ -54,11 +54,4 @@ export default defineServerAuth({
       sendPasswordResetEmail({ to: user.email, name: user.name, url });
     },
   },
-  emailVerification: {
-    sendOnSignUp: true,
-    autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      sendVerificationEmail({ to: user.email, name: user.name, url });
-    },
-  },
 });
