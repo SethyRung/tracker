@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CURRENCIES } from "#shared/types/money";
 import { gsap } from "gsap";
 
 useHead({ title: "Home · Tracker" });
@@ -81,7 +82,7 @@ const blockedCategoryIds = computed(() =>
 );
 
 const roomShortcuts = [
-  { icon: "i-lucide-house", label: "rooms.all_rooms", to: "/rooms" },
+  { icon: "i-lucide-layout-grid", label: "rooms.all_rooms", to: "/rooms" },
   {
     icon: "i-lucide-tag",
     label: "common.categories",
@@ -97,13 +98,6 @@ const roomShortcuts = [
     },
   },
   {
-    icon: "i-lucide-receipt-text",
-    label: "common.ledger",
-    onClick: () => {
-      ledgerOpen.value = true;
-    },
-  },
-  {
     icon: "i-lucide-plus",
     label: "common.add_bill",
     onClick: () => {
@@ -111,7 +105,34 @@ const roomShortcuts = [
     },
   },
   {
-    icon: "i-lucide-calendar-days",
+    icon: "i-lucide-receipt-text",
+    label: "common.ledger",
+    onClick: () => {
+      ledgerOpen.value = true;
+    },
+  },
+  {
+    icon: "i-lucide-settings-2",
+    label: "rooms.room_settings_2",
+    onClick: () => {
+      settingsOpen.value = true;
+    },
+  },
+];
+
+const balanceActions = [
+  {
+    icon: "i-lucide-arrow-up-right",
+    label: "dashboard.send",
+    disabled: true,
+  },
+  {
+    icon: "i-lucide-arrow-down-left",
+    label: "dashboard.receive",
+    disabled: true,
+  },
+  {
+    icon: "i-lucide-chart-no-axes-column",
     label: "common.summary",
     onClick: () => {
       summaryOpen.value = true;
@@ -120,9 +141,8 @@ const roomShortcuts = [
 ];
 
 const shortcutButtonUi = {
-  base: "h-20 flex-col justify-center gap-1.5 rounded-xl bg-white bg-[radial-gradient(circle,#e0dee0_0.45px,transparent_0.65px)] bg-size-[2.5px_2.5px] p-1 font-semibold text-toned shadow-sm hover:bg-muted",
+  base: "min-h-[5.25rem] min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted",
   label: "wrap-anywhere whitespace-normal",
-  leadingIcon: "size-8",
 };
 
 const currentMembership = computed(
@@ -131,13 +151,13 @@ const currentMembership = computed(
 const currentMembershipId = computed(() => currentMembership.value?.id);
 
 const balances = computed(() => {
-  if (!overview.value) return [];
-
-  const { settlement } = overview.value;
-  return [settlement.usd, settlement.khr].map((plan) => ({
-    currency: plan.currency,
+  const settlement = overview.value?.settlement;
+  const plans = { USD: settlement?.usd, KHR: settlement?.khr };
+  return CURRENCIES.map((currency) => ({
+    currency,
     amount:
-      plan.members.find((item) => item.membershipId === currentMembershipId.value)?.balance ?? 0,
+      plans[currency]?.members.find((item) => item.membershipId === currentMembershipId.value)
+        ?.balance ?? 0,
   }));
 });
 
@@ -228,7 +248,10 @@ function balanceLabel(amount: number, currency: Currency) {
 
 <template>
   <div ref="roomScroll" class="relative h-screen overflow-y-auto">
-    <div ref="toolbar" class="sticky top-0 z-10 flex h-16 items-center justify-end bg-default px-4">
+    <div
+      ref="toolbar"
+      class="sticky top-0 z-10 flex h-16 items-center justify-end gap-1 bg-default px-4"
+    >
       <UTheme
         :props="{
           button: {
@@ -241,7 +264,7 @@ function balanceLabel(amount: number, currency: Currency) {
       >
         <UButton icon="i-lucide-languages" @click="switchLanguage" />
 
-        <UButton v-if="room" icon="i-lucide-settings" @click="settingsOpen = true" />
+        <UButton v-if="room" icon="i-lucide-settings" @click="accountOpen = true" />
       </UTheme>
     </div>
 
@@ -251,7 +274,7 @@ function balanceLabel(amount: number, currency: Currency) {
     >
       <button
         type="button"
-        class="flex h-12 w-fit max-w-full items-center gap-3 rounded-lg text-start"
+        class="flex h-14 w-fit max-w-full items-center gap-3 rounded-lg text-start"
         @click="accountOpen = true"
       >
         <span class="pointer-events-auto flex size-12 shrink-0 items-center">
@@ -259,8 +282,10 @@ function balanceLabel(amount: number, currency: Currency) {
             <UAvatar
               icon="i-lucide-user-round"
               :src="user?.image || undefined"
+              color="primary"
               size="3xl"
-              class="size-12"
+              class="size-12 bg-default ring-2 ring-primary/75 ring-inset"
+              :ui="{ image: 'p-0.5' }"
             />
           </span>
         </span>
@@ -268,38 +293,72 @@ function balanceLabel(amount: number, currency: Currency) {
         <div ref="profileGreeting" class="pointer-events-auto min-w-0">
           <p class="text-sm text-muted">{{ $t(greeting) }}</p>
 
-          <h1 class="truncate text-xl font-semibold">{{ name }}</h1>
+          <h1 class="truncate text-2xl font-bold tracking-tight text-highlighted">{{ name }}</h1>
         </div>
       </button>
     </div>
 
     <div
-      class="space-y-5 rounded-b-3xl bg-linear-to-b from-white to-elevated px-4 py-5 backdrop-blur-lg"
+      class="space-y-4 rounded-b-[1.75rem] bg-linear-to-b from-default to-accented px-4 pt-4 pb-6 shadow-[0_4px_4px_-3px] shadow-(color:--ui-bg-inverted)/15"
     >
-      <section class="space-y-3 rounded-xl bg-primary p-4 text-inverted">
-        <div v-if="overview" class="flex items-start gap-1">
-          <div class="flex-1 space-y-3">
-            <div v-for="position in balances" :key="position.currency" class="min-w-0">
-              <p class="font-serif text-2xl">
-                {{ balancesVisible ? balanceLabel(position.amount, position.currency) : "•••••" }}
-              </p>
-            </div>
+      <section
+        class="space-y-3 rounded-2xl bg-linear-to-br from-primary to-primary-600 p-3 text-inverted"
+      >
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h2 class="text-sm font-semibold">{{ $t("dashboard.your_balance") }}</h2>
+            <p class="text-xs text-inverted/85">{{ monthLabel }}</p>
+            <span v-if="monthClosed" class="rounded bg-default/15 px-1.5 py-0.5 text-xs">
+              {{ $t("common.closed") }}
+            </span>
           </div>
 
           <UButton
-            :icon="balancesVisible ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+            :icon="balancesVisible ? 'i-lucide-eye' : 'i-lucide-eye-off'"
+            :disabled="!overview"
+            color="neutral"
+            variant="ghost"
+            square
+            class="size-11 shrink-0 justify-center text-inverted hover:bg-default/25 hover:text-inverted active:bg-default/25"
             @click="balancesVisible = !balancesVisible"
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="rounded bg-white px-1.5 py-px text-xs leading-4 text-muted">
-            {{ $t("dashboard.your_balance") }}
-          </h2>
+        <dl class="grid grid-cols-2 divide-x divide-default/25 px-1">
+          <div
+            v-for="position in balances"
+            :key="position.currency"
+            class="min-w-0 first:pe-3 last:ps-3"
+          >
+            <dt class="text-xs font-medium text-inverted/85">{{ position.currency }}</dt>
+            <dd
+              class="font-serif text-[1.75rem] leading-tight font-semibold wrap-anywhere tabular-nums"
+            >
+              {{
+                balancesVisible && overview
+                  ? balanceLabel(position.amount, position.currency)
+                  : "•••••"
+              }}
+            </dd>
+          </div>
+        </dl>
 
-          <p class="text-sm">{{ monthLabel }}</p>
-
-          <span v-if="monthClosed" class="text-xs">{{ $t("common.closed") }}</span>
+        <div class="@container grid grid-cols-3 gap-1">
+          <UButton
+            v-for="action in balanceActions"
+            :key="action.label"
+            :icon="action.icon"
+            :label="$t(action.label)"
+            :disabled="!room || action.disabled"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :ui="{
+              base: 'min-h-11 min-w-0 justify-start px-1 text-inverted hover:bg-default/15 hover:text-inverted active:bg-default/20 @max-[16rem]:flex-col @max-[16rem]:justify-center @min-[20rem]:text-sm',
+              leadingIcon: '@min-[20rem]:size-5',
+            }"
+            @click="action.onClick"
+          />
         </div>
       </section>
 
@@ -307,20 +366,46 @@ function balanceLabel(amount: number, currency: Currency) {
         <UButton
           v-for="shortcut in roomShortcuts"
           :key="shortcut.label"
-          :icon="shortcut.icon"
           :label="$t(shortcut.label)"
           :to="shortcut.to"
           color="neutral"
           variant="ghost"
           :ui="shortcutButtonUi"
           @click="shortcut.onClick"
-        />
+        >
+          <template #leading>
+            <span
+              class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary"
+            >
+              <UIcon :name="shortcut.icon" class="size-7" />
+            </span>
+          </template>
+        </UButton>
       </section>
+
+      <div
+        class="no-scrollbar flex snap-x gap-2 overflow-x-auto border-t border-accented pt-3 pb-1"
+      >
+        <UTheme
+          :props="{
+            button: {
+              color: 'neutral',
+              variant: 'ghost',
+              class:
+                'min-h-11 shrink-0 snap-start rounded-full bg-default px-4 text-toned hover:bg-muted',
+            },
+          }"
+        >
+          <UButton icon="i-lucide-utensils" :label="$t('dashboard.food_picker')" disabled />
+          <UButton icon="i-lucide-bell" :label="$t('dashboard.bill_reminders')" disabled />
+          <UButton icon="i-lucide-star" :label="$t('dashboard.favorite_bills')" disabled />
+        </UTheme>
+      </div>
     </div>
 
     <section class="space-y-3 px-4 pt-6 pb-8">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-base font-semibold text-highlighted">
+        <h2 class="text-lg font-bold tracking-tight text-highlighted">
           {{ $t("dashboard.recent_activity") }}
         </h2>
 
@@ -330,7 +415,7 @@ function balanceLabel(amount: number, currency: Currency) {
           size="sm"
           trailing-icon="i-lucide-chevron-right"
           :label="$t('dashboard.view_all')"
-          class="p-0 text-muted hover:text-highlighted"
+          class="min-h-11 shrink-0 px-0 text-toned hover:text-highlighted"
           @click="ledgerOpen = true"
         />
       </div>
@@ -342,9 +427,9 @@ function balanceLabel(amount: number, currency: Currency) {
         <li v-for="index in 4" :key="index" class="flex items-center gap-3 px-3.5 py-3">
           <USkeleton class="size-10 shrink-0 rounded-lg" />
 
-          <div class="flex-1 space-y-2">
-            <USkeleton class="h-4 w-28" />
-            <USkeleton class="h-3 w-36" />
+          <div class="min-w-0 flex-1 space-y-2">
+            <USkeleton class="h-4 w-28 max-w-full" />
+            <USkeleton class="h-3 w-36 max-w-full" />
           </div>
 
           <div class="space-y-2">
