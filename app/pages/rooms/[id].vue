@@ -274,7 +274,7 @@ function balanceLabel(amount: number, currency: Currency) {
     </div>
 
     <div
-      class="space-y-5 rounded-b-3xl bg-linear-to-b from-white to-elevated px-4 pt-5 pb-10 drop-shadow-lg backdrop-blur-lg"
+      class="space-y-5 rounded-b-3xl bg-linear-to-b from-white to-elevated px-4 py-5 backdrop-blur-lg"
     >
       <section class="space-y-3 rounded-xl bg-primary p-4 text-inverted">
         <div v-if="overview" class="flex items-start gap-1">

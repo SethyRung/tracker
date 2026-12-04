@@ -1,6 +1,8 @@
 import type { H3Event } from "h3";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { pickNextAdmin } from "../../shared/utils/admin-succession";
+import { withDbTransaction } from "./db-transaction";
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -66,33 +68,62 @@ export async function requireRoomAdmin(event: H3Event, roomId: string) {
   return ctx;
 }
 
-export async function promoteAdminOnDeparture(roomId: string) {
-  const remaining = await db
-    .select({
-      id: schema.roomMemberships.id,
-      joinedAt: schema.roomMemberships.joinedAt,
-    })
-    .from(schema.roomMemberships)
-    .where(
-      and(
-        eq(schema.roomMemberships.roomId, roomId),
-        eq(schema.roomMemberships.role, "member"),
-        eq(schema.roomMemberships.isActive, true),
-        isNotNull(schema.roomMemberships.userId),
-      ),
-    );
-  const next = pickNextAdmin(remaining);
-  if (!next) {
-    throw createError({
-      statusCode: 403,
-      statusMessage: "Sorry, no more members to promote to admin",
+export async function departRoomMember(
+  roomId: string,
+  membershipId: string,
+  actorMembershipId: string,
+) {
+  return withDbTransaction(async (tx) => {
+    const [room] = await tx
+      .select({ id: schema.rooms.id })
+      .from(schema.rooms)
+      .where(and(eq(schema.rooms.id, roomId), isRoomActiveCondition()))
+      .for("update");
+    if (!room) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
+    }
+
+    const active = await tx.query.roomMemberships.findMany({
+      columns: { id: true, userId: true, role: true, joinedAt: true },
+      where: (member, { and, eq }) => and(eq(member.roomId, roomId), eq(member.isActive, true)),
+      orderBy: (member, { asc }) => [asc(member.joinedAt), asc(member.id)],
     });
-  }
+    const actor = active.find((member) => member.id === actorMembershipId);
+    if (!actor || (actorMembershipId !== membershipId && actor.role !== "admin")) {
+      return createResponse({
+        code: ApiResponseCode.Forbidden,
+        message: "You cannot remove this room membership.",
+      });
+    }
+    const departing = active.find((member) => member.id === membershipId);
+    if (!departing) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" });
+    }
 
-  await db
-    .update(schema.roomMemberships)
-    .set({ role: "admin" })
-    .where(eq(schema.roomMemberships.id, next.id));
+    let promotedMembershipId: string | null = null;
+    if (departing.role === "admin") {
+      const remaining = active.filter((member) => member.id !== membershipId && member.userId);
+      if (!remaining.some((member) => member.role === "admin")) {
+        const next = pickNextAdmin(remaining);
+        if (!next) {
+          return createResponse({
+            code: ApiResponseCode.InvalidRequest,
+            message: "Invite a roommate to join before the last admin leaves.",
+          });
+        }
+        await tx
+          .update(schema.roomMemberships)
+          .set({ role: "admin" })
+          .where(eq(schema.roomMemberships.id, next.id));
+        promotedMembershipId = next.id;
+      }
+    }
 
-  return next.id;
+    await tx
+      .update(schema.roomMemberships)
+      .set({ isActive: false, leftAt: new Date() })
+      .where(eq(schema.roomMemberships.id, membershipId));
+
+    return createResponse({ code: ApiResponseCode.Success }, { ok: true, promotedMembershipId });
+  });
 }

@@ -3,7 +3,7 @@ import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { Currency } from "#shared/types/money";
 import { MEMBER_COLORS } from "#shared/types/member-color";
-import type { ApiResponse } from "#shared/types/response";
+import { ApiResponseCode, type ApiResponse } from "#shared/types/response";
 
 const props = defineProps<{
   room: {
@@ -184,11 +184,37 @@ function onManageMembers() {
   emit("manageMembers");
 }
 
-async function onDeleted() {
+async function exitRoom() {
   if (lastRoomId.value === props.room.id) lastRoomId.value = "";
   open.value = false;
   await refreshRooms();
   await navigateTo("/");
+}
+
+async function leaveRoom(close: () => void) {
+  try {
+    const result = await $fetch<ApiResponse<unknown>>(`/api/rooms/${props.room.id}/membership`, {
+      method: "DELETE",
+    });
+    if (!isSuccessResponse(result)) {
+      throw new Error(
+        result.status.code === ApiResponseCode.InvalidRequest
+          ? t("rooms.leave_room_admin_required")
+          : result.status.message,
+      );
+    }
+  } catch (error) {
+    toast.add({
+      title: t("rooms.could_not_leave_room"),
+      description: getErrorMessage(error, t("common.try_again")),
+      color: "error",
+    });
+    return;
+  }
+
+  close();
+  toast.add({ title: t("rooms.left_room"), color: "success" });
+  await exitRoom();
 }
 </script>
 
@@ -445,7 +471,7 @@ async function onDeleted() {
             </div>
           </div>
 
-          <RoomsDeleteModal :room-id="room.id" :room-name="room.name" @deleted="onDeleted">
+          <RoomsDeleteModal :room-id="room.id" :room-name="room.name" @deleted="exitRoom">
             <UButton
               icon="i-lucide-trash-2"
               :label="$t('rooms.delete_room')"
@@ -458,6 +484,28 @@ async function onDeleted() {
             />
           </RoomsDeleteModal>
         </section>
+
+        <RemoveModal
+          :title="$t('rooms.leave_room')"
+          :description="
+            $t(isAdmin ? 'rooms.leave_room_admin_description' : 'rooms.leave_room_description', {
+              name: room.name,
+            })
+          "
+          :confirm-label="$t('rooms.leave_room')"
+          :on-delete="leaveRoom"
+        >
+          <UButton
+            icon="i-lucide-log-out"
+            :label="$t('rooms.leave_room')"
+            color="error"
+            variant="soft"
+            size="lg"
+            block
+            :disabled="submitting"
+            class="min-h-11"
+          />
+        </RemoveModal>
 
         <p class="flex items-start gap-2 px-0.5 text-xs leading-relaxed text-muted">
           <UIcon name="i-lucide-shield-check" class="mt-0.5 size-4 shrink-0" />

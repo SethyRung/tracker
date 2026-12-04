@@ -47,6 +47,7 @@ let templates: typeof import("../../server/api/rooms/[id]/templates/index.get").
 let createCategory: typeof import("../../server/api/rooms/[id]/categories/index.post").default;
 let createMember: typeof import("../../server/api/rooms/[id]/members/index.post").default;
 let updateMember: typeof import("../../server/api/rooms/[id]/members/[mid]/index.patch").default;
+let leave: typeof import("../../server/api/rooms/[id]/membership.delete").default;
 let settlement: typeof import("../../server/api/rooms/[id]/settle/[yyyymm].get").default;
 let client: PGlite;
 
@@ -63,6 +64,9 @@ beforeAll(async () => {
   context.schema = schema;
   context.db = drizzle(client, { schema, casing: "snake_case" });
   vi.stubGlobal("defineEventHandler", (handler: unknown) => handler);
+  vi.stubGlobal("createError", (options: { statusCode: number }) =>
+    Object.assign(new Error(), options),
+  );
   vi.stubGlobal("getRoomId", () => "room-a");
   vi.stubGlobal("requireRoomAdmin", async () => ({ userId: "admin" }));
   vi.stubGlobal("requireRoomContext", async () => ({
@@ -118,6 +122,7 @@ beforeAll(async () => {
   createCategory = (await import("../../server/api/rooms/[id]/categories/index.post")).default;
   createMember = (await import("../../server/api/rooms/[id]/members/index.post")).default;
   updateMember = (await import("../../server/api/rooms/[id]/members/[mid]/index.patch")).default;
+  leave = (await import("../../server/api/rooms/[id]/membership.delete")).default;
   settlement = (await import("../../server/api/rooms/[id]/settle/[yyyymm].get")).default;
 });
 afterAll(async () => {
@@ -154,6 +159,47 @@ describe("placeholder room members", () => {
       email: "dara@example.com",
       contactPhone: "+85512345999",
     });
+  });
+});
+
+describe("leaving a room", () => {
+  it("revokes the member’s access and preserves their existing share", async () => {
+    joiningUser.id = "user-a";
+    await client.exec(`INSERT INTO room_memberships (id, room_id, user_id, role) VALUES ('admin-member', 'room-a', 'admin', 'admin');
+      INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 500, '2026-06-10', 'admin-member', 'published', 'admin');
+      INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'member-a', 10000);`);
+
+    expect((await leave({} as never)).data).toMatchObject({ ok: true, promotedMembershipId: null });
+    await expect(leave({} as never)).rejects.toMatchObject({ statusCode: 403 });
+    const result = await settlement({} as never);
+    expect(result.data.usd.members).toContainEqual(
+      expect.objectContaining({ membershipId: "member-a", balance: -500 }),
+    );
+  });
+
+  it("promotes the oldest active account when the last admin leaves", async () => {
+    joiningUser.id = "user-a";
+    await client.exec(`UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a';
+      INSERT INTO room_memberships (id, room_id, user_id, joined_at) VALUES ('older-account', 'room-a', 'admin', '2026-01-04'), ('newer-account', 'room-a', 'user-b', '2026-01-05');`);
+
+    expect((await leave({} as never)).data).toMatchObject({
+      promotedMembershipId: "older-account",
+    });
+    const { rows } = await client.query(
+      "SELECT id FROM room_memberships WHERE is_active AND role = 'admin'",
+    );
+    expect(rows).toEqual([{ id: "older-account" }]);
+  });
+
+  it("keeps the last admin in the room when only placeholders remain", async () => {
+    joiningUser.id = "user-a";
+    await client.exec("UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a'");
+
+    expect((await leave({} as never)).status.code).toBe(ApiResponseCode.InvalidRequest);
+    const { rows } = await client.query(
+      "SELECT is_active, left_at FROM room_memberships WHERE id = 'member-a'",
+    );
+    expect(rows).toEqual([{ is_active: true, left_at: null }]);
   });
 });
 

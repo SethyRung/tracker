@@ -2,6 +2,7 @@
 interface RemoveModalProps {
   title?: string;
   description?: string;
+  confirmLabel?: string;
   onDelete: (close: () => void) => Promise<void>;
 }
 </script>
@@ -50,7 +51,7 @@ async function onConfirm() {
 
     <template #footer>
       <UButton
-        :label="$t('common.delete')"
+        :label="props.confirmLabel ?? $t('common.delete')"
         block
         size="lg"
         :loading="busy"
