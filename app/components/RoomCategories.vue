@@ -21,6 +21,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ refresh: [] }>();
 const open = defineModel<boolean>("open", { default: false });
+const editCategoryId = defineModel<string | null>("editCategoryId", { default: null });
 const { t, locale } = useI18n();
 const toast = useToast();
 
@@ -101,11 +102,19 @@ watch(
       void refresh();
       return;
     }
+    editCategoryId.value = null;
     formOpen.value = false;
     removeOpen.value = false;
   },
   { immediate: true },
 );
+
+watch([open, categories, editCategoryId], ([shown, list, id]) => {
+  if (!shown || !id || !list) return;
+  const match = list.find((category) => category.id === id);
+  editCategoryId.value = null;
+  if (match) showForm(match);
+});
 
 function showForm(category: Category | null = null) {
   editing.value = category;
@@ -155,7 +164,6 @@ async function removeCategory(close: () => void) {
         <UInput
           v-model="search"
           type="search"
-          :aria-label="$t('categories.search_categories')"
           :placeholder="$t('categories.search_categories')"
           icon="i-lucide-search"
           color="neutral"
@@ -171,7 +179,6 @@ async function removeCategory(close: () => void) {
             :label="item.label"
             :color="filter === item.value ? 'primary' : 'neutral'"
             :variant="filter === item.value ? 'soft' : 'outline'"
-            :aria-pressed="filter === item.value"
             class="min-h-10 rounded-full px-3"
             @click="filter = item.value"
           />

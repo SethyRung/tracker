@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { gsap } from "gsap";
 
+useHead({ title: "Home · Tracker" });
+
 definePageMeta({
   layout: "room",
 });
@@ -68,6 +70,52 @@ const monthClosed = computed(() => overview.value?.snapshot.status === "closed")
 const balancesVisible = ref(false);
 const categoriesOpen = ref(false);
 const membersOpen = ref(false);
+const ledgerOpen = ref(false);
+const addBillOpen = ref(false);
+const editCategoryId = ref<string | null>(null);
+
+const blockedCategoryIds = computed(() =>
+  (overview.value?.entries ?? []).flatMap((entry) => (entry.categoryId ? [entry.categoryId] : [])),
+);
+
+const roomShortcuts = [
+  { icon: "i-lucide-house", label: "rooms.all_rooms", to: "/rooms" },
+  {
+    icon: "i-lucide-tag",
+    label: "common.categories",
+    onClick: () => {
+      categoriesOpen.value = true;
+    },
+  },
+  {
+    icon: "i-lucide-users",
+    label: "common.members",
+    onClick: () => {
+      membersOpen.value = true;
+    },
+  },
+  {
+    icon: "i-lucide-receipt-text",
+    label: "common.ledger",
+    onClick: () => {
+      ledgerOpen.value = true;
+    },
+  },
+  {
+    icon: "i-lucide-plus",
+    label: "common.add_bill",
+    onClick: () => {
+      addBillOpen.value = true;
+    },
+  },
+  { icon: "i-lucide-calendar-days", label: "common.summary" },
+];
+
+const shortcutButtonUi = {
+  base: "h-20 flex-col justify-center gap-1.5 rounded-xl bg-white bg-[radial-gradient(circle,#e0dee0_0.45px,transparent_0.65px)] bg-size-[2.5px_2.5px] p-1 font-semibold text-toned shadow-sm hover:bg-muted",
+  label: "wrap-anywhere whitespace-normal",
+  leadingIcon: "size-8",
+};
 
 const currentMembershipId = computed(
   () => overview.value?.members.find((item) => item.userId === user.value?.id)?.id,
@@ -152,6 +200,12 @@ function formatCurrency(amount: number, currency: Currency) {
   return `${formatted[0]} ${formatted.slice(1)}`;
 }
 
+function openCategoryTemplate(categoryId: string | null) {
+  ledgerOpen.value = false;
+  editCategoryId.value = categoryId;
+  categoriesOpen.value = true;
+}
+
 function balanceLabel(amount: number, currency: Currency) {
   const sign = amount > 0 ? "+ " : amount < 0 ? "- " : "";
   return `${sign}${formatCurrency(amount, currency)}`;
@@ -181,11 +235,7 @@ function balanceLabel(amount: number, currency: Currency) {
       ref="profileRow"
       class="pointer-events-none sticky top-2 z-20 px-4 pe-24 motion-reduce:static"
     >
-      <NuxtLink
-        class="flex h-12 w-fit max-w-full items-center gap-3 rounded-lg"
-        :to="accountPath"
-        :aria-label="$t('common.account_settings')"
-      >
+      <NuxtLink class="flex h-12 w-fit max-w-full items-center gap-3 rounded-lg" :to="accountPath">
         <span class="pointer-events-auto flex size-12 shrink-0 items-center">
           <span ref="profileAvatar" class="flex origin-left">
             <UAvatar
@@ -236,39 +286,17 @@ function balanceLabel(amount: number, currency: Currency) {
       </section>
 
       <section class="grid grid-cols-3 gap-3">
-        <UTheme
-          :props="{
-            button: {
-              color: 'neutral',
-              variant: 'ghost',
-              ui: {
-                base: 'h-20 flex-col justify-center gap-1.5 rounded-xl bg-white bg-[radial-gradient(circle,#e0dee0_0.45px,transparent_0.65px)] bg-size-[2.5px_2.5px] p-1 font-semibold text-toned shadow-sm hover:bg-muted',
-                label: 'wrap-anywhere whitespace-normal',
-                leadingIcon: 'size-8',
-              },
-            },
-          }"
-        >
-          <UButton icon="i-lucide-house" :label="$t('rooms.all_rooms')" to="/rooms" />
-
-          <UButton
-            icon="i-lucide-tag"
-            :label="$t('common.categories')"
-            @click="categoriesOpen = true"
-          />
-
-          <UButton
-            icon="i-lucide-users"
-            :label="$t('common.members')"
-            @click="membersOpen = true"
-          />
-
-          <UButton icon="i-lucide-receipt-text" :label="$t('common.ledger')" />
-
-          <UButton icon="i-lucide-plus" :label="$t('common.add_bill')" />
-
-          <UButton icon="i-lucide-calendar-days" :label="$t('common.summary')" />
-        </UTheme>
+        <UButton
+          v-for="shortcut in roomShortcuts"
+          :key="shortcut.label"
+          :icon="shortcut.icon"
+          :label="$t(shortcut.label)"
+          :to="shortcut.to"
+          color="neutral"
+          variant="ghost"
+          :ui="shortcutButtonUi"
+          @click="shortcut.onClick"
+        />
       </section>
     </div>
 
@@ -284,8 +312,8 @@ function balanceLabel(amount: number, currency: Currency) {
           size="sm"
           trailing-icon="i-lucide-chevron-right"
           :label="$t('dashboard.view_all')"
-          :to="`/rooms/${roomId}/entries`"
           class="p-0 text-muted hover:text-highlighted"
+          @click="ledgerOpen = true"
         />
       </div>
 
@@ -367,6 +395,7 @@ function balanceLabel(amount: number, currency: Currency) {
     <RoomCategories
       :key="roomId"
       v-model:open="categoriesOpen"
+      v-model:edit-category-id="editCategoryId"
       :room-id="roomId"
       :month-label="monthLabel"
       :entries="overview?.entries"
@@ -382,6 +411,30 @@ function balanceLabel(amount: number, currency: Currency) {
       :room="room"
       :month-label="monthLabel"
       :settlement="overview?.settlement"
+      @refresh="refreshOverview()"
+    />
+
+    <RoomLedger
+      v-if="room"
+      :key="roomId"
+      v-model:open="ledgerOpen"
+      :room="room"
+      @refresh="refreshOverview()"
+      @edit-template="openCategoryTemplate"
+    />
+
+    <RoomBillForm
+      v-if="room"
+      :key="`add-bill-${roomId}`"
+      v-model:open="addBillOpen"
+      :room-id="roomId"
+      :members="overview?.members ?? []"
+      :categories="overview?.categories ?? []"
+      :blocked-category-ids="blockedCategoryIds"
+      :blocked-category-month="currentMonth"
+      :loading="status === 'idle' || status === 'pending'"
+      :load-error="status === 'error' || (status === 'success' && !overview)"
+      :month-closed="monthClosed"
       @refresh="refreshOverview()"
     />
   </div>

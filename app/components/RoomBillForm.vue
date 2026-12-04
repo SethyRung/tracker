@@ -3,7 +3,6 @@ import { CalendarDate, parseAbsolute, today } from "@internationalized/date";
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { bpsToPercent, equalSplitBps, percentToBps, splitRemainderBps } from "#shared/types/weight";
-import type { text } from "drizzle-orm/sqlite-core";
 
 const { t, locale } = useI18n();
 
@@ -34,7 +33,7 @@ interface Entry {
   weights: Array<{ membershipId: string; weightBps: number }>;
 }
 
-interface EntryFormProps {
+interface RoomBillFormProps {
   roomId: string;
   members: Member[];
   categories: Category[];
@@ -49,42 +48,49 @@ interface EntryFormProps {
 
 type Weight = { membershipId: string; weightBps: number };
 
-const props = withDefaults(defineProps<EntryFormProps>(), { blockedCategoryIds: () => [] });
+const props = withDefaults(defineProps<RoomBillFormProps>(), { blockedCategoryIds: () => [] });
 const emit = defineEmits<{ refresh: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 
 const toast = useToast();
 const { user } = useUserSession();
-const { currentRoom } = useRoomMemberships();
-const { isMD } = useBreakpoints();
+const { rooms, currentRoom } = useRoomMemberships();
+const formId = useId();
 
 const isEdit = computed(() => !!props.entry?.id);
 const isMaterialized = computed(() => !!props.entry?.templateId);
-const roomName = computed(() => currentRoom.value?.name ?? "this room");
+const room = computed(
+  () => rooms.value.find((item) => item.id === props.roomId) ?? currentRoom.value,
+);
 const memberById = computed(() => new Map(props.members.map((member) => [member.id, member])));
 
-const schema = z.object({
-  description: z
-    .string(t("entries.enter_a_description"))
-    .max(500, t("entries.description_must_be_at_most_500_characters"))
-    .optional(),
-  amountMajor: z
-    .number(t("common.enter_a_valid_amount"))
-    .positive(t("common.amount_must_be_greater_than_0")),
-  currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")),
-  date: z
-    .string(t("entries.pick_a_date"))
-    .min(1, t("entries.pick_a_date"))
-    .refine((d) => !Number.isNaN(new Date(d).getTime()), t("entries.enter_a_valid_date"))
-    .refine((d) => new Date(d).getTime() <= Date.now(), t("entries.date_cannot_be_in_the_future")),
-  categoryId: z.string(t("entries.pick_a_category")).min(1, t("entries.pick_a_category")),
-  paidByMembershipId: z.string(t("common.pick_who_pays")).min(1, t("common.pick_who_pays")),
-  attendees: z
-    .array(z.string(t("entries.pick_a_roommate")), t("entries.pick_at_least_one_roommate"))
-    .min(1, t("entries.pick_at_least_one_roommate")),
-});
+const schema = computed(() =>
+  z.object({
+    description: z
+      .string(t("entries.enter_a_description"))
+      .max(500, t("entries.description_must_be_at_most_500_characters"))
+      .optional(),
+    amountMajor: z
+      .number(t("common.enter_a_valid_amount"))
+      .positive(t("common.amount_must_be_greater_than_0")),
+    currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")),
+    date: z
+      .string(t("entries.pick_a_date"))
+      .min(1, t("entries.pick_a_date"))
+      .refine((d) => !Number.isNaN(new Date(d).getTime()), t("entries.enter_a_valid_date"))
+      .refine(
+        (d) => new Date(d).getTime() <= Date.now(),
+        t("entries.date_cannot_be_in_the_future"),
+      ),
+    categoryId: z.string(t("entries.pick_a_category")).min(1, t("entries.pick_a_category")),
+    paidByMembershipId: z.string(t("common.pick_who_pays")).min(1, t("common.pick_who_pays")),
+    attendees: z
+      .array(z.string(t("entries.pick_a_roommate")), t("entries.pick_at_least_one_roommate"))
+      .min(1, t("entries.pick_at_least_one_roommate")),
+  }),
+);
 
-type Schema = z.output<typeof schema>;
+type Schema = z.output<typeof schema.value>;
 
 const state = reactive<Partial<Schema>>({
   amountMajor: 0,
@@ -131,14 +137,7 @@ function isYou(member: Member) {
 }
 
 function memberTitle(member: Member) {
-  return isYou(member) ? `${memberName(member)} (You)` : memberName(member);
-}
-
-function avatarTheme(isCurrentUser: boolean) {
-  return {
-    root: isCurrentUser ? "bg-inverted" : "bg-accented",
-    fallback: isCurrentUser ? "text-inverted" : "text-default",
-  };
+  return isYou(member) ? `${memberName(member)} ${t("common.you_2")}` : memberName(member);
 }
 
 const memberItems = computed(() =>
@@ -154,11 +153,11 @@ const selectedPayer = computed(() =>
 );
 
 const enabledCurrencies = computed<Currency[]>(() => {
-  const room = currentRoom.value;
+  const current = room.value;
   const enabled = (
     [
-      ["USD", !room || room.usdEnabled],
-      ["KHR", !room || room.khrEnabled],
+      ["USD", !current || current.usdEnabled],
+      ["KHR", !current || current.khrEnabled],
     ] as const
   )
     .filter(([, on]) => on)
@@ -188,13 +187,13 @@ function defaultCurrency(): Currency {
 
 const currencySymbol = computed(() => (activeCurrency.value === "KHR" ? "៛" : "$"));
 const amountStep = computed(() => (activeCurrency.value === "KHR" ? 1 : 0.01));
-const amountFormat = computed(() =>
-  activeCurrency.value === "KHR"
-    ? { maximumFractionDigits: 0 }
-    : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-);
 const ledgerNote = computed(() =>
-  t("entries.independent_currency_ledger", { currency: activeCurrency.value }),
+  enabledCurrencies.value.length > 1
+    ? t("entries.tracked_in_separate_ledger", {
+        currency: activeCurrency.value,
+        other: activeCurrency.value === "USD" ? "KHR" : "USD",
+      })
+    : t("entries.independent_currency_ledger", { currency: activeCurrency.value }),
 );
 
 const displayCategories = computed(() => {
@@ -217,14 +216,7 @@ watch(displayCategories, (categories) => {
   }
 });
 
-const title = computed(() =>
-  isEdit.value ? t("entries.edit_bill_entry") : t("entries.new_bill_entry"),
-);
-const description = computed(() =>
-  isEdit.value
-    ? t("entries.update_bill_for_room", { room: roomName.value })
-    : t("entries.log_shared_expense_for_room", { room: roomName.value }),
-);
+const title = computed(() => (isEdit.value ? t("entries.edit_bill") : t("common.add_bill")));
 
 const shareState = computed(() => {
   const current = bpsToPercent(weights.value.reduce((sum, weight) => sum + weight.weightBps, 0));
@@ -232,18 +224,12 @@ const shareState = computed(() => {
   const currentLabel = Number.isInteger(current) ? String(current) : current.toFixed(2);
   return {
     valid,
-    message: valid ? undefined : `Shares must total 100% (currently ${current.toFixed(2)}%)`,
-    label: valid ? "Total: 100% (Balanced)" : `Total: ${currentLabel}% (Unbalanced)`,
+    message: valid ? undefined : t("common.shares_must_total_100"),
+    label: t("categories.allocated_share", { percent: currentLabel }),
     color: (valid ? "success" : "error") as "success" | "error",
-    icon: valid ? "i-lucide-circle-check" : "i-lucide-circle-alert",
+    icon: valid ? "i-lucide-check" : "i-lucide-circle-alert",
   };
 });
-
-const equalLabel = computed(() =>
-  (state.attendees?.length ?? 0) === 2
-    ? `${t("common.reset_to_equal")} (50/50)`
-    : t("common.reset_to_equal"),
-);
 
 function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
   return formatMoney({ amount_minor: amountMinor, currency });
@@ -275,8 +261,8 @@ const shareByMember = computed(() => {
 });
 
 function shareText(membershipId: string, included: boolean) {
-  if (!included) return "Excluded";
-  return `${moneyLabel(shareByMember.value.get(membershipId) ?? 0)} share`;
+  if (!included) return t("entries.excluded");
+  return moneyLabel(shareByMember.value.get(membershipId) ?? 0);
 }
 
 function equalSplit() {
@@ -503,7 +489,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     });
     emit("refresh");
   } catch (error) {
-    showError(error, "Could not save entry.");
+    showError(error, t("entries.could_not_save_entry"));
   } finally {
     submitting.value = false;
   }
@@ -526,7 +512,7 @@ async function resetToTemplate() {
     });
     emit("refresh");
   } catch (error) {
-    showError(error, "Could not reset entry.");
+    showError(error, t("entries.could_not_reset_entry"));
   } finally {
     resetting.value = false;
   }
@@ -534,36 +520,19 @@ async function resetToTemplate() {
 </script>
 
 <template>
-  <Panel
+  <UModal
     v-model:open="open"
     :title="title"
-    :description="description"
-    :modal="{
-      scrollable: true,
-      ui: {
-        content: 'max-w-2xl rounded-2xl',
-        title: 'text-xl font-bold tracking-tight',
-        description: 'text-xs',
-        footer: 'bg-muted/50',
-      },
-    }"
-    :drawer="{
-      ui: {
-        content: 'rounded-t-2xl',
-        title: 'text-lg font-bold tracking-tight',
-        description: 'text-xs',
-      },
-    }"
+    fullscreen
+    :dismissible="!submitting"
+    close-icon="i-lucide-chevron-left"
+    :close="{ disabled: submitting }"
+    :ui="fullscreenModalUi"
   >
     <slot />
 
     <template #body>
-      <div
-        v-if="loading"
-        class="space-y-5"
-        role="status"
-        :aria-label="$t('entries.loading_bill_form')"
-      >
+      <div v-if="loading" class="mx-auto max-w-xl space-y-5">
         <USkeleton v-for="index in 4" :key="index" class="h-14 rounded-lg" />
       </div>
       <UTheme
@@ -574,31 +543,31 @@ async function resetToTemplate() {
           },
           formField: {
             ui: {
-              label: 'font-sans text-xs font-semibold tracking-wider text-muted uppercase',
+              label: 'text-sm font-semibold text-highlighted',
             },
           },
           input: {
             size: 'lg',
-            ui: { root: 'w-full' },
+            ui: { root: 'w-full', base: 'min-h-11' },
           },
           select: {
             size: 'lg',
             ui: {
-              base: 'w-full',
+              base: 'min-h-11 w-full',
             },
           },
           tabs: {
             size: 'lg',
           },
-          textarea: {
-            size: 'lg',
-            ui: {
-              root: 'w-full',
-            },
-          },
         }"
       >
-        <UForm id="entry-form" :schema="schema" :state="state" class="space-y-5" @submit="onSubmit">
+        <UForm
+          :id="formId"
+          :schema="schema"
+          :state="state"
+          class="mx-auto max-w-xl space-y-5"
+          @submit="onSubmit"
+        >
           <UAlert
             v-if="isMaterialized"
             icon="i-lucide-repeat"
@@ -610,7 +579,7 @@ async function resetToTemplate() {
             :actions="[
               {
                 icon: 'i-lucide-rotate-ccw',
-                label: 'Reset to template',
+                label: $t('entries.reset_to_template'),
                 variant: 'soft',
                 loading: resetting,
                 onClick: resetToTemplate,
@@ -620,9 +589,16 @@ async function resetToTemplate() {
 
           <UFormField :label="$t('common.amount_currency')" name="amountMajor" required>
             <div class="flex items-center gap-2">
-              <UInput v-model="state.amountMajor" type="number">
+              <UInput
+                v-model="state.amountMajor"
+                type="number"
+                min="0"
+                :step="amountStep"
+                :inputmode="activeCurrency === 'KHR' ? 'numeric' : 'decimal'"
+                :placeholder="activeCurrency === 'KHR' ? '0' : '0.00'"
+              >
                 <template #leading>
-                  <span class="font-sans text-xl font-bold text-highlighted sm:text-3xl">
+                  <span class="font-sans text-sm text-highlighted">
                     {{ currencySymbol }}
                   </span>
                 </template>
@@ -636,12 +612,16 @@ async function resetToTemplate() {
                 color="primary"
                 variant="pill"
                 class="shrink-0"
-                :ui="{ trigger: 'font-sans', label: 'font-semibold' }"
+                :ui="{
+                  list: 'min-h-11 bg-default ring-1 ring-inset ring-accented',
+                  indicator: 'bg-primary/10 shadow-none',
+                  trigger: 'min-w-11 data-[state=active]:text-primary',
+                  label: 'font-semibold',
+                }"
               />
             </div>
 
-            <p class="mt-1.5 flex items-center gap-1.5 font-sans text-[11px] text-muted">
-              <UIcon name="i-lucide-info" class="size-3.5 text-primary" />
+            <p class="mt-1.5 font-sans text-xs text-muted">
               {{ ledgerNote }}
             </p>
           </UFormField>
@@ -651,7 +631,7 @@ async function resetToTemplate() {
             name="description"
             :hint="$t('common.optional')"
           >
-            <UTextarea
+            <UInput
               v-model="state.description"
               :placeholder="$t('entries.what_was_this_expense_for')"
             />
@@ -665,7 +645,7 @@ async function resetToTemplate() {
                   :label="formatDateLabel(state.date)"
                   color="neutral"
                   variant="outline"
-                  class="w-full"
+                  class="min-h-11 w-full"
                 />
                 <template #content="{ close }">
                   <UCalendar
@@ -689,28 +669,28 @@ async function resetToTemplate() {
                   loading: 'lazy',
                   size: '2xs',
                 }"
-              >
-              </USelect>
+              />
             </UFormField>
           </div>
 
           <UFormField :label="$t('common.category')" name="categoryId" required>
             <p v-if="!displayCategories.length" class="text-sm text-muted">
-              {{ categories.length ? "No categories available." : "No categories yet." }}
-              Recurring ones are managed on the
-              <NuxtLink :to="`/rooms/${roomId}/categories`" class="text-primary underline">
-                {{ $t("entries.categories_2") }}
-              </NuxtLink>
-              page. Once-a-month categories can be logged once per month.
+              {{
+                $t(
+                  categories.length
+                    ? "entries.no_categories_available"
+                    : "entries.no_categories_yet",
+                )
+              }}
             </p>
-            <div v-else class="flex gap-2 overflow-x-auto pt-0.5">
+            <div v-else class="no-scrollbar flex gap-2 overflow-x-auto py-0.5">
               <UButton
                 v-for="category in displayCategories"
                 :key="category.id"
                 :icon="categoryIcon(category.name)"
                 :label="category.name"
                 size="sm"
-                class="shrink-0 rounded-full"
+                class="min-h-9 shrink-0 rounded-full px-3"
                 :color="state.categoryId === category.id ? 'primary' : 'neutral'"
                 :variant="state.categoryId === category.id ? 'soft' : 'outline'"
                 @click="state.categoryId = category.id"
@@ -719,18 +699,15 @@ async function resetToTemplate() {
           </UFormField>
 
           <UFormField name="attendees">
-            <div class="space-y-2 rounded-md border border-default bg-muted/50 p-2">
-              <div class="flex items-center justify-between gap-2 border-b border-default pb-2.5">
-                <p
-                  class="flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wider text-toned uppercase"
-                >
-                  <UIcon name="i-lucide-users" class="size-3.5" />
+            <div class="space-y-2.5 border-t border-default pt-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-sans text-sm font-semibold text-highlighted">
                   {{ $t("common.split_with_roommates") }}
                 </p>
                 <UButton
-                  :label="equalLabel"
-                  size="xs"
-                  color="neutral"
+                  :label="$t('categories.split_equally')"
+                  size="sm"
+                  color="primary"
                   variant="ghost"
                   :disabled="!weights.length"
                   @click="equalSplit"
@@ -740,33 +717,26 @@ async function resetToTemplate() {
               <p v-if="members.length === 0" class="text-sm text-muted">
                 {{ $t("common.no_members_yet") }}
               </p>
-              <ul v-else class="space-y-1">
+              <ul v-else class="space-y-2">
                 <li
                   v-for="member in members"
                   :key="member.id"
-                  class="flex items-center justify-between gap-2 rounded-lg border border-default bg-default px-3.5 py-1.5"
+                  class="flex items-center justify-between gap-2 rounded-lg border border-default bg-default px-3 py-2.5"
                 >
-                  <div class="flex items-center gap-2.5">
+                  <div class="flex min-w-0 items-center gap-2.5">
                     <UCheckbox
                       :model-value="isAttendee(member.id)"
                       @update:model-value="setIncluded(member.id, $event)"
                     />
 
-                    <UAvatar
-                      :src="member.avatarUrl || undefined"
-                      :text="payerInitials(memberName(member))"
-                      size="xs"
-                      :ui="avatarTheme(isYou(member))"
-                    />
-
-                    <div>
+                    <div class="min-w-0">
                       <p class="truncate text-sm font-semibold text-highlighted">
                         {{ memberName(member) }}
                         <span v-if="isYou(member)" class="font-sans font-normal text-dimmed">
                           {{ $t("common.you_2") }}
                         </span>
                       </p>
-                      <p class="font-sans text-muted">
+                      <p class="font-sans text-xs text-muted tabular-nums">
                         {{ shareText(member.id, isAttendee(member.id)) }}
                       </p>
                     </div>
@@ -775,9 +745,16 @@ async function resetToTemplate() {
                   <div class="flex shrink-0 items-center gap-1">
                     <UInput
                       type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      inputmode="decimal"
                       :model-value="weightPercent(member.id)"
                       :disabled="!isAttendee(member.id)"
-                      :ui="{ root: 'w-20', base: 'text-center font-sans font-bold' }"
+                      :ui="{
+                        root: 'w-20',
+                        base: 'min-h-9 text-center font-semibold',
+                      }"
                       @update:model-value="setPercent(member.id, $event)"
                     />
                     <span class="font-sans text-xs text-dimmed">%</span>
@@ -785,44 +762,31 @@ async function resetToTemplate() {
                 </li>
               </ul>
 
-              <div class="flex items-center justify-between gap-2 pt-0.5 sm:justify-center">
-                <span class="font-sans text-xs text-muted sm:hidden">{{
-                  $t("common.allocation_status")
-                }}</span>
-
-                <UBadge
-                  :color="shareState.color"
-                  :icon="shareState.icon"
-                  :label="shareState.label"
-                  variant="subtle"
-                  class="rounded-full"
-                />
-              </div>
+              <p
+                class="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-medium"
+                :class="shareState.valid ? 'text-success' : 'text-error'"
+              >
+                <UIcon :name="shareState.icon" class="size-4" />
+                {{ shareState.label }}
+                <span v-if="!shareState.valid">{{ $t("common.shares_must_total_100") }}</span>
+              </p>
             </div>
           </UFormField>
         </UForm>
       </UTheme>
     </template>
 
-    <template #footer="{ close }">
-      <div class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <UButton
-          :label="$t('common.cancel')"
-          color="neutral"
-          variant="ghost"
-          class="order-2 justify-center md:order-1"
-          @click="close"
-        />
-
-        <UButton
-          v-if="!loading && !loadError && !monthClosed"
-          type="submit"
-          form="entry-form"
-          :label="$t('entries.save_bill_entry')"
-          :loading="submitting"
-          class="order-1 justify-center md:order-2"
-        />
-      </div>
+    <template v-if="!loading && !loadError && !monthClosed" #footer>
+      <UButton
+        type="submit"
+        :form="formId"
+        :label="$t('entries.save_bill')"
+        :loading="submitting"
+        :disabled="!shareState.valid"
+        size="lg"
+        block
+        class="mx-auto min-h-12 max-w-xl"
+      />
     </template>
-  </Panel>
+  </UModal>
 </template>
