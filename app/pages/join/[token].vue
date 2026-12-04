@@ -1,4 +1,8 @@
 <script setup lang="ts">
+definePageMeta({
+  layout: "room",
+});
+
 const { t } = useI18n();
 
 type InvitePreview = {
@@ -17,6 +21,7 @@ const lastRoomId = useLastRoomId();
 
 const token = computed(() => (route.params.token as string | undefined) ?? "");
 const submitting = ref(false);
+const joinOpen = ref(false);
 
 const { data, status } = await useFetch(() => `/api/rooms/invites/${token.value}`);
 
@@ -26,38 +31,56 @@ const preview = computed(() =>
 const errorMessage = computed(() =>
   data.value && !isSuccessResponse(data.value) ? data.value.status.message : "",
 );
-const loading = computed(() => status.value === "pending" && !data.value);
+const loading = computed(() => status.value === "pending");
 
-const memberLabel = computed(() => {
+const roomInitial = computed(
+  () => [...(preview.value?.room.name.trim() ?? "")][0]?.toUpperCase() || "?",
+);
+
+const memberSummary = computed(() => {
   const members = preview.value?.members ?? [];
-  const count = `${members.length} member${members.length === 1 ? "" : "s"}`;
+  const count = t("rooms.member_count", members.length);
   const names = members
     .map((member) => member.name.trim().split(/\s+/)[0])
     .filter((name) => name && name !== "Member");
   if (!names.length) return count;
   const shown = names.slice(0, 3).join(", ");
   const extra = names.length > 3 ? ` +${names.length - 3}` : "";
-  return `${count} (${shown}${extra})`;
+  return `${count} · ${shown}${extra}`;
 });
 
-const ledgerLabel = computed(() => {
+const currencies = computed(() => {
   const room = preview.value?.room;
-  if (!room) return "";
-  if (room.usdEnabled && room.khrEnabled) return "USD + KHR";
-  if (room.usdEnabled) return "USD only";
-  return "KHR only";
+  if (!room) return [];
+  return [
+    ...(room.usdEnabled ? (["USD"] as const) : []),
+    ...(room.khrEnabled ? (["KHR"] as const) : []),
+  ];
 });
 
-const joinAs = computed(() => {
-  const name = user.value?.name?.trim();
-  const email = user.value?.email?.trim();
-  if (name && email) return `${name} (${email})`;
-  return name || email || "your account";
-});
+const accountName = computed(
+  () => user.value?.name?.trim() || user.value?.email?.trim() || t("common.account"),
+);
+
+const accountEmail = computed(() =>
+  user.value?.name?.trim() && user.value?.email?.trim() ? user.value.email.trim() : "",
+);
+
+const userInitials = computed(() =>
+  accountName.value
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .slice(0, 2)
+    .join("")
+    .toUpperCase(),
+);
 
 useHead({
   title: () =>
-    preview.value ? `Join ${preview.value.room.name} · Tracker` : "Join room · Tracker",
+    preview.value
+      ? `${t("members.join_room", { room: preview.value.room.name })} · Tracker`
+      : `${t("rooms.join_room")} · Tracker`,
 });
 
 async function onAccept() {
@@ -92,111 +115,191 @@ async function onAccept() {
 </script>
 
 <template>
-  <UContainer class="mx-auto max-w-lg">
-    <div v-if="loading" class="space-y-4">
-      <USkeleton class="mx-auto h-6 w-40" />
-      <USkeleton class="h-96 rounded-lg" />
-    </div>
-
-    <div v-else-if="!preview" class="space-y-4">
-      <UEmpty
-        icon="i-lucide-link-2-off"
-        :title="$t('rooms.invite_unavailable')"
-        :description="errorMessage || 'This invite link is no longer valid.'"
-        variant="subtle"
-      />
-      <div class="flex justify-center">
-        <UButton :label="$t('rooms.back_to_rooms')" color="neutral" variant="outline" to="/rooms" />
-      </div>
-    </div>
-
-    <div v-else class="space-y-4">
-      <div class="flex justify-center">
-        <UBadge
-          :label="$t('rooms.household_invitation')"
-          color="neutral"
-          variant="outline"
-          class="font-sans tracking-wider uppercase"
-        />
-      </div>
-
-      <UCard variant="outline" :ui="{ body: 'space-y-6' }">
-        <div
-          class="mx-auto flex size-16 items-center justify-center rounded-lg bg-elevated text-toned"
-        >
-          <UIcon name="i-lucide-house" class="size-8" />
+  <div class="flex min-h-dvh flex-col">
+    <template v-if="loading">
+      <div class="flex-1 space-y-6 px-4 pt-8 pb-6">
+        <div class="space-y-3">
+          <div class="flex items-center gap-3.5">
+            <USkeleton class="size-12 shrink-0 rounded-lg" />
+            <div class="flex-1 space-y-2">
+              <USkeleton class="h-3 w-36" />
+              <USkeleton class="h-7 w-48" />
+            </div>
+          </div>
+          <USkeleton class="h-4 w-64" />
         </div>
 
-        <div class="space-y-1.5 text-center">
-          <h1 class="font-serif text-2xl font-bold tracking-tight text-highlighted">
-            {{ $t("rooms.join") }} {{ preview.room.name }}
-          </h1>
+        <div class="divide-y divide-default rounded-lg border border-default">
+          <div
+            v-for="index in 3"
+            :key="index"
+            class="flex items-center justify-between gap-4 px-4 py-3.5"
+          >
+            <USkeleton class="h-4 w-20" />
+            <USkeleton class="h-4 w-28" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-lg border border-default bg-muted px-3.5 py-3">
+          <USkeleton class="size-8 shrink-0 rounded-full" />
+          <div class="flex-1 space-y-1.5">
+            <USkeleton class="h-4 w-40" />
+            <USkeleton class="h-3 w-32" />
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="sticky bottom-0 border-t border-default bg-default px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
+        <USkeleton class="h-13 w-full rounded-md" />
+      </div>
+    </template>
+
+    <template v-else-if="!preview">
+      <div class="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+        <div class="grid size-16 place-items-center rounded-2xl bg-muted text-toned">
+          <UIcon name="i-lucide-link-2-off" class="size-7" />
+        </div>
+        <h1 class="mt-5 font-serif text-2xl font-bold tracking-tight text-highlighted">
+          {{ $t("rooms.invite_unavailable") }}
+        </h1>
+        <p class="mt-2 max-w-xs text-sm text-muted">
+          {{ errorMessage || $t("rooms.invite_link_invalid") }}
+        </p>
+      </div>
+
+      <div
+        class="sticky bottom-0 space-y-2 border-t border-default bg-default px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
+        <UButton
+          :label="$t('rooms.enter_another_code')"
+          size="lg"
+          block
+          class="min-h-11"
+          @click="joinOpen = true"
+        />
+        <UButton
+          :label="$t('rooms.back_to_rooms')"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          block
+          class="min-h-12"
+          to="/rooms"
+        />
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="flex-1 space-y-6 px-4 pt-8 pb-6">
+        <div class="space-y-3">
+          <div class="flex items-center gap-3.5">
+            <UAvatar
+              :text="roomInitial"
+              size="xl"
+              :ui="{
+                root: 'size-12 shrink-0 rounded-lg bg-muted ring-1 ring-default',
+                fallback: 'text-lg font-bold text-highlighted',
+              }"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="font-sans text-xs font-semibold tracking-wider text-toned uppercase">
+                {{ $t("rooms.household_invitation") }}
+              </p>
+              <h1
+                class="mt-0.5 font-serif text-2xl leading-tight font-bold tracking-tight wrap-anywhere text-highlighted"
+              >
+                {{ preview.room.name }}
+              </h1>
+            </div>
+          </div>
+
           <p class="text-sm text-muted">
-            <template v-if="preview.inviterName">
-              {{ $t("rooms.you_ve_been_invited_by") }}
-              <span class="font-semibold text-highlighted">{{ preview.inviterName }}</span>
-              to share household expenses.
-            </template>
-            <template v-else>{{
-              $t("rooms.you_ve_been_invited_to_share_household_expenses")
-            }}</template>
+            {{
+              preview.inviterName
+                ? $t("rooms.invited_by_to_share", { name: preview.inviterName })
+                : $t("rooms.you_ve_been_invited_to_share_household_expenses")
+            }}
           </p>
         </div>
 
-        <UBadge
-          icon="i-lucide-check"
-          :label="`Valid invite · ${token}`"
-          color="success"
-          variant="subtle"
-          class="font-sans"
-        />
-
-        <div class="divide-y divide-default rounded-lg bg-muted text-left">
-          <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <span class="text-xs font-medium text-muted">{{ $t("rooms.roommates") }}</span>
-            <span class="text-right text-sm font-semibold text-highlighted">{{ memberLabel }}</span>
+        <dl class="divide-y divide-default rounded-lg border border-default bg-default">
+          <div class="flex items-center justify-between gap-4 px-4 py-3.5">
+            <dt class="shrink-0 text-sm text-muted">{{ $t("rooms.roommates") }}</dt>
+            <dd class="text-right text-sm font-medium text-highlighted">{{ memberSummary }}</dd>
           </div>
-          <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <span class="text-xs font-medium text-muted">{{ $t("rooms.ledgers") }}</span>
-            <UBadge :label="ledgerLabel" color="neutral" variant="outline" class="font-sans" />
+          <div class="flex items-center justify-between gap-4 px-4 py-3.5">
+            <dt class="shrink-0 text-sm text-muted">{{ $t("rooms.ledgers") }}</dt>
+            <dd class="flex items-center gap-1.5">
+              <UBadge
+                v-for="code in currencies"
+                :key="code"
+                :label="code"
+                color="neutral"
+                variant="outline"
+                class="font-sans"
+              />
+            </dd>
           </div>
-          <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <span class="text-xs font-medium text-muted">{{ $t("rooms.your_role") }}</span>
-            <UBadge
-              :label="preview.role === 'admin' ? 'Admin' : $t('common.member')"
-              color="neutral"
-              variant="subtle"
-              class="font-sans"
-            />
+          <div class="flex items-center justify-between gap-4 px-4 py-3.5">
+            <dt class="shrink-0 text-sm text-muted">{{ $t("rooms.your_role") }}</dt>
+            <dd>
+              <UBadge
+                :label="$t(preview.role === 'admin' ? 'rooms.admin' : 'common.member')"
+                color="neutral"
+                variant="subtle"
+                class="font-sans"
+              />
+            </dd>
           </div>
-        </div>
-
-        <UAlert
-          color="info"
-          variant="subtle"
-          icon="i-lucide-info"
-          :title="`You will join as ${joinAs}. You can set a room nickname later in room settings.`"
-        />
+        </dl>
 
         <div class="space-y-2">
-          <UButton
-            :label="preview.alreadyMember ? $t('rooms.open_room') : 'Accept and join'"
-            size="lg"
-            block
-            :loading="submitting"
-            @click="onAccept"
-          />
-
-          <div class="flex justify-center">
-            <UButton
-              :label="$t('rooms.decline_invitation')"
-              color="neutral"
-              variant="link"
-              to="/rooms"
-            />
+          <div
+            class="flex items-center gap-3 rounded-lg border border-default bg-muted px-3.5 py-3"
+          >
+            <UAvatar :src="user?.image || undefined" :text="userInitials" size="md" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium text-highlighted">
+                {{
+                  preview.alreadyMember
+                    ? $t("rooms.already_a_member")
+                    : $t("rooms.joining_as", { name: accountName })
+                }}
+              </p>
+              <p v-if="accountEmail" class="truncate text-xs text-muted">{{ accountEmail }}</p>
+            </div>
           </div>
+
+          <p v-if="!preview.alreadyMember" class="px-0.5 text-xs text-muted">
+            {{ $t("rooms.join_profile_hint") }}
+          </p>
         </div>
-      </UCard>
-    </div>
-  </UContainer>
+      </div>
+
+      <div
+        class="sticky bottom-0 space-y-2 bg-default px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
+        <UButton
+          :label="preview.alreadyMember ? $t('rooms.open_room') : $t('rooms.accept_and_join')"
+          size="lg"
+          block
+          class="min-h-11"
+          :loading="submitting"
+          @click="onAccept"
+        />
+        <UButton
+          :label="$t(preview.alreadyMember ? 'rooms.back_to_rooms' : 'rooms.decline_invitation')"
+          color="neutral"
+          variant="ghost"
+          size="lg"
+          block
+          to="/rooms"
+        />
+      </div>
+    </template>
+
+    <JoinRoom v-model:open="joinOpen" />
+  </div>
 </template>

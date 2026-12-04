@@ -280,7 +280,14 @@
     "sole_resident_met": "Only 1 resident",
     "sole_resident_needed": "Only 1 resident ({count} active)",
     "delete_room_question": "Delete {name}?",
-    "save_changes": "Save changes"
+    "save_changes": "Save changes",
+    "invited_by_to_share": "Invited by {name} to share household expenses.",
+    "joining_as": "Joining as {name}",
+    "join_profile_hint": "You can set a room nickname and color later in room settings.",
+    "already_a_member": "You're already a member of this room.",
+    "accept_and_join": "Accept and join",
+    "enter_another_code": "Enter another code",
+    "invite_link_invalid": "This invite link has expired or is no longer valid."
   },
   "onboarding": {
     "label": "Household onboarding",

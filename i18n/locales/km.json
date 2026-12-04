@@ -280,7 +280,14 @@
     "sole_resident_met": "សមាជិកតែ ១ នាក់",
     "sole_resident_needed": "សមាជិកតែ ១ នាក់ (សកម្ម {count})",
     "delete_room_question": "លុប {name}?",
-    "save_changes": "រក្សាទុកការផ្លាស់ប្ដូរ"
+    "save_changes": "រក្សាទុកការផ្លាស់ប្ដូរ",
+    "invited_by_to_share": "បានអញ្ជើញដោយ {name} ដើម្បីចែករំលែកចំណាយគ្រួសារ។",
+    "joining_as": "ចូលរួមជា {name}",
+    "join_profile_hint": "អ្នកអាចកំណត់ឈ្មោះហៅក្រៅ និងពណ៌បន្ទប់នៅពេលក្រោយក្នុងការកំណត់បន្ទប់។",
+    "already_a_member": "អ្នកជាសមាជិកនៃបន្ទប់នេះរួចហើយ។",
+    "accept_and_join": "យល់ព្រម និងចូលរួម",
+    "enter_another_code": "បញ្ចូលលេខកូដផ្សេងទៀត",
+    "invite_link_invalid": "តំណអញ្ជើញនេះផុតកំណត់ ឬលែងមានសុពលភាពហើយ។"
   },
   "onboarding": {
     "label": "ការរៀបចំគ្រួសារ",
