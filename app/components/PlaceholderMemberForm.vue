@@ -170,7 +170,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
         :loading="saving"
         block
         size="lg"
-        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        class="mx-auto min-h-11 max-w-xl"
       />
     </template>
   </UModal>

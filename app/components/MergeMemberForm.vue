@@ -116,7 +116,7 @@ async function merge() {
         :loading="saving"
         block
         size="lg"
-        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        class="mx-auto min-h-11 max-w-xl"
         @click="merge"
       />
     </template>

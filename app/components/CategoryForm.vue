@@ -598,11 +598,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           },
           input: {
             size: 'lg',
-            ui: { root: 'w-full', base: fullscreen ? 'min-h-11 rounded-lg' : '' },
+            ui: { root: 'w-full', base: fullscreen ? 'min-h-11' : '' },
           },
           select: {
             size: 'lg',
-            ui: { base: fullscreen ? 'min-h-11 w-full rounded-lg' : 'w-full' },
+            ui: { base: fullscreen ? 'min-h-11 w-full' : 'w-full' },
           },
           tabs: { size: 'lg' },
         }"
@@ -648,7 +648,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                 :variant="state.recurringType === item.value ? 'soft' : 'outline'"
                 :class="
                   fullscreen
-                    ? 'min-h-11 justify-center rounded-lg px-1 text-center'
+                    ? 'min-h-11 justify-center px-1 text-center'
                     : 'justify-center rounded-full'
                 "
                 :ui="fullscreen ? { label: 'whitespace-normal' } : undefined"
@@ -738,7 +738,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     color="neutral"
                     variant="outline"
                     class="w-full"
-                    :class="{ 'min-h-11 rounded-lg': fullscreen }"
+                    :class="{ 'min-h-11': fullscreen }"
                     :disabled="readonly"
                   />
                   <template #content="{ close }">
@@ -883,7 +883,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                         :ui="{
                           root: 'w-20',
                           base: fullscreen
-                            ? 'min-h-11 rounded-lg text-center font-semibold'
+                            ? 'min-h-11 text-center font-semibold'
                             : 'text-center font-sans font-bold',
                         }"
                         @update:model-value="setPercent(member.id, $event)"
@@ -939,7 +939,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         :disabled="state.recurringType === 'recurring' && !shareState.valid"
         size="lg"
         block
-        class="mx-auto min-h-13 max-w-xl rounded-lg"
+        class="mx-auto min-h-13 max-w-xl"
       />
 
       <div v-else class="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">

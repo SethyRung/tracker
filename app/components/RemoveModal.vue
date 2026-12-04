@@ -54,7 +54,7 @@ async function onConfirm() {
         block
         size="lg"
         :loading="busy"
-        class="min-h-11 rounded-lg"
+        class="min-h-11"
         @click="onConfirm"
       />
 

@@ -97,7 +97,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
         :loading="saving"
         block
         size="lg"
-        class="min-h-11 rounded-lg"
+        class="min-h-11"
       />
       <UButton
         :label="$t('common.cancel')"

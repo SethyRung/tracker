@@ -161,7 +161,7 @@ async function removeCategory(close: () => void) {
           color="neutral"
           size="lg"
           class="w-full"
-          :ui="{ base: 'min-h-11 rounded-lg' }"
+          :ui="{ base: 'min-h-11' }"
         />
 
         <div class="flex flex-wrap gap-2">
@@ -288,7 +288,7 @@ async function removeCategory(close: () => void) {
         :label="$t('categories.new_category')"
         size="lg"
         block
-        class="mx-auto min-h-13 max-w-xl rounded-lg"
+        class="mx-auto min-h-13 max-w-xl"
         @click="showForm()"
       />
     </template>

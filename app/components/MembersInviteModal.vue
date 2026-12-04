@@ -309,8 +309,8 @@ watch(
         size="lg"
         class="mx-auto w-full max-w-xl"
         :ui="{
-          list: 'w-full rounded-lg border border-default bg-default p-0',
-          indicator: 'inset-y-0 rounded-lg bg-primary/10',
+          list: 'w-full border border-default bg-default p-0',
+          indicator: 'inset-y-0 bg-primary/10',
           trigger:
             'min-h-11 min-w-0 flex-1 justify-center whitespace-normal data-[state=active]:text-primary',
         }"
@@ -449,7 +449,7 @@ watch(
         :label="sendLabel"
         block
         size="lg"
-        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        class="mx-auto min-h-11 max-w-xl"
         :loading="submitting"
         :disabled="readyCount === 0 || hasInvalid"
       />
@@ -463,7 +463,7 @@ watch(
         :loading="loading"
         block
         size="lg"
-        class="mx-auto min-h-11 max-w-xl rounded-lg"
+        class="mx-auto min-h-11 max-w-xl"
         @click="shareLink"
       />
     </template>

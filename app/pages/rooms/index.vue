@@ -77,7 +77,7 @@ function roomDetails(room: (typeof rooms.value)[number]) {
           :placeholder="$t('rooms.search_rooms')"
           :aria-label="$t('rooms.search_rooms')"
           class="w-full"
-          :ui="{ base: 'min-h-11 rounded-lg placeholder:text-muted', leadingIcon: 'text-muted' }"
+          :ui="{ base: 'min-h-11 placeholder:text-muted', leadingIcon: 'text-muted' }"
         />
 
         <ul

@@ -199,7 +199,7 @@ watch(
           class="w-full"
           :placeholder="$t('members.search_members')"
           :aria-label="$t('members.search_members')"
-          :ui="{ base: 'min-h-11 rounded-lg' }"
+          :ui="{ base: 'min-h-11' }"
         />
 
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -372,7 +372,7 @@ watch(
           :disabled="!canInvite"
           size="lg"
           block
-          class="min-h-11 rounded-lg"
+          class="min-h-11"
           @click="inviteOpen = true"
         />
         <UButton
@@ -382,7 +382,7 @@ watch(
           variant="outline"
           size="lg"
           block
-          class="min-h-11 rounded-lg"
+          class="min-h-11"
           @click="addRoommate"
         />
       </div>
