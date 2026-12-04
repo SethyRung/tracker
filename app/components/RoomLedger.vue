@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
 import { CURRENCIES, type Currency } from "#shared/types/money";
-import { bpsToPercent } from "#shared/types/weight";
 import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
 import { splitAmount } from "#shared/utils/settle";
 import type RoomBillForm from "./RoomBillForm.vue";
@@ -70,17 +69,10 @@ function buildBreakdown(
     const name = member
       ? member.nickname || member.userName || t("common.member")
       : t("common.former_roommate");
-    const percent = bpsToPercent(weight.weightBps);
-    const percentLabel = Number.isInteger(percent) ? String(percent) : percent.toFixed(2);
-    const shareLabel =
-      entry.splitEqually && entry.weights.length > 1
-        ? `1/${entry.weights.length}`
-        : `${percentLabel}%`;
     return {
       membershipId: weight.membershipId,
       name,
       isYou: member?.userId != null && member.userId === user.value?.id,
-      shareLabel,
       formattedShare: formatMoney({
         amount_minor: shares.get(weight.membershipId) ?? 0,
         currency: entry.currency,
@@ -94,16 +86,16 @@ const ledger = computed(() => {
   if (!result) return;
 
   const memberById = new Map(result.members.map((member) => [member.id, member]));
-  const joinedAtByMember = new Map(
-    result.members.map((member) => [member.id, new Date(member.joinedAt).getTime()]),
-  );
-  const categoryById = new Map(result.categories.map((category) => [category.id, category]));
-  const currentMembershipId = result.members.find((member) => member.userId === user.value?.id)?.id;
-  const settlementMembers = result.members.map((member) => ({
+  const settlementMembers = [...result.members, ...result.formerAttendees].map((member) => ({
     id: member.id,
     joinedAt: new Date(member.joinedAt),
     leftAt: member.leftAt ? new Date(member.leftAt) : null,
   }));
+  const joinedAtByMember = new Map(
+    settlementMembers.map(({ id, joinedAt }) => [id, joinedAt.getTime()]),
+  );
+  const categoryById = new Map(result.categories.map((category) => [category.id, category]));
+  const currentMembershipId = result.members.find((member) => member.userId === user.value?.id)?.id;
 
   const entries = result.entries
     .slice()
@@ -115,31 +107,27 @@ const ledger = computed(() => {
       const payerName = payer
         ? payer.nickname || payer.userName || t("common.member")
         : t("common.former_roommate");
+      const first = entry.weights[0];
       const customSplit =
+        !!first &&
         !entry.splitEqually &&
         entry.weights.some(
-          (weight) => Math.abs(weight.weightBps - entry.weights[0]!.weightBps) > 1,
+          (weight) =>
+            Math.abs(
+              (weight.shareMinor ?? weight.weightBps) - (first.shareMinor ?? first.weightBps),
+            ) > 1,
         );
       const recurring = !!entry.templateId || category?.recurringType === "recurring";
       const breakdown = buildBreakdown(entry, memberById, joinedAtByMember);
 
-      const ratio = entry.weights
-        .map((weight) => {
-          const percent = bpsToPercent(weight.weightBps);
-          return Number.isInteger(percent) ? String(percent) : percent.toFixed(1);
-        })
-        .join("/");
-
       const splitSummary =
-        entry.weights.length === 2
-          ? t("entries.split_ratio", { ratio: entry.splitEqually ? "50/50" : ratio })
-          : entry.weights.length === 1
-            ? t("entries.one_person")
-            : entry.weights.length
-              ? t(customSplit ? "entries.custom_split_people" : "entries.equal_split_people", {
-                  count: entry.weights.length,
-                })
-              : t("entries.no_split");
+        entry.weights.length === 1
+          ? t("entries.one_person")
+          : entry.weights.length
+            ? t(customSplit ? "entries.custom_split_people" : "entries.equal_split_people", {
+                count: entry.weights.length,
+              })
+            : t("entries.no_split");
 
       const userBalance = currentMembershipId
         ? settle([entry], settlementMembers).balances.find(
@@ -206,6 +194,7 @@ const ledger = computed(() => {
 
   return {
     members: result.members as InstanceType<typeof RoomBillForm>["$props"]["members"],
+    formerAttendees: result.formerAttendees,
     categories: result.categories,
     entries,
     currencies,
@@ -772,7 +761,7 @@ onBeforeUnmount(() => {
                   }}</span>
                 </span>
                 <span class="shrink-0 font-medium text-toned">
-                  {{ row.shareLabel }} · {{ row.formattedShare }}
+                  {{ row.formattedShare }}
                 </span>
               </div>
             </div>
@@ -833,6 +822,7 @@ onBeforeUnmount(() => {
         v-model:open="formOpen"
         :room-id="room.id"
         :members="ledger?.members ?? []"
+        :former-attendees="ledger?.formerAttendees"
         :categories="ledger?.categories ?? []"
         :blocked-category-ids="blockedCategoryIds"
         :blocked-category-month="selectedMonth"

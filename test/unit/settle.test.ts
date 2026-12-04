@@ -6,6 +6,7 @@ import {
   type SettlementMember,
 } from "../../shared/utils/settle";
 import { BPS_TOTAL } from "../../shared/types/weight";
+import { amountSplitSnapshot } from "../../shared/utils/recurring";
 
 // Settlement algorithm (Phase 10 / SPEC §10). Pure function — exercised in
 // isolation. The DB wrapper (server/utils/settle.ts) just loads entries +
@@ -32,6 +33,17 @@ const entry = (
 });
 
 describe("settle", () => {
+  it("settles exact custom amounts even when percentages cannot represent them", () => {
+    const shares = [0, 1, 12500, 37499];
+    const members = ["a", "b", "c", "d"].map((id) => member(id));
+    const weights = amountSplitSnapshot(
+      new Map(members.map(({ id }, index) => [id, shares[index]!])),
+    );
+    const result = settle([{ amountMinor: 50000, weights, paidByMembershipId: "a" }], members);
+    expect(result.balances.map(({ owed }) => owed)).toEqual(shares);
+    expect(result.balances.reduce((sum, { net }) => sum + net, 0)).toBe(0);
+  });
+
   it.each([
     [6000, [1000, 1000, 1000, 1000, 1000, 1000]],
     [6004, [1001, 1001, 1001, 1001, 1000, 1000]],

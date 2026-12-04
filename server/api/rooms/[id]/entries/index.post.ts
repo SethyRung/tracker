@@ -1,5 +1,6 @@
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { isValidAmountSplit } from "../../../../../shared/utils/recurring";
 import { withDbTransaction } from "../../../../utils/db-transaction";
 
 const weightEntrySchema = z.object(
@@ -10,6 +11,7 @@ const weightEntrySchema = z.object(
       .int("Use at most two decimal places for shares")
       .min(0, "Shares cannot be negative")
       .max(BPS_TOTAL, "A share cannot exceed 100%"),
+    shareMinor: z.number().int().nonnegative().optional(),
   },
   "Pick a valid roommate",
 );
@@ -63,6 +65,13 @@ export default defineEventHandler(async (event) => {
 
   const ctx = await requireRoomContext(event, roomId);
   const body = await readValidatedBody(event, createEntrySchema.parse);
+
+  if (!isValidAmountSplit(body.weights, body.amountMinor, body.splitEqually)) {
+    return createResponse({
+      code: ApiResponseCode.InvalidRequest,
+      message: "Shares must add up to the bill total.",
+    });
+  }
 
   const closed = await closedMonthResponse(roomId, monthKey(body.date));
   if (closed) return closed;
@@ -143,6 +152,7 @@ export default defineEventHandler(async (event) => {
         entryId: id,
         membershipId: w.membershipId,
         weightBps: w.weightBps,
+        shareMinor: w.shareMinor,
       })),
     );
   });

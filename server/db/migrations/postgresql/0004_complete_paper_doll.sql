@@ -1,0 +1,1 @@
+ALTER TABLE "entry_weights" ADD COLUMN "share_minor" bigint;

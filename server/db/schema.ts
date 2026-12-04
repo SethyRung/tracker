@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "#auth/schema";
+import type { SnapshotEntry } from "../../shared/utils/recurring";
 
 export const rooms = pgTable(
   "rooms",
@@ -144,6 +145,7 @@ export const entryWeights = pgTable(
       .notNull()
       .references(() => roomMemberships.id, { onDelete: "cascade" }),
     weightBps: integer("weight_bps").notNull(),
+    shareMinor: bigint("share_minor", { mode: "number" }),
   },
   (t) => [primaryKey({ columns: [t.entryId, t.membershipId] })],
 );
@@ -166,9 +168,7 @@ export const recurringTemplates = pgTable("recurring_templates", {
   paidByMembershipId: text("paid_by_membership_id").references(() => roomMemberships.id, {
     onDelete: "set null",
   }),
-  memberSnapshot: jsonb("member_snapshot")
-    .$type<Array<{ membershipId: string; weightBps: number }>>()
-    .notNull(),
+  memberSnapshot: jsonb("member_snapshot").$type<SnapshotEntry[]>().notNull(),
   splitEqually: boolean("split_equally").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

@@ -3,6 +3,7 @@ import { BPS_TOTAL, equalSplitBps, splitRemainderBps } from "../types/weight";
 export interface SnapshotEntry {
   membershipId: string;
   weightBps: number;
+  shareMinor?: number | null;
 }
 
 export interface TemplateSnapshotInput {
@@ -116,4 +117,45 @@ export function equalSplitSnapshot(memberIds: string[]): SnapshotEntry[] {
     membershipId,
     weightBps: base + (index < remainder ? 1 : 0),
   }));
+}
+
+export function amountSplitSnapshot(shares: ReadonlyMap<string, number>): SnapshotEntry[] {
+  const ids = [...shares.keys()];
+  const amounts = [...shares.values()];
+  const weights = amounts.some((amount) => amount > 0)
+    ? allocateProportionally(BPS_TOTAL, amounts)
+    : equalSplitSnapshot(ids).map(({ weightBps }) => weightBps);
+  return ids.map((membershipId, index) => ({
+    membershipId,
+    weightBps: weights[index]!,
+    shareMinor: amounts[index]!,
+  }));
+}
+
+function allocateProportionally(total: number, shares: number[]): number[] {
+  if (total === 0) return shares.map(() => 0);
+  const divisor = shares.reduce((sum, share) => sum + BigInt(share), BigInt(0));
+  let remaining = total;
+  const parts = shares.map((share, index) => {
+    const numerator = BigInt(total) * BigInt(share);
+    const amount = Number(numerator / divisor);
+    remaining -= amount;
+    return { index, amount, remainder: numerator % divisor };
+  });
+  const byRemainder = parts.slice().sort((a, b) => Number(b.remainder - a.remainder));
+  for (const part of byRemainder.slice(0, remaining)) part.amount++;
+  return parts.map(({ amount }) => amount);
+}
+
+export function isValidAmountSplit(
+  weights: ReadonlyArray<SnapshotEntry>,
+  amountMinor: number,
+  splitEqually?: boolean,
+): boolean {
+  if (!weights.some(({ shareMinor }) => shareMinor != null)) return true;
+  return (
+    !splitEqually &&
+    weights.every(({ shareMinor }) => Number.isSafeInteger(shareMinor) && shareMinor! >= 0) &&
+    weights.reduce((sum, { shareMinor }) => sum + shareMinor!, 0) === amountMinor
+  );
 }

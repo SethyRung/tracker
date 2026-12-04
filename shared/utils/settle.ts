@@ -1,10 +1,11 @@
 import { BPS_TOTAL } from "../types/weight";
+import type { SnapshotEntry } from "./recurring";
 
 export interface SettlementEntry {
   amountMinor: number;
   paidByMembershipId: string;
   splitEqually?: boolean;
-  weights: ReadonlyArray<{ membershipId: string; weightBps: number }>;
+  weights: ReadonlyArray<SnapshotEntry>;
 }
 
 export interface SettlementMember {
@@ -39,6 +40,10 @@ export function splitAmount(
 ): Map<string, number> {
   const first = weights[0];
   if (!first) return new Map();
+
+  if (first.shareMinor != null) {
+    return new Map(weights.map(({ membershipId, shareMinor }) => [membershipId, shareMinor!]));
+  }
 
   if (splitEqually) {
     const base = Math.floor(amountMinor / weights.length);

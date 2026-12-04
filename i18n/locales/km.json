@@ -65,6 +65,8 @@
     "enter_a_valid_amount": "សូមបញ្ចូលចំនួនទឹកប្រាក់ឱ្យបានត្រឹមត្រូវ",
     "amount_must_be_greater_than_0": "ចំនួនទឹកប្រាក់ត្រូវធំជាង ០",
     "shares_must_total_100": "ចំណែកសរុបត្រូវស្មើ ១០០%",
+    "shares_must_match_bill": "ចំណែកសរុបត្រូវស្មើនឹងចំនួនទឹកប្រាក់សរុបនៃវិក្កយបត្រ",
+    "allocated_amount": "បានបែងចែក {allocated} នៃ {total}",
     "please_try_again": "សូមព្យាយាមម្ដងទៀត។",
     "could_not_update_month": "មិនអាចធ្វើបច្ចុប្បន្នភាពខែបានទេ។",
     "delete_this_data": "លុបទិន្នន័យនេះ?",

@@ -6,13 +6,25 @@ const mocks = vi.hoisted(() => ({
   category: vi.fn(),
   duplicate: vi.fn(),
   findEntry: vi.fn(),
+  findWeights: vi.fn(),
   update: vi.fn(),
   insert: vi.fn(),
 }));
 
 vi.mock("../../server/utils/db-transaction", () => ({
   withDbTransaction: (callback: (tx: unknown) => unknown) =>
-    callback({ update: mocks.update, insert: mocks.insert }),
+    callback({
+      update: mocks.update,
+      insert: mocks.insert,
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            for: async () => [await mocks.findEntry()],
+          }),
+        }),
+      }),
+      query: { entryWeights: { findMany: mocks.findWeights } },
+    }),
 }));
 
 vi.mock("@nuxthub/db", () => ({
@@ -32,6 +44,7 @@ let create: typeof import("../../server/api/rooms/[id]/entries/index.post").defa
 const entry = {
   id: "entry-a",
   categoryId: "food",
+  amountMinor: 500,
   date: new Date("2026-06-10T00:00:00Z"),
   status: "published",
 };
@@ -66,6 +79,7 @@ afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.findEntry.mockResolvedValue(entry);
+  mocks.findWeights.mockResolvedValue([]);
   mocks.category.mockResolvedValue({ recurringType: "unlimited" });
   mocks.duplicate.mockResolvedValue(undefined);
   mocks.update.mockReturnValue({ set: () => ({ where: vi.fn().mockResolvedValue(undefined) }) });
@@ -76,7 +90,12 @@ function edit(body: Record<string, unknown>) {
   return update({ body } as never);
 }
 
-function add(categoryId: string) {
+function add(
+  categoryId: string,
+  weights: Array<{ membershipId: string; weightBps: number; shareMinor?: number }> = [
+    { membershipId: "member-a", weightBps: 10000 },
+  ],
+) {
   return create({
     body: {
       categoryId,
@@ -84,10 +103,37 @@ function add(categoryId: string) {
       amountMinor: 500,
       date: "2026-06-10T00:00:00Z",
       paidByMembershipId: "member-a",
-      weights: [{ membershipId: "member-a", weightBps: 10000 }],
+      weights,
     },
   } as never);
 }
+
+describe("bill share amounts", () => {
+  const weights = [
+    { membershipId: "member-a", weightBps: 8000, shareMinor: 400 },
+    { membershipId: "member-b", weightBps: 2000, shareMinor: 100 },
+  ];
+
+  it("accepts exact shares matching the bill and rejects a different total", async () => {
+    expect((await add("food", weights)).status.code).toBe(ApiResponseCode.Success);
+    const mismatched = [{ ...weights[0]!, shareMinor: 399 }, weights[1]!];
+    expect((await add("food", mismatched)).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await edit({ weights: mismatched })).status.code).toBe(ApiResponseCode.InvalidRequest);
+  });
+
+  it("requires rebalancing exact shares when the total changes", async () => {
+    mocks.findWeights.mockResolvedValue(weights);
+    expect((await edit({ amountMinor: 600 })).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect(
+      (
+        await edit({
+          amountMinor: 600,
+          weights: [{ ...weights[0]!, shareMinor: 500 }, weights[1]!],
+        })
+      ).status.code,
+    ).toBe(ApiResponseCode.Success);
+  });
+});
 
 describe("entry category rules", () => {
   it("rejects a change to a recurring category", async () => {

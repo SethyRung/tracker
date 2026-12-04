@@ -65,6 +65,8 @@
     "enter_a_valid_amount": "Enter a valid amount",
     "amount_must_be_greater_than_0": "Amount must be greater than 0",
     "shares_must_total_100": "Shares must total 100%",
+    "shares_must_match_bill": "Shares must add up to the bill total",
+    "allocated_amount": "{allocated} of {total} allocated",
     "please_try_again": "Please try again.",
     "could_not_update_month": "Could not update month.",
     "delete_this_data": "Delete this data?",

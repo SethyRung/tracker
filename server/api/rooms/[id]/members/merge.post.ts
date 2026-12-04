@@ -2,9 +2,30 @@ import { and, eq, inArray } from "drizzle-orm";
 import { schema } from "@nuxthub/db";
 import { z } from "zod";
 import { settle } from "../../../../../shared/utils/settle";
+import type { SnapshotEntry } from "../../../../../shared/utils/recurring";
 import { withDbTransaction } from "../../../../utils/db-transaction";
 
 const bodySchema = z.object({ sourceId: z.string().min(1), targetId: z.string().min(1) });
+
+function mergeWeights(
+  weights: ReadonlyArray<SnapshotEntry>,
+  sourceId: string,
+  targetId: string,
+): SnapshotEntry[] {
+  const merged = new Map<string, SnapshotEntry>();
+  for (const weight of weights) {
+    const membershipId = weight.membershipId === sourceId ? targetId : weight.membershipId;
+    const previous = merged.get(membershipId);
+    merged.set(membershipId, {
+      membershipId,
+      weightBps: (previous?.weightBps ?? 0) + weight.weightBps,
+      ...(weight.shareMinor != null
+        ? { shareMinor: (previous?.shareMinor ?? 0) + weight.shareMinor }
+        : {}),
+    });
+  }
+  return [...merged.values()];
+}
 
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
@@ -58,7 +79,7 @@ export default defineEventHandler(async (event) => {
       : [];
     const changed: Array<{
       entryId: string;
-      weights: Array<{ membershipId: string; weightBps: number }>;
+      weights: SnapshotEntry[];
       clearEqualSplit: boolean;
     }> = [];
     for (const entry of entries) {
@@ -68,15 +89,7 @@ export default defineEventHandler(async (event) => {
         entry.paidByMembershipId !== sourceId
       )
         continue;
-      const byMember = new Map<string, number>();
-      for (const weight of beforeWeights) {
-        const id = weight.membershipId === sourceId ? targetId : weight.membershipId;
-        byMember.set(id, (byMember.get(id) ?? 0) + weight.weightBps);
-      }
-      const afterWeights = [...byMember].map(([membershipId, weightBps]) => ({
-        membershipId,
-        weightBps,
-      }));
+      const afterWeights = mergeWeights(beforeWeights, sourceId, targetId);
       const splitEqually = !!entry.splitEqually && beforeWeights.length === afterWeights.length;
       const before = settle(
         [
@@ -150,22 +163,15 @@ export default defineEventHandler(async (event) => {
         template.paidByMembershipId === sourceId ||
         template.memberSnapshot.some((weight) => weight.membershipId === sourceId)
       ) {
-        const snapshot = new Map<string, number>();
-        for (const weight of template.memberSnapshot) {
-          const id = weight.membershipId === sourceId ? targetId : weight.membershipId;
-          snapshot.set(id, (snapshot.get(id) ?? 0) + weight.weightBps);
-        }
+        const snapshot = mergeWeights(template.memberSnapshot, sourceId, targetId);
         await tx
           .update(schema.recurringTemplates)
           .set({
             splitEqually:
-              !!template.splitEqually && template.memberSnapshot.length === snapshot.size,
+              !!template.splitEqually && template.memberSnapshot.length === snapshot.length,
             paidByMembershipId:
               template.paidByMembershipId === sourceId ? targetId : template.paidByMembershipId,
-            memberSnapshot: [...snapshot].map(([membershipId, weightBps]) => ({
-              membershipId,
-              weightBps,
-            })),
+            memberSnapshot: snapshot,
           })
           .where(eq(schema.recurringTemplates.id, template.id));
       }

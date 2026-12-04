@@ -65,12 +65,18 @@ export default defineEventHandler(async (event) => {
     ...membership,
     userName: userName ?? "",
   }));
+  const attendees = new Set(
+    entries.flatMap((entry) => entry.weights.map(({ membershipId }) => membershipId)),
+  );
 
   return createResponse(
     { code: ApiResponseCode.Success },
     {
       entries,
       members: members.filter((member) => member.isActive),
+      formerAttendees: members
+        .filter((member) => !member.isActive && attendees.has(member.id))
+        .map(({ id, joinedAt, leftAt }) => ({ id, joinedAt, leftAt })),
       categories: categoryRows,
       snapshot: snapshot ?? {
         id: null,

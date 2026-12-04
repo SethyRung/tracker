@@ -2,9 +2,7 @@
 import { CalendarDate, parseAbsolute, today } from "@internationalized/date";
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { bpsToPercent, percentToBps } from "#shared/types/weight";
-import { equalSplitSnapshot } from "#shared/utils/recurring";
-import { splitAmount } from "#shared/utils/settle";
+import type { SnapshotEntry } from "#shared/utils/recurring";
 
 const { t, locale } = useI18n();
 
@@ -33,12 +31,13 @@ interface Entry {
   categoryId: string | null;
   templateId?: string | null;
   splitEqually?: boolean;
-  weights: Array<{ membershipId: string; weightBps: number }>;
+  weights: SnapshotEntry[];
 }
 
 interface RoomBillFormProps {
   roomId: string;
   members: Member[];
+  formerAttendees?: Array<{ id: string; joinedAt: string }>;
   categories: Category[];
   blockedCategoryIds?: string[];
   blockedCategoryMonth?: string;
@@ -48,8 +47,6 @@ interface RoomBillFormProps {
   loadError?: boolean;
   monthClosed?: boolean;
 }
-
-type Weight = { membershipId: string; weightBps: number };
 
 const props = withDefaults(defineProps<RoomBillFormProps>(), { blockedCategoryIds: () => [] });
 const emit = defineEmits<{ refresh: [] }>();
@@ -66,6 +63,18 @@ const room = computed(
   () => rooms.value.find((item) => item.id === props.roomId) ?? currentRoom.value,
 );
 const memberById = computed(() => new Map(props.members.map((member) => [member.id, member])));
+const splitMembers = computed(() => {
+  const savedIds = new Set(props.entry?.weights.map(({ membershipId }) => membershipId));
+  const former = (props.formerAttendees ?? [])
+    .filter(({ id }) => savedIds.has(id) && !memberById.value.has(id))
+    .map((member) => ({
+      ...member,
+      userId: null,
+      nickname: null,
+      userName: t("common.former_roommate"),
+    }));
+  return [...props.members, ...former];
+});
 
 const schema = computed(() =>
   z.object({
@@ -102,11 +111,6 @@ const state = reactive<Partial<Schema>>({
   attendees: [],
 });
 
-const weights = ref<Weight[]>([]);
-const splitEqually = ref(false);
-const approximateSplit = computed(
-  () => splitEqually.value && weights.value.length > 0 && BPS_TOTAL % weights.value.length !== 0,
-);
 const hydrating = ref(false);
 const submitting = ref(false);
 const resetting = ref(false);
@@ -225,50 +229,21 @@ watch(displayCategories, (categories) => {
 
 const title = computed(() => (isEdit.value ? t("entries.edit_bill") : t("common.add_bill")));
 
-const shareState = computed(() => {
-  const totalBps = weights.value.reduce((sum, weight) => sum + weight.weightBps, 0);
-  const current = bpsToPercent(totalBps);
-  const valid = totalBps === BPS_TOTAL;
-  const currentLabel = Number.isInteger(current) ? String(current) : current.toFixed(2);
-  return {
-    valid,
-    message: valid ? undefined : t("common.shares_must_total_100"),
-    label: t("categories.allocated_share", { percent: currentLabel }),
-    color: (valid ? "success" : "error") as "success" | "error",
-    icon: valid ? "i-lucide-check" : "i-lucide-circle-alert",
-  };
-});
-
-function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
-  return formatMoney({ amount_minor: amountMinor, currency });
-}
-
 function joinedTime(membershipId: string) {
-  const raw = memberById.value.get(membershipId)?.joinedAt;
-  const time = raw ? new Date(raw).getTime() : Number.NaN;
-  return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
+  const raw = splitMembers.value.find(({ id }) => id === membershipId)?.joinedAt;
+  return raw ? new Date(raw).getTime() : Number.NaN;
 }
 
-const shareByMember = computed(() =>
-  splitAmount(
-    {
-      amountMinor: toAmountMinor(activeCurrency.value, state.amountMajor ?? 0),
-      weights: weights.value,
-      splitEqually: splitEqually.value,
-    },
-    joinedTime,
-  ),
-);
+const { shareState, shareValue, setShare, loadShares, resetShares, splitEqually, splitWeights } =
+  useBillShares(
+    () => state.attendees ?? [],
+    () => activeCurrency.value,
+    () => state.amountMajor,
+  );
 
-function shareText(membershipId: string, included: boolean) {
-  if (!included) return t("entries.excluded");
-  return moneyLabel(shareByMember.value.get(membershipId) ?? 0);
-}
-
-function equalSplit() {
-  splitEqually.value = true;
-  weights.value = equalSplitSnapshot(weights.value.map(({ membershipId }) => membershipId));
-}
+watch(activeCurrency, () => {
+  if (!hydrating.value) resetShares();
+});
 
 function defaultPayerId() {
   return props.members.find((member) => isYou(member))?.id ?? props.members[0]?.id;
@@ -278,48 +253,11 @@ function isAttendee(id: string) {
   return state.attendees?.includes(id) ?? false;
 }
 
-function zeroWeights(ids: string[]): Weight[] {
-  return ids.map((membershipId) => ({ membershipId, weightBps: 0 }));
-}
-
-watch(
-  () => state.attendees,
-  (ids = []) => {
-    weights.value = ids.map(
-      (membershipId) =>
-        weights.value.find((weight) => weight.membershipId === membershipId) ?? {
-          membershipId,
-          weightBps: 0,
-        },
-    );
-    if (!hydrating.value) equalSplit();
-  },
-);
-
 function setIncluded(membershipId: string, value: boolean | "indeterminate") {
   const selected = new Set(state.attendees ?? []);
   if (value === true) selected.add(membershipId);
   else selected.delete(membershipId);
-  state.attendees = props.members.map((member) => member.id).filter((id) => selected.has(id));
-}
-
-function setPercent(membershipId: string, value: string | number | null) {
-  const row = weights.value.find((weight) => weight.membershipId === membershipId);
-  if (!row) return;
-  splitEqually.value = false;
-  const percent = Number(value);
-  row.weightBps = Math.min(
-    BPS_TOTAL,
-    Math.max(0, percentToBps(Number.isFinite(percent) ? percent : 0)),
-  );
-}
-
-function weightPercent(membershipId: string) {
-  if (splitEqually.value && isAttendee(membershipId)) {
-    return Number((100 / weights.value.length).toFixed(2));
-  }
-  const bps = weights.value.find((weight) => weight.membershipId === membershipId)?.weightBps ?? 0;
-  return bpsToPercent(bps);
+  state.attendees = splitMembers.value.map((member) => member.id).filter((id) => selected.has(id));
 }
 
 function hydrate(apply: () => void) {
@@ -332,16 +270,14 @@ function hydrate(apply: () => void) {
 
 function reset() {
   hydrate(() => {
-    const ids = props.members.map((member) => member.id);
     state.description = undefined;
     state.amountMajor = 0;
     state.currency = defaultCurrency();
     state.date = props.initialDate ?? toDateIso(today(PHNOM_PENH_TZ));
     state.categoryId = undefined;
     state.paidByMembershipId = defaultPayerId();
-    state.attendees = ids;
-    weights.value = zeroWeights(ids);
-    equalSplit();
+    state.attendees = props.members.map((member) => member.id);
+    resetShares();
   });
 }
 
@@ -353,12 +289,8 @@ function populate(entry: Entry) {
     state.date = entry.date ? toDateIso(toCalendarDate(new Date(entry.date).toISOString())) : "";
     state.paidByMembershipId = entry.paidByMembershipId;
     state.categoryId = entry.categoryId ?? undefined;
-    splitEqually.value = entry.splitEqually ?? false;
-    weights.value = entry.weights.map(({ membershipId, weightBps }) => ({
-      membershipId,
-      weightBps,
-    }));
-    state.attendees = weights.value.map((weight) => weight.membershipId);
+    state.attendees = entry.weights.map(({ membershipId }) => membershipId);
+    loadShares(entry, joinedTime);
   });
 }
 
@@ -450,8 +382,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (!shareState.value.valid) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: t("common.shares_must_total_100"),
-      description: shareState.value.message,
+      title: t("common.shares_must_match_bill"),
+      description: shareState.value.label,
     });
     return;
   }
@@ -464,7 +396,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     paidByMembershipId: data.paidByMembershipId,
     notes: data.description || null,
     splitEqually: splitEqually.value,
-    weights: weights.value.map(({ membershipId, weightBps }) => ({ membershipId, weightBps })),
+    weights: splitWeights(),
   };
 
   submitting.value = true;
@@ -710,17 +642,17 @@ async function resetToTemplate() {
                   size="sm"
                   color="primary"
                   variant="ghost"
-                  :disabled="!weights.length"
-                  @click="equalSplit"
+                  :disabled="!state.attendees?.length"
+                  @click="resetShares"
                 />
               </div>
 
-              <p v-if="members.length === 0" class="text-sm text-muted">
+              <p v-if="splitMembers.length === 0" class="text-sm text-muted">
                 {{ $t("common.no_members_yet") }}
               </p>
               <ul v-else class="space-y-2">
                 <li
-                  v-for="member in members"
+                  v-for="member in splitMembers"
                   :key="member.id"
                   class="flex items-center justify-between gap-2 rounded-lg border border-default bg-default px-3 py-2.5"
                 >
@@ -737,34 +669,27 @@ async function resetToTemplate() {
                           {{ $t("common.you_2") }}
                         </span>
                       </p>
-                      <p class="font-sans text-xs text-muted tabular-nums">
-                        {{ shareText(member.id, isAttendee(member.id)) }}
-                      </p>
                     </div>
                   </div>
 
-                  <div class="flex shrink-0 items-center gap-1">
-                    <span
-                      v-if="approximateSplit && isAttendee(member.id)"
-                      class="text-xs text-dimmed"
-                    >
-                      ≈
-                    </span>
+                  <span v-if="!isAttendee(member.id)" class="text-xs text-dimmed">
+                    {{ $t("entries.excluded") }}
+                  </span>
+                  <div v-else class="flex shrink-0 items-center gap-1.5">
+                    <span class="font-sans text-xs text-dimmed">{{ currencySymbol }}</span>
                     <UInput
                       type="number"
                       min="0"
-                      max="100"
-                      step="0.01"
-                      inputmode="decimal"
-                      :model-value="weightPercent(member.id)"
-                      :disabled="!isAttendee(member.id)"
+                      :step="amountStep"
+                      :inputmode="activeCurrency === 'KHR' ? 'numeric' : 'decimal'"
+                      :aria-label="memberName(member)"
+                      :model-value="shareValue(member.id)"
                       :ui="{
-                        root: 'w-20',
-                        base: 'min-h-9 text-center font-semibold',
+                        root: 'w-24',
+                        base: 'min-h-11 text-end font-semibold tabular-nums',
                       }"
-                      @update:model-value="setPercent(member.id, $event)"
+                      @update:model-value="setShare(member.id, $event)"
                     />
-                    <span class="font-sans text-xs text-dimmed">%</span>
                   </div>
                 </li>
               </ul>
@@ -775,7 +700,7 @@ async function resetToTemplate() {
               >
                 <UIcon :name="shareState.icon" class="size-4" />
                 {{ shareState.label }}
-                <span v-if="!shareState.valid">{{ $t("common.shares_must_total_100") }}</span>
+                <span v-if="!shareState.valid">{{ $t("common.shares_must_match_bill") }}</span>
               </p>
             </div>
           </UFormField>

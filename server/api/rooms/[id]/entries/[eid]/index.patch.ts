@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { isValidAmountSplit } from "../../../../../../shared/utils/recurring";
 import { withDbTransaction } from "../../../../../utils/db-transaction";
 
 const weightEntrySchema = z.object(
@@ -11,6 +12,7 @@ const weightEntrySchema = z.object(
       .int("Use at most two decimal places for shares")
       .min(0, "Shares cannot be negative")
       .max(BPS_TOTAL, "A share cannot exceed 100%"),
+    shareMinor: z.number().int().nonnegative().optional(),
   },
   "Pick a valid roommate",
 );
@@ -127,19 +129,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  if (
-    body.weights &&
-    !(await areActiveAttendees(
-      roomId,
-      body.weights.map((w) => w.membershipId),
-    ))
-  ) {
-    return createResponse({
-      code: ApiResponseCode.InvalidRequest,
-      message: "One or more attendees are not active members of this room.",
-    });
-  }
-
   const updates: Record<string, unknown> = { updatedAt: new Date() };
   if (body.categoryId !== undefined) updates.categoryId = body.categoryId ?? null;
   if (body.amountMinor !== undefined) updates.amountMinor = body.amountMinor;
@@ -150,12 +139,43 @@ export default defineEventHandler(async (event) => {
     updates.splitEqually = body.splitEqually ?? false;
   }
 
-  if (body.weights) {
-    const weights = body.weights;
-    await withDbTransaction(async (tx) => {
+  if (body.weights || body.amountMinor !== undefined || body.splitEqually !== undefined) {
+    const error = await withDbTransaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(schema.entries)
+        .where(eq(schema.entries.id, eid))
+        .for("update");
+      if (!current) {
+        return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
+      }
+      const currentWeights = await tx.query.entryWeights.findMany({
+        where: (weight, { eq }) => eq(weight.entryId, eid),
+      });
+      const weights = body.weights ?? currentWeights;
+      if (body.weights) {
+        const currentIds = new Set(currentWeights.map(({ membershipId }) => membershipId));
+        const added = weights
+          .map(({ membershipId }) => membershipId)
+          .filter((id) => !currentIds.has(id));
+        if (!(await areActiveAttendees(roomId, added, tx))) {
+          return createResponse({
+            code: ApiResponseCode.InvalidRequest,
+            message: "One or more attendees are not active members of this room.",
+          });
+        }
+      }
+      const splitEqually = body.splitEqually ?? (body.weights ? false : current.splitEqually);
+      if (!isValidAmountSplit(weights, body.amountMinor ?? current.amountMinor, splitEqually)) {
+        return createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Shares must add up to the bill total.",
+        });
+      }
       await tx.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
-      await replaceEntryWeights(eid, weights, tx);
+      if (body.weights) await replaceEntryWeights(eid, body.weights, tx);
     });
+    if (error) return error;
   } else if (Object.keys(updates).length > 1) {
     await db.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
   }

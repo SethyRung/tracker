@@ -63,6 +63,7 @@ export async function settleRoom(
           entryId: schema.entryWeights.entryId,
           membershipId: schema.entryWeights.membershipId,
           weightBps: schema.entryWeights.weightBps,
+          shareMinor: schema.entryWeights.shareMinor,
         })
         .from(schema.entryWeights)
         .where(
@@ -73,10 +74,10 @@ export async function settleRoom(
         )
     : [];
 
-  const weightsByEntry = new Map<string, Array<{ membershipId: string; weightBps: number }>>();
+  const weightsByEntry = new Map<string, Array<(typeof finalWeightRows)[number]>>();
   for (const w of finalWeightRows) {
     const list = weightsByEntry.get(w.entryId) ?? [];
-    list.push({ membershipId: w.membershipId, weightBps: w.weightBps });
+    list.push(w);
     weightsByEntry.set(w.entryId, list);
   }
 

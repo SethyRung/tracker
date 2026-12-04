@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import type { Transaction } from "./db-transaction";
+import type { SnapshotEntry } from "../../shared/utils/recurring";
 
 export async function findRoomEntry(roomId: string, entryId: string) {
   return db.query.entries.findFirst({
@@ -35,10 +36,11 @@ export function entryMutationForbiddenMessage(
 export async function areActiveAttendees(
   roomId: string,
   membershipIds: readonly string[],
+  database: typeof db | Transaction = db,
 ): Promise<boolean> {
   const attendeeIds = new Set(membershipIds);
   if (attendeeIds.size === 0) return true;
-  const active = await db.query.roomMemberships.findMany({
+  const active = await database.query.roomMemberships.findMany({
     columns: { id: true },
     where: (m, { eq, and, inArray }) =>
       and(eq(m.roomId, roomId), eq(m.isActive, true), inArray(m.id, [...attendeeIds])),
@@ -48,16 +50,17 @@ export async function areActiveAttendees(
 
 export async function replaceEntryWeights(
   entryId: string,
-  weights: Array<{ membershipId: string; weightBps: number }>,
+  weights: SnapshotEntry[],
   tx: Transaction,
 ) {
   await tx.delete(schema.entryWeights).where(eq(schema.entryWeights.entryId, entryId));
   if (weights.length === 0) return;
   await tx.insert(schema.entryWeights).values(
-    weights.map((w) => ({
+    weights.map(({ membershipId, weightBps, shareMinor }) => ({
       entryId,
-      membershipId: w.membershipId,
-      weightBps: w.weightBps,
+      membershipId,
+      weightBps,
+      shareMinor,
     })),
   );
 }

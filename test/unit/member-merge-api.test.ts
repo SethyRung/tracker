@@ -304,9 +304,13 @@ describe("merge room members", () => {
     expect(payer?.nickname || payer?.userName).toBe(expected);
   });
 
-  it("preserves the combined balance when both members shared a bill", async () => {
+  it.each([
+    [null, null, null],
+    [600, 400, 1000],
+  ])("preserves combined shares %s and %s on the same bill", async (source, target, combined) => {
     await client.exec(`INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 1000, '2026-06-10', 'placeholder-a', 'published', 'admin');
-      INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'placeholder-a', 5000), ('bill-a', 'member-a', 5000);`);
+      INSERT INTO entry_weights (entry_id, membership_id, weight_bps, share_minor)
+      VALUES ('bill-a', 'placeholder-a', 5000, ${source ?? "NULL"}), ('bill-a', 'member-a', 5000, ${target ?? "NULL"});`);
     const result = await merge({
       body: { sourceId: "placeholder-a", targetId: "member-a" },
     } as never);
@@ -314,7 +318,7 @@ describe("merge room members", () => {
     const view = await overview({ query: { month: "2026-06" } } as never);
     expect(view.data.entries[0]).toMatchObject({
       paidByMembershipId: "member-a",
-      weights: [{ membershipId: "member-a", weightBps: 10000 }],
+      weights: [{ membershipId: "member-a", weightBps: 10000, shareMinor: combined }],
     });
     expect(
       view.data.settlement.usd.members.find((member) => member.membershipId === "member-a")
