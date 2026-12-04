@@ -46,8 +46,6 @@ const props = defineProps<CategoryFormProps>();
 const emit = defineEmits<{ refresh: []; remove: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 const formId = useId();
-const fullscreenModal = resolveComponent("UModal");
-const legacyPanel = resolveComponent("Panel");
 
 const toast = useToast();
 const { user } = useUserSession();
