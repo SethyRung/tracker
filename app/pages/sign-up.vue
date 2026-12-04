@@ -7,7 +7,6 @@ const { t, locale } = useI18n();
 
 definePageMeta({
   layout: "auth",
-  colorMode: "light",
   auth: { only: "guest", redirectTo: "/" },
 });
 

@@ -26,8 +26,8 @@ export default defineNuxtConfig({
     strategy: "no_prefix",
   },
 
-  colorMode: {
-    preference: "light",
+  ui: {
+    colorMode: false,
   },
 
   icon: {
