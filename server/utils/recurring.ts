@@ -1,6 +1,20 @@
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { withDbTransaction } from "./db-transaction";
+import type { SnapshotEntry } from "../../shared/utils/recurring";
+
+type TemplateSplit = Pick<TemplateRef, "amountMinor" | "memberSnapshot" | "splitEqually">;
+
+export function resolveTemplateSplit(
+  current: TemplateSplit,
+  updates: Partial<TemplateSplit>,
+): TemplateSplit {
+  return {
+    amountMinor: updates.amountMinor ?? current.amountMinor,
+    memberSnapshot: updates.memberSnapshot ?? current.memberSnapshot,
+    splitEqually: updates.splitEqually ?? (updates.memberSnapshot ? false : current.splitEqually),
+  };
+}
 
 export interface MaterializeOptions {
   roomId?: string;
@@ -158,6 +172,7 @@ export async function materializeRecurringDrafts(
           entryId: planned.draft.id,
           membershipId: w.membershipId,
           weightBps: w.weightBps,
+          shareMinor: w.shareMinor,
         })),
       );
     });
@@ -179,7 +194,7 @@ export interface TemplateRef {
   currency: "USD" | "KHR";
   amountMinor: number;
   paidByMembershipId: string | null;
-  memberSnapshot: Array<{ membershipId: string; weightBps: number }>;
+  memberSnapshot: SnapshotEntry[];
   splitEqually: boolean;
 }
 
@@ -206,7 +221,7 @@ export async function syncEntryToTemplate(
   template: TemplateRef,
 ): Promise<{
   entry: NonNullable<Awaited<ReturnType<typeof db.query.entries.findFirst>>>;
-  weights: Array<{ membershipId: string; weightBps: number }>;
+  weights: SnapshotEntry[];
 } | null> {
   const activeMembers = await db
     .select({ id: schema.roomMemberships.id })
@@ -250,5 +265,5 @@ export async function syncEntryToTemplate(
   const entry = await db.query.entries.findFirst({ where: (e, { eq }) => eq(e.id, entryId) });
   const weights = await findEntryWeights(entryId);
   if (!entry) return null;
-  return { entry, weights: weights as Array<{ membershipId: string; weightBps: number }> };
+  return { entry, weights };
 }

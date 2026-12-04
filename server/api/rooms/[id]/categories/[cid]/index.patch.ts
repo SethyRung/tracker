@@ -1,6 +1,8 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { isValidAmountSplit } from "../../../../../../shared/utils/recurring";
+import { resolveTemplateSplit } from "../../../../../utils/recurring";
 
 const memberSnapshotSchema = z
   .array(
@@ -12,6 +14,7 @@ const memberSnapshotSchema = z
           .int("Use at most two decimal places for shares")
           .min(0, "Shares cannot be negative")
           .max(BPS_TOTAL, "A share cannot exceed 100%"),
+        shareMinor: z.number().int().nonnegative().optional(),
       },
       "Pick a valid roommate",
     ),
@@ -162,18 +165,39 @@ export default defineEventHandler(async (event) => {
         });
       }
       createTemplate = parsed.data;
+      if (
+        !isValidAmountSplit(
+          createTemplate.memberSnapshot,
+          createTemplate.amountMinor,
+          createTemplate.splitEqually,
+        )
+      ) {
+        return createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Shares must add up to the bill total.",
+        });
+      }
     } else if (hasTemplateFields(body)) {
       templateUpdates = { updatedAt: new Date() };
       if (body.currency !== undefined) templateUpdates.currency = body.currency;
-      if (body.amountMinor !== undefined) templateUpdates.amountMinor = body.amountMinor;
       if (body.dayOfMonth !== undefined) templateUpdates.dayOfMonth = body.dayOfMonth;
       if (body.isActive !== undefined) templateUpdates.isActive = body.isActive;
       if (body.paidByMembershipId !== undefined) {
         templateUpdates.paidByMembershipId = body.paidByMembershipId ?? null;
       }
-      if (body.memberSnapshot !== undefined) templateUpdates.memberSnapshot = body.memberSnapshot;
-      if (body.splitEqually !== undefined || body.memberSnapshot) {
-        templateUpdates.splitEqually = body.splitEqually ?? false;
+      if (
+        body.amountMinor !== undefined ||
+        body.memberSnapshot ||
+        body.splitEqually !== undefined
+      ) {
+        const split = resolveTemplateSplit(existingTemplate, body);
+        if (!isValidAmountSplit(split.memberSnapshot, split.amountMinor, split.splitEqually)) {
+          return createResponse({
+            code: ApiResponseCode.InvalidRequest,
+            message: "Shares must add up to the bill total.",
+          });
+        }
+        Object.assign(templateUpdates, split);
       }
     }
   }

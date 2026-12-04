@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { isValidAmountSplit } from "../../../../../../shared/utils/recurring";
+import { resolveTemplateSplit } from "../../../../../utils/recurring";
 
 const memberSnapshotEntrySchema = z.object(
   {
@@ -10,6 +12,7 @@ const memberSnapshotEntrySchema = z.object(
       .int("Use at most two decimal places for shares")
       .min(0, "Shares cannot be negative")
       .max(BPS_TOTAL, "A share cannot exceed 100%"),
+    shareMinor: z.number().int().nonnegative().optional(),
   },
   "Pick a valid roommate",
 );
@@ -70,7 +73,6 @@ export default defineEventHandler(async (event) => {
 
   const updates: Record<string, unknown> = { updatedAt: new Date() };
   if (body.currency !== undefined) updates.currency = body.currency;
-  if (body.amountMinor !== undefined) updates.amountMinor = body.amountMinor;
   if (body.dayOfMonth !== undefined) updates.dayOfMonth = body.dayOfMonth;
   if (body.isActive !== undefined) updates.isActive = body.isActive;
   if (body.paidByMembershipId !== undefined) {
@@ -85,9 +87,21 @@ export default defineEventHandler(async (event) => {
     }
     updates.paidByMembershipId = body.paidByMembershipId ?? null;
   }
-  if (body.memberSnapshot !== undefined) updates.memberSnapshot = body.memberSnapshot;
-  if (body.splitEqually !== undefined || body.memberSnapshot) {
-    updates.splitEqually = body.splitEqually ?? false;
+  if (body.amountMinor !== undefined || body.memberSnapshot || body.splitEqually !== undefined) {
+    const current = await db.query.recurringTemplates.findFirst({
+      where: (template, { and, eq }) => and(eq(template.id, tid), eq(template.roomId, roomId)),
+    });
+    if (!current) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Template not found" });
+    }
+    const split = resolveTemplateSplit(current, body);
+    if (!isValidAmountSplit(split.memberSnapshot, split.amountMinor, split.splitEqually)) {
+      return createResponse({
+        code: ApiResponseCode.InvalidRequest,
+        message: "Shares must add up to the bill total.",
+      });
+    }
+    Object.assign(updates, split);
   }
 
   await db

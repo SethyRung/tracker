@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { isValidAmountSplit } from "../../../../../shared/utils/recurring";
 
 const memberSnapshotSchema = z
   .array(
@@ -12,6 +13,7 @@ const memberSnapshotSchema = z
           .int("Use at most two decimal places for shares")
           .min(0, "Shares cannot be negative")
           .max(BPS_TOTAL, "A share cannot exceed 100%"),
+        shareMinor: z.number().int().nonnegative().optional(),
       },
       "Pick a valid roommate",
     ),
@@ -122,6 +124,16 @@ export default defineEventHandler(async (event) => {
     .where(eq(schema.categories.roomId, roomId));
 
   const template = body.recurringType === "recurring" ? templateFields.parse(body) : null;
+
+  if (
+    template &&
+    !isValidAmountSplit(template.memberSnapshot, template.amountMinor, template.splitEqually)
+  ) {
+    return createResponse({
+      code: ApiResponseCode.InvalidRequest,
+      message: "Shares must add up to the bill total.",
+    });
+  }
 
   if (template?.paidByMembershipId) {
     const payer = await findActiveRoomMember(roomId, template.paidByMembershipId);

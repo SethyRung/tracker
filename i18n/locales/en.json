@@ -64,7 +64,6 @@
     "pick_who_pays": "Pick who pays",
     "enter_a_valid_amount": "Enter a valid amount",
     "amount_must_be_greater_than_0": "Amount must be greater than 0",
-    "shares_must_total_100": "Shares must total 100%",
     "shares_must_match_bill": "Shares must add up to the bill total",
     "allocated_amount": "{allocated} of {total} allocated",
     "please_try_again": "Please try again.",
@@ -73,7 +72,6 @@
     "this_data_will_be_permanently_removed_from_the_room": "This data will be permanently removed from the room.",
     "former_roommate": "Former roommate",
     "month_reopened": "Month reopened",
-    "reset_to_equal": "Reset to equal",
     "verify_your_email_to_invite_roommates": "Verify your email to invite roommates"
   },
   "account": {
@@ -496,7 +494,6 @@
     "posted_on": "Posted {date}",
     "remove_category": "Remove {name}?",
     "split_equally": "Split equally",
-    "allocated_share": "{percent}% allocated",
     "unlimited_rule_hint": "Log any number of bills. Set the split on each bill.",
     "once_rule_hint": "Log one bill per month. Edit that bill if it changes.",
     "recurring_rule_hint": "Active templates auto-post on the first of each month at midnight (ICT).",
@@ -628,7 +625,6 @@
     "no_bills_in_closed_month": "There are no bills in this closed month.",
     "excluded": "Excluded",
     "could_not_reset_entry": "Could not reset entry.",
-    "split_ratio": "{ratio} split",
     "one_person": "1 person",
     "equal_split_people": "Equal · {count} people",
     "custom_split_people": "Custom · {count} people",

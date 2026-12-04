@@ -31,7 +31,7 @@ export interface DraftRow {
 
 export interface PlannedDraft {
   draft: DraftRow;
-  weights: Array<{ membershipId: string; weightBps: number }>;
+  weights: SnapshotEntry[];
 }
 
 export interface PlanDraftOptions {
@@ -51,6 +51,16 @@ export function pruneSnapshot(
   if (kept.length === 0) return null;
   if (splitEqually) return equalSplitSnapshot(kept.map(({ membershipId }) => membershipId));
   if (kept.length === snapshot.length) return kept;
+
+  if (snapshot.every(({ shareMinor }) => shareMinor != null)) {
+    const shares = kept.map(({ shareMinor }) => shareMinor!);
+    const amount = snapshot.reduce((sum, row) => sum + row.shareMinor!, 0);
+    if (amount > 0 && shares.every((share) => share === 0)) return null;
+    const prorated = allocateProportionally(amount, shares);
+    return amountSplitSnapshot(
+      new Map(kept.map(({ membershipId }, index) => [membershipId, prorated[index]!])),
+    );
+  }
 
   const rawTotal = kept.reduce((s, e) => s + e.weightBps, 0);
   if (rawTotal === 0) return null;

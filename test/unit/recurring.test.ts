@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   alreadyMaterialized,
+  amountSplitSnapshot,
   equalSplitSnapshot,
   planDraftForTemplate,
   pruneSnapshot,
@@ -25,6 +26,18 @@ const template = (overrides: Partial<TemplateSnapshotInput> = {}): TemplateSnaps
 
 describe("recurring templates", () => {
   describe("pruneSnapshot", () => {
+    it("reallocates a departing member's exact share using the remaining amounts", () => {
+      const amounts = amountSplitSnapshot(
+        new Map([
+          ["a", 70],
+          ["b", 10],
+          ["c", 20],
+        ]),
+      );
+      const remaining = pruneSnapshot(amounts, new Set(["b", "c"]));
+      expect(remaining?.map(({ shareMinor }) => shareMinor)).toEqual([33, 67]);
+    });
+
     it("returns the snapshot unchanged when every member is still active", () => {
       const result = pruneSnapshot(snapshot(["m_a", 5000], ["m_b", 5000]), new Set(["m_a", "m_b"]));
       expect(result).toEqual([

@@ -2,9 +2,7 @@
 import { CalendarDate } from "@internationalized/date";
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { bpsToPercent, percentToBps } from "#shared/types/weight";
-import { equalSplitSnapshot } from "#shared/utils/recurring";
-import { splitAmount } from "#shared/utils/settle";
+import { pruneSnapshot, type SnapshotEntry } from "#shared/utils/recurring";
 
 const { t, locale } = useI18n();
 
@@ -24,7 +22,7 @@ interface CategoryTemplate {
   isActive: boolean;
   paidByMembershipId?: string | null;
   splitEqually?: boolean;
-  memberSnapshot: Array<{ membershipId: string; weightBps: number }>;
+  memberSnapshot: SnapshotEntry[];
 }
 
 interface Category {
@@ -42,8 +40,6 @@ interface CategoryFormProps {
   fullscreen?: boolean;
   readonly?: boolean;
 }
-
-type Weight = { membershipId: string; weightBps: number };
 
 const props = defineProps<CategoryFormProps>();
 const emit = defineEmits<{ refresh: []; remove: [] }>();
@@ -159,11 +155,6 @@ const state = reactive<Partial<Schema> & { attendees: string[] }>({
   attendees: [],
 });
 
-const weights = ref<Weight[]>([]);
-const splitEqually = ref(false);
-const approximateSplit = computed(
-  () => splitEqually.value && weights.value.length > 0 && BPS_TOTAL % weights.value.length !== 0,
-);
 const hydrating = ref(false);
 const submitting = ref(false);
 
@@ -276,28 +267,6 @@ const typeHelp = computed(() => {
   }
 });
 
-const shareState = computed(() => {
-  const totalBps = weights.value.reduce((sum, weight) => sum + weight.weightBps, 0);
-  const current = bpsToPercent(totalBps);
-  const valid = totalBps === BPS_TOTAL;
-  const currentLabel = Number.isInteger(current) ? String(current) : current.toFixed(2);
-  return {
-    valid,
-    message: valid ? undefined : t("categories.allocated_share", { percent: currentLabel }),
-    label: props.fullscreen
-      ? t("categories.allocated_share", { percent: currentLabel })
-      : valid
-        ? "Total: 100% (Balanced)"
-        : `Total: ${currentLabel}% (Unbalanced)`,
-    color: (valid ? "success" : "error") as "success" | "error",
-    icon: valid ? "i-lucide-circle-check" : "i-lucide-circle-alert",
-  };
-});
-
-const equalLabel = computed(() =>
-  (state.attendees?.length ?? 0) === 2 ? "Reset to equal (50/50)" : t("common.reset_to_equal"),
-);
-
 function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
   return formatMoney({ amount_minor: amountMinor, currency });
 }
@@ -310,30 +279,19 @@ const saveLabel = computed(() => {
 
 function joinedTime(membershipId: string) {
   const raw = memberById.value.get(membershipId)?.joinedAt;
-  const time = raw ? new Date(raw).getTime() : Number.NaN;
-  return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
+  return raw ? new Date(raw).getTime() : Number.NaN;
 }
 
-const shareByMember = computed(() =>
-  splitAmount(
-    {
-      amountMinor: toAmountMinor(activeCurrency.value, state.amountMajor ?? 0),
-      weights: weights.value,
-      splitEqually: splitEqually.value,
-    },
-    joinedTime,
-  ),
-);
+const { shareState, shareValue, setShare, loadShares, resetShares, splitEqually, splitWeights } =
+  useBillShares(
+    () => state.attendees ?? [],
+    () => activeCurrency.value,
+    () => state.amountMajor,
+  );
 
-function shareText(membershipId: string, included: boolean) {
-  if (!included) return "Excluded";
-  return `${moneyLabel(shareByMember.value.get(membershipId) ?? 0)} share`;
-}
-
-function equalSplit() {
-  splitEqually.value = true;
-  weights.value = equalSplitSnapshot(weights.value.map(({ membershipId }) => membershipId));
-}
+watch(activeCurrency, () => {
+  if (!hydrating.value) resetShares();
+});
 
 function defaultPayerId() {
   return props.members.find((member) => isYou(member))?.id ?? props.members[0]?.id;
@@ -344,26 +302,12 @@ function isAttendee(id: string) {
 }
 
 watch(
-  () => state.attendees,
-  (ids = []) => {
-    weights.value = ids.map(
-      (membershipId) =>
-        weights.value.find((weight) => weight.membershipId === membershipId) ?? {
-          membershipId,
-          weightBps: 0,
-        },
-    );
-    if (!hydrating.value) equalSplit();
-  },
-);
-
-watch(
   () => state.recurringType,
   (type) => {
     if (hydrating.value) return;
     if (type !== "recurring") {
       state.attendees = [];
-      weights.value = [];
+      resetShares();
       return;
     }
     if (!state.paidByMembershipId) state.paidByMembershipId = defaultPayerId();
@@ -379,25 +323,6 @@ function setIncluded(membershipId: string, value: boolean | "indeterminate") {
   if (value === true) selected.add(membershipId);
   else selected.delete(membershipId);
   state.attendees = props.members.map((member) => member.id).filter((id) => selected.has(id));
-}
-
-function setPercent(membershipId: string, value: string | number | null) {
-  const row = weights.value.find((weight) => weight.membershipId === membershipId);
-  if (!row) return;
-  splitEqually.value = false;
-  const percent = Number(value);
-  row.weightBps = Math.min(
-    BPS_TOTAL,
-    Math.max(0, percentToBps(Number.isFinite(percent) ? percent : 0)),
-  );
-}
-
-function weightPercent(membershipId: string) {
-  if (splitEqually.value && isAttendee(membershipId)) {
-    return Number((100 / weights.value.length).toFixed(2));
-  }
-  const bps = weights.value.find((weight) => weight.membershipId === membershipId)?.weightBps ?? 0;
-  return bpsToPercent(bps);
 }
 
 function hydrate(apply: () => void) {
@@ -419,7 +344,7 @@ function reset() {
     state.paidByMembershipId = defaultPayerId();
     state.syncCurrentEntry = false;
     state.attendees = [];
-    weights.value = [];
+    resetShares();
   });
 }
 
@@ -429,18 +354,17 @@ function populate(category: Category) {
     state.recurringType = category.recurringType;
     state.syncCurrentEntry = false;
     const template = category.template;
-    splitEqually.value = template?.splitEqually ?? false;
     if (category.recurringType === "recurring" && template) {
       state.currency = template.currency;
       state.amountMajor = toAmountMajor(template.currency, template.amountMinor);
       state.dayOfMonth = template.dayOfMonth;
       state.isActive = template.isActive;
       state.paidByMembershipId = template.paidByMembershipId ?? defaultPayerId();
-      weights.value = template.memberSnapshot.map(({ membershipId, weightBps }) => ({
-        membershipId,
-        weightBps,
-      }));
-      state.attendees = weights.value.map((weight) => weight.membershipId);
+      const active = new Set(props.members.map(({ id }) => id));
+      const weights = pruneSnapshot(template.memberSnapshot, active, template.splitEqually);
+      state.attendees = weights?.map(({ membershipId }) => membershipId) ?? [...active];
+      if (weights) loadShares({ ...template, weights }, joinedTime);
+      else resetShares();
       return;
     }
     state.currency = defaultCurrency();
@@ -449,7 +373,7 @@ function populate(category: Category) {
     state.isActive = true;
     state.paidByMembershipId = defaultPayerId();
     state.attendees = [];
-    weights.value = [];
+    resetShares();
   });
 }
 
@@ -501,8 +425,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (isRecurring(data) && !shareState.value.valid) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: t("common.shares_must_total_100"),
-      description: shareState.value.message,
+      title: t("common.shares_must_match_bill"),
+      description: shareState.value.label,
     });
     return;
   }
@@ -518,10 +442,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         isActive: data.isActive,
         paidByMembershipId: data.paidByMembershipId,
         splitEqually: splitEqually.value,
-        memberSnapshot: weights.value.map(({ membershipId, weightBps }) => ({
-          membershipId,
-          weightBps,
-        })),
+        memberSnapshot: splitWeights(),
       }
     : { name: data.name, recurringType: data.recurringType };
 
@@ -814,12 +735,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   </p>
                   <UButton
                     v-if="!readonly"
-                    :label="fullscreen ? $t('categories.split_equally') : equalLabel"
+                    :label="$t('categories.split_equally')"
                     :size="fullscreen ? 'sm' : 'xs'"
                     :color="fullscreen ? 'primary' : 'neutral'"
                     variant="ghost"
-                    :disabled="!weights.length"
-                    @click="equalSplit"
+                    :disabled="!state.attendees?.length"
+                    @click="resetShares"
                   />
                 </div>
 
@@ -863,37 +784,28 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                             {{ $t("common.you_2") }}
                           </span>
                         </p>
-                        <p v-if="!fullscreen" class="font-sans text-muted">
-                          {{ shareText(member.id, isAttendee(member.id)) }}
-                        </p>
                       </div>
                     </div>
 
-                    <div class="flex shrink-0 items-center gap-1">
-                      <span
-                        v-if="approximateSplit && isAttendee(member.id)"
-                        class="text-xs text-dimmed"
-                      >
-                        ≈
-                      </span>
+                    <span v-if="!isAttendee(member.id)" class="text-xs text-dimmed">
+                      {{ $t("entries.excluded") }}
+                    </span>
+                    <div v-else class="flex shrink-0 items-center gap-1.5">
+                      <span class="font-sans text-xs text-dimmed">{{ currencySymbol }}</span>
                       <UInput
                         type="number"
                         min="0"
-                        max="100"
-                        step="0.01"
-                        inputmode="decimal"
-                        :aria-label="`${memberName(member)} (%)`"
-                        :model-value="weightPercent(member.id)"
-                        :disabled="readonly || !isAttendee(member.id)"
+                        :step="activeCurrency === 'KHR' ? 1 : 0.01"
+                        :inputmode="activeCurrency === 'KHR' ? 'numeric' : 'decimal'"
+                        :aria-label="memberName(member)"
+                        :model-value="shareValue(member.id)"
+                        :disabled="readonly"
                         :ui="{
-                          root: 'w-20',
-                          base: fullscreen
-                            ? 'min-h-11 text-center font-semibold'
-                            : 'text-center font-sans font-bold',
+                          root: 'w-24',
+                          base: 'min-h-11 text-end font-semibold tabular-nums',
                         }"
-                        @update:model-value="setPercent(member.id, $event)"
+                        @update:model-value="setShare(member.id, $event)"
                       />
-                      <span class="font-sans text-xs text-dimmed">%</span>
                     </div>
                   </li>
                 </ul>
@@ -909,7 +821,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     :class="{ 'text-success': shareState.valid }"
                   />
                   {{ shareState.label }}
-                  <span v-if="!shareState.valid">{{ $t("common.shares_must_total_100") }}</span>
+                  <span v-if="!shareState.valid">{{ $t("common.shares_must_match_bill") }}</span>
                 </p>
 
                 <div
@@ -920,7 +832,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     $t("common.allocation_status")
                   }}</span>
                   <UBadge
-                    :color="shareState.color"
+                    :color="shareState.valid ? 'success' : 'error'"
                     :icon="shareState.icon"
                     :label="shareState.label"
                     variant="subtle"

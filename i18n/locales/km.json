@@ -64,7 +64,6 @@
     "pick_who_pays": "ជ្រើសរើសអ្នកបង់ប្រាក់",
     "enter_a_valid_amount": "សូមបញ្ចូលចំនួនទឹកប្រាក់ឱ្យបានត្រឹមត្រូវ",
     "amount_must_be_greater_than_0": "ចំនួនទឹកប្រាក់ត្រូវធំជាង ០",
-    "shares_must_total_100": "ចំណែកសរុបត្រូវស្មើ ១០០%",
     "shares_must_match_bill": "ចំណែកសរុបត្រូវស្មើនឹងចំនួនទឹកប្រាក់សរុបនៃវិក្កយបត្រ",
     "allocated_amount": "បានបែងចែក {allocated} នៃ {total}",
     "please_try_again": "សូមព្យាយាមម្ដងទៀត។",
@@ -73,7 +72,6 @@
     "this_data_will_be_permanently_removed_from_the_room": "ទិន្នន័យនេះនឹងត្រូវលុបចេញពីបន្ទប់ជាអចិន្ត្រៃយ៍។",
     "former_roommate": "អតីតអ្នករួមបន្ទប់",
     "month_reopened": "បានបើកខែឡើងវិញហើយ",
-    "reset_to_equal": "កំណត់ចំណែកស្មើគ្នាឡើងវិញ",
     "verify_your_email_to_invite_roommates": "ផ្ទៀងផ្ទាត់អ៊ីមែលរបស់អ្នកដើម្បីអញ្ជើញអ្នករួមបន្ទប់"
   },
   "account": {
@@ -496,7 +494,6 @@
     "posted_on": "បានចុះបញ្ជីនៅ {date}",
     "remove_category": "លុប {name} មែនទេ?",
     "split_equally": "ចែកស្មើគ្នា",
-    "allocated_share": "បានបែងចែក {percent}%",
     "unlimited_rule_hint": "កត់ត្រាវិក្កយបត្របានគ្រប់ចំនួន។ កំណត់ការបែងចែកលើវិក្កយបត្រនីមួយៗ។",
     "once_rule_hint": "កត់ត្រាបានមួយវិក្កយបត្រក្នុងមួយខែ។ កែសម្រួលវិក្កយបត្រនោះបើមានការផ្លាស់ប្ដូរ។",
     "recurring_rule_hint": "គំរូសកម្មចុះបញ្ជីស្វ័យប្រវត្តិនៅថ្ងៃទី ១ រៀងរាល់ខែ វេលាពាក់កណ្ដាលអធ្រាត្រ (ICT)។",
@@ -628,7 +625,6 @@
     "no_bills_in_closed_month": "មិនមានវិក្កយបត្រក្នុងខែដែលបានបិទនេះទេ។",
     "excluded": "មិនរាប់បញ្ចូល",
     "could_not_reset_entry": "មិនអាចកំណត់កំណត់ត្រាឡើងវិញបានទេ។",
-    "split_ratio": "បែងចែក {ratio}",
     "one_person": "១ នាក់",
     "equal_split_people": "ស្មើគ្នា · {count} នាក់",
     "custom_split_people": "កំណត់ផ្ទាល់ · {count} នាក់",
