@@ -10,7 +10,7 @@ export function useRoomMemberships() {
   const rooms = computed(() => (isSuccessResponse(data.value) ? data.value.data : []));
 
   const route = useRoute();
-  const currentRoomId = computed(() => (route.params.roomId as string | undefined) ?? null);
+  const currentRoomId = computed(() => (route.params.id as string | undefined) ?? null);
   const currentRoom = computed(() => rooms.value.find((r) => r.id === currentRoomId.value) ?? null);
   const currentRole = computed(() => currentRoom.value?.role ?? null);
 

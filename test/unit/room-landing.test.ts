@@ -8,8 +8,8 @@ describe("resolveRoomLanding", () => {
     expect(resolveRoomLanding([])).toBe("/rooms/onboarding");
   });
 
-  it("routes straight to the only room's dashboard when there is exactly one membership", () => {
-    expect(resolveRoomLanding([ms("r1")])).toBe("/rooms/r1/dashboard");
+  it("routes straight to the only room when there is exactly one membership", () => {
+    expect(resolveRoomLanding([ms("r1")])).toBe("/rooms/r1");
   });
 
   it("routes to the chooser when there are multiple memberships", () => {

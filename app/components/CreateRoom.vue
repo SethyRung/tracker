@@ -76,7 +76,7 @@ async function onSubmit() {
     }
 
     await Promise.all([fetchSession({ force: true }), refresh()]);
-    await navigateTo(`/rooms/${createdRoomId.value}/dashboard`);
+    await navigateTo(`/rooms/${createdRoomId.value}`);
     open.value = false;
   } catch (error) {
     submitError.value = getErrorMessage(error, t("rooms.could_not_create_this_room"));
