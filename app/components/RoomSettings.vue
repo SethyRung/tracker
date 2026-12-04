@@ -24,7 +24,6 @@ const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ refresh: []; manageMembers: [] }>();
 
 const { t } = useI18n();
-const { user } = useUserSession();
 const { refresh: refreshRooms } = useRoomMemberships();
 const lastRoomId = useLastRoomId();
 const toast = useToast();
@@ -79,9 +78,8 @@ const currencyItems = computed(() => [
 ]);
 
 const isAdmin = computed(() => props.room.role === "admin");
-const emailVerified = computed(() => user.value?.emailVerified === true);
 const isSoleMember = computed(() => props.room.memberCount === 1);
-const canDelete = computed(() => isAdmin.value && emailVerified.value && isSoleMember.value);
+const canDelete = computed(() => isAdmin.value && isSoleMember.value);
 const roomDirty = computed(
   () =>
     isAdmin.value &&
@@ -419,17 +417,6 @@ async function onDeleted() {
           </p>
 
           <div class="space-y-2 rounded-xl bg-elevated px-3 py-2.5 text-xs">
-            <div class="flex items-center gap-2">
-              <UIcon
-                :name="emailVerified ? 'i-lucide-check' : 'i-lucide-lock'"
-                class="size-4 shrink-0"
-                :class="emailVerified ? 'text-success' : 'text-muted'"
-              />
-              <span :class="emailVerified ? 'font-medium text-highlighted' : 'text-toned'">
-                {{ $t(emailVerified ? "rooms.email_verified" : "rooms.verify_email_first") }}
-              </span>
-            </div>
-
             <div class="flex items-center justify-between gap-2">
               <span class="flex min-w-0 items-center gap-2">
                 <UIcon

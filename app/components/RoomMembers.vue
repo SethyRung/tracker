@@ -24,7 +24,6 @@ const removeOpen = ref(false);
 const selected = shallowRef<MemberRow | null>(null);
 
 const isAdmin = computed(() => props.room.role === "admin");
-const canInvite = computed(() => isAdmin.value && user.value?.emailVerified === true);
 const {
   data,
   status,
@@ -335,7 +334,7 @@ watch(
         :member="selected"
         @refresh="refresh"
       />
-      <MembersInviteModal v-if="canInvite" v-model:open="inviteOpen" :room-id="room.id" />
+      <MembersInviteModal v-if="isAdmin" v-model:open="inviteOpen" :room-id="room.id" />
       <MergeMemberForm
         v-if="isAdmin"
         v-model:open="mergeOpen"
@@ -363,13 +362,9 @@ watch(
       <div
         class="mx-auto grid w-full max-w-xl grid-cols-1 gap-2 [@media(max-height:600px)]:grid-cols-2"
       >
-        <p v-if="!canInvite" class="col-span-full text-sm text-muted">
-          {{ $t("common.verify_your_email_to_invite_roommates") }}
-        </p>
         <UButton
           icon="i-lucide-user-plus"
           :label="$t('common.invite_roommate')"
-          :disabled="!canInvite"
           size="lg"
           block
           class="min-h-11"

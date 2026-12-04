@@ -128,12 +128,6 @@ const sessionStarted = computed(() =>
     : null,
 );
 
-const verificationBadge = computed(() => ({
-  label: user.value?.emailVerified ? t("account.verified") : t("common.email_unverified"),
-  icon: user.value?.emailVerified ? "i-lucide-check" : "i-lucide-mail",
-  color: user.value?.emailVerified ? ("success" as const) : ("warning" as const),
-}));
-
 watch(
   account,
   (value) => {
@@ -419,17 +413,7 @@ async function signOutAllDevices() {
               />
 
               <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <p class="truncate text-base font-bold text-highlighted">{{ account.name }}</p>
-                  <UBadge
-                    :label="verificationBadge.label"
-                    :icon="verificationBadge.icon"
-                    :color="verificationBadge.color"
-                    variant="subtle"
-                    size="xs"
-                    class="rounded-full"
-                  />
-                </div>
+                <p class="truncate text-base font-bold text-highlighted">{{ account.name }}</p>
 
                 <p class="truncate text-xs text-muted">{{ account.email }}</p>
 
