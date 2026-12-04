@@ -24,29 +24,33 @@ const faqs = [
 </script>
 
 <template>
-  <UContainer id="faq" class="scroll-mt-20 py-8">
-    <UCard :ui="{ body: 'p-4 sm:p-6' }">
-      <div class="mx-auto flex w-full max-w-(--ui-container) flex-col gap-8">
-        <div>
+  <section id="faq" class="scroll-mt-20 bg-default py-12 sm:py-16 lg:py-20">
+    <UContainer>
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+        <div class="lg:col-span-4">
           <h2
-            class="text-left font-serif text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
+            class="font-serif text-2xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
           >
             Frequently asked questions
           </h2>
+          <p class="mt-2 text-sm text-muted">
+            Everything you need to know about splitting household bills.
+          </p>
         </div>
 
-        <UAccordion
-          :items="faqs"
-          class="mx-auto max-w-3xl"
-          :ui="{
-            root: 'space-y-2',
-            item: 'rounded-lg border border-default last:border-b',
-            trigger:
-              'px-3.5 py-3 text-sm font-semibold text-highlighted hover:bg-muted sm:px-4 sm:text-base',
-            body: 'border-t border-default bg-muted p-3.5 sm:p-4',
-          }"
-        />
+        <div class="lg:col-span-8">
+          <UAccordion
+            :items="faqs"
+            :ui="{
+              root: 'divide-y divide-default rounded-xl border border-default bg-default',
+              item: 'border-none',
+              trigger:
+                'px-4 py-3.5 text-sm font-semibold text-highlighted hover:bg-muted sm:px-5 sm:text-base',
+              body: 'px-4 pb-4 text-sm leading-relaxed text-muted sm:px-5',
+            }"
+          />
+        </div>
       </div>
-    </UCard>
-  </UContainer>
+    </UContainer>
+  </section>
 </template>

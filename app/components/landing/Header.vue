@@ -5,7 +5,7 @@ const { loggedIn } = useUserSession();
 const menuOpen = ref(false);
 
 const primaryCta = computed(() =>
-  loggedIn.value ? { to: "/rooms", label: "Your rooms" } : { to: "/sign-in", label: "Get started" },
+  loggedIn.value ? { to: "/rooms", label: "Your rooms" } : { to: "/sign-up", label: "Get started" },
 );
 
 const navItems: NavigationMenuItem[] = [
@@ -19,18 +19,36 @@ const navItems: NavigationMenuItem[] = [
 <template>
   <UHeader
     v-model:open="menuOpen"
-    title="Tracker"
     mode="slideover"
     :toggle="{ size: 'md', class: 'size-9 justify-center' }"
     :ui="{
-      root: 'border-b border-default bg-default/95 backdrop-blur-md',
-      right: 'gap-1.5',
+      root: 'border-b border-default bg-default/90 backdrop-blur-md',
+      title: 'font-serif text-lg font-bold tracking-tight text-highlighted',
+      right: 'gap-2',
     }"
   >
+    <template #left>
+      <NuxtLink
+        to="/"
+        class="flex items-center gap-3 font-serif text-2xl font-bold text-highlighted"
+      >
+        <img src="/logo.svg" alt="" width="28" height="28" />
+        Tracker
+      </NuxtLink>
+    </template>
+
     <UNavigationMenu :items="navItems" color="neutral" variant="link" />
 
     <template #right>
-      <span class="mx-1 hidden h-5 w-px bg-accented lg:block" />
+      <UButton
+        v-if="!loggedIn"
+        to="/sign-in"
+        label="Sign in"
+        color="neutral"
+        variant="ghost"
+        size="md"
+        class="hidden h-9 justify-center px-3 sm:inline-flex"
+      />
 
       <UButton
         :to="primaryCta.to"
@@ -42,7 +60,9 @@ const navItems: NavigationMenuItem[] = [
     </template>
 
     <template #body>
-      <p class="mb-3 font-sans text-xs tracking-wider text-muted uppercase">Explore Tracker</p>
+      <p class="mb-3 font-sans text-xs font-medium tracking-wider text-muted uppercase">
+        Explore Tracker
+      </p>
 
       <UNavigationMenu
         :items="navItems"
@@ -56,13 +76,25 @@ const navItems: NavigationMenuItem[] = [
         }"
       />
 
-      <UButton
-        :to="primaryCta.to"
-        :label="primaryCta.label"
-        trailing-icon="i-lucide-arrow-right"
-        size="lg"
-        class="mt-6 w-full justify-center"
-      />
+      <div class="mt-6 space-y-2.5">
+        <UButton
+          :to="primaryCta.to"
+          :label="primaryCta.label"
+          size="lg"
+          block
+          class="min-h-11 justify-center"
+        />
+        <UButton
+          v-if="!loggedIn"
+          to="/sign-in"
+          label="Sign in"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          block
+          class="min-h-11 justify-center"
+        />
+      </div>
     </template>
   </UHeader>
 </template>

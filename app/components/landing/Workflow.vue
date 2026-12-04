@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { StepperItem } from "@nuxt/ui";
-
 const steps = [
   {
     title: "Bring your people",
@@ -20,55 +18,66 @@ const steps = [
     icon: "i-lucide-handshake",
   },
 ];
-
-const stepperItems: StepperItem[] = steps.map(({ title, description }) => ({ title, description }));
 </script>
 
 <template>
-  <UContainer id="how-it-works" class="scroll-mt-20">
-    <UCard :ui="{ body: 'p-4 sm:p-6' }">
-      <div class="mx-auto flex w-full max-w-(--ui-container) flex-col gap-8">
-        <div>
-          <div class="mb-3">
-            <p class="font-sans text-xs font-medium tracking-wider text-dimmed uppercase">
-              Simple Workflow
-            </p>
-          </div>
+  <section
+    id="how-it-works"
+    class="scroll-mt-20 border-y border-default bg-muted py-12 sm:py-16 lg:py-20"
+  >
+    <UContainer>
+      <div class="max-w-2xl md:mx-auto md:text-center">
+        <p class="font-sans text-xs font-semibold tracking-wider text-toned uppercase">
+          Simple workflow
+        </p>
 
-          <h2
-            class="text-left font-serif text-xl font-bold tracking-tight text-pretty text-highlighted sm:text-3xl"
+        <h2
+          class="mt-2 font-serif text-2xl font-bold tracking-tight text-pretty text-highlighted sm:text-4xl"
+        >
+          How Tracker keeps it smooth
+        </h2>
+      </div>
+
+      <ol class="mt-8 space-y-4 md:hidden">
+        <li
+          v-for="(step, index) in steps"
+          :key="step.title"
+          class="flex items-start gap-3.5 rounded-xl border border-default bg-default p-4"
+        >
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-lg border border-default bg-muted font-sans text-xs font-semibold text-highlighted tabular-nums"
           >
-            How Tracker keeps it smooth
-          </h2>
-        </div>
+            {{ String(index + 1).padStart(2, "0") }}
+          </span>
 
-        <UStepper
-          :items="stepperItems"
-          orientation="vertical"
-          size="sm"
-          disabled
-          :ui="{
-            root: 'md:hidden',
-            title: 'font-bold text-highlighted',
-            description: 'text-muted',
-          }"
-        />
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm font-bold text-highlighted">{{ step.title }}</h3>
+            <p class="mt-1 text-xs leading-relaxed text-muted">{{ step.description }}</p>
+          </div>
+        </li>
+      </ol>
 
-        <div class="hidden gap-4 md:grid md:grid-cols-3">
-          <UCard v-for="(step, index) in steps" :key="step.title" :ui="{ body: 'p-5' }">
-            <span
-              class="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"
+      <div class="mt-10 hidden gap-6 md:grid md:grid-cols-3">
+        <div
+          v-for="(step, index) in steps"
+          :key="step.title"
+          class="rounded-xl border border-default bg-default p-6"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <p
+              class="font-sans text-xs font-semibold tracking-wider text-dimmed uppercase tabular-nums"
             >
-              <UIcon :name="step.icon" class="size-5" />
-            </span>
-            <p class="mt-4 font-sans text-xs tracking-wider text-dimmed uppercase">
               {{ String(index + 1).padStart(2, "0") }} · Step
             </p>
-            <h3 class="mt-2 text-base font-bold text-highlighted">{{ step.title }}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted">{{ step.description }}</p>
-          </UCard>
+            <span class="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
+              <UIcon :name="step.icon" class="size-5" />
+            </span>
+          </div>
+
+          <h3 class="mt-4 text-base font-bold text-highlighted">{{ step.title }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">{{ step.description }}</p>
         </div>
       </div>
-    </UCard>
-  </UContainer>
+    </UContainer>
+  </section>
 </template>

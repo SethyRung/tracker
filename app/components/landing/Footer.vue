@@ -13,7 +13,7 @@ const links = [
   <UFooter
     :ui="{
       root: 'border-t border-default bg-default',
-      top: 'py-6 lg:py-12',
+      top: 'py-6 lg:py-10',
       container:
         'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-default py-4 lg:flex lg:py-5',
       left: 'col-start-1 row-start-1 mt-0 justify-start',
@@ -29,14 +29,16 @@ const links = [
               to="/"
               class="inline-flex items-center gap-2 rounded-md outline-primary/50 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
-              <span class="text-base font-bold tracking-tight text-highlighted">Tracker</span>
+              <span class="font-serif text-base font-bold tracking-tight text-highlighted">
+                Tracker
+              </span>
             </NuxtLink>
             <p class="mt-2 text-sm text-balance text-muted">
               Shared bills, settled simply. Parallel USD and KHR ledgers.
             </p>
           </div>
 
-          <nav class="hidden items-center gap-x-6 lg:flex" aria-label="Footer">
+          <nav class="hidden items-center gap-x-6 lg:flex">
             <NuxtLink
               v-for="link in links"
               :key="link.to"
@@ -65,7 +67,6 @@ const links = [
         color="neutral"
         variant="ghost"
         size="sm"
-        aria-label="Open source on GitHub"
         :ui="{ label: 'hidden sm:inline' }"
       />
     </template>
