@@ -40,7 +40,7 @@ const filter = ref<Category["recurringType"] | "all">("all");
 const filters = computed(
   () =>
     [
-      { value: "all", label: t("categories.all") },
+      { value: "all", label: t("common.all") },
       { value: "recurring", label: t("common.recurring") },
       { value: "once", label: t("categories.once_mo") },
       { value: "unlimited", label: t("categories.unlimited") },
@@ -138,10 +138,10 @@ async function removeCategory(close: () => void) {
     close();
     formOpen.value = false;
     refreshRoom();
-    toast.add({ title: t("categories.category_removed"), color: "success" });
+    toast.add({ title: t("common.removed"), color: "success" });
   } catch (error) {
     toast.add({
-      title: t("categories.could_not_remove_category"),
+      title: t("common.could_not_remove"),
       description: getErrorMessage(error, t("common.try_again")),
       color: "error",
     });
@@ -164,7 +164,7 @@ async function removeCategory(close: () => void) {
         <UInput
           v-model="search"
           type="search"
-          :placeholder="$t('categories.search_categories')"
+          :placeholder="$t('common.search')"
           icon="i-lucide-search"
           color="neutral"
           size="lg"
@@ -188,7 +188,7 @@ async function removeCategory(close: () => void) {
 
         <UAlert
           v-if="status === 'error' || (status === 'success' && !categories)"
-          :title="$t('categories.could_not_load_categories')"
+          :title="$t('common.could_not_load')"
           color="error"
           variant="subtle"
           :actions="[
@@ -259,11 +259,7 @@ async function removeCategory(close: () => void) {
 
         <p v-else class="rounded-xl border border-default px-4 py-8 text-center text-sm text-muted">
           {{
-            $t(
-              activeSearch || filter !== "all"
-                ? "categories.no_matching_categories"
-                : "categories.no_categories",
-            )
+            $t(activeSearch || filter !== "all" ? "common.no_results" : "categories.no_categories")
           }}
         </p>
       </div>
@@ -281,7 +277,7 @@ async function removeCategory(close: () => void) {
 
       <RemoveModal
         v-model:open="removeOpen"
-        :title="$t('categories.remove_category', { name: editing?.name })"
+        :title="$t('common.remove_named', { name: editing?.name })"
         :description="
           $t('categories.existing_entries_keep_their_label_but_new_entries_can_t_use_this_categ')
         "

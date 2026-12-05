@@ -97,7 +97,7 @@ const schema = computed(() =>
     categoryId: z.string(t("entries.pick_a_category")).min(1, t("entries.pick_a_category")),
     paidByMembershipId: z.string(t("common.pick_who_pays")).min(1, t("common.pick_who_pays")),
     attendees: z
-      .array(z.string(t("entries.pick_a_roommate")), t("entries.pick_at_least_one_roommate"))
+      .array(z.string(t("common.choose_a_roommate")), t("entries.pick_at_least_one_roommate"))
       .min(1, t("entries.pick_at_least_one_roommate")),
   }),
 );
@@ -353,7 +353,7 @@ watch(
       });
     } else {
       toast.add({
-        title: t("entries.this_month_is_closed"),
+        title: t("common.month_closed"),
         description: t("entries.bills_cannot_be_added_to_a_closed_month"),
         color: "warning",
         icon: "i-lucide-lock",
@@ -417,12 +417,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     open.value = false;
     toast.add({
       icon: "i-lucide-circle-check",
-      title: editing ? t("entries.entry_updated") : t("entries.entry_created"),
+      title: t("common.saved"),
       color: "success",
     });
     emit("refresh");
   } catch (error) {
-    showError(error, t("entries.could_not_save_entry"));
+    showError(error, t("common.could_not_save"));
   } finally {
     submitting.value = false;
   }
@@ -638,7 +638,7 @@ async function resetToTemplate() {
                   {{ $t("common.split_with_roommates") }}
                 </p>
                 <UButton
-                  :label="$t('categories.split_equally')"
+                  :label="$t('common.split_equally')"
                   size="sm"
                   color="primary"
                   variant="ghost"
@@ -712,7 +712,7 @@ async function resetToTemplate() {
       <UButton
         type="submit"
         :form="formId"
-        :label="$t('entries.save_bill')"
+        :label="$t('common.save')"
         :loading="submitting"
         :disabled="!shareState.valid"
         size="lg"

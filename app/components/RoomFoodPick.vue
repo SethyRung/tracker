@@ -247,13 +247,13 @@ async function addDish() {
     } else {
       toast.add({
         color: "error",
-        title: res.status.message || t("food_pick.could_not_save_dish"),
+        title: res.status.message || t("common.could_not_save"),
       });
     }
   } catch (error) {
     toast.add({
       color: "error",
-      title: getErrorMessage(error, t("food_pick.could_not_save_dish")),
+      title: getErrorMessage(error, t("common.could_not_save")),
     });
   } finally {
     addingDish.value = false;
@@ -288,13 +288,13 @@ async function saveEdit(dishId: string) {
     } else {
       toast.add({
         color: "error",
-        title: res.status.message || t("food_pick.could_not_save_dish"),
+        title: res.status.message || t("common.could_not_save"),
       });
     }
   } catch (error) {
     toast.add({
       color: "error",
-      title: getErrorMessage(error, t("food_pick.could_not_save_dish")),
+      title: getErrorMessage(error, t("common.could_not_save")),
     });
   } finally {
     savingDish.value = false;
@@ -317,13 +317,13 @@ async function removeDish(dishId: string) {
     } else {
       toast.add({
         color: "error",
-        title: res.status.message || t("food_pick.could_not_remove_dish"),
+        title: res.status.message || t("common.could_not_remove"),
       });
     }
   } catch (error) {
     toast.add({
       color: "error",
-      title: getErrorMessage(error, t("food_pick.could_not_remove_dish")),
+      title: getErrorMessage(error, t("common.could_not_remove")),
     });
   } finally {
     deletingDishId.value = null;
@@ -359,7 +359,7 @@ async function spinWheel() {
   <ClientOnly>
     <UDrawer
       v-model:open="open"
-      :title="$t('food_pick.title')"
+      :title="$t('common.food_picker')"
       :description="$t('food_pick.subtitle')"
       handle-only
       fixed
@@ -376,9 +376,9 @@ async function spinWheel() {
             v-if="loadFailed"
             class="rounded-xl border border-default bg-muted px-4 py-6 text-center"
           >
-            <p class="text-sm font-medium text-highlighted">{{ $t("food_pick.could_not_load") }}</p>
+            <p class="text-sm font-medium text-highlighted">{{ $t("common.could_not_load") }}</p>
             <UButton
-              :label="$t('food_pick.retry')"
+              :label="$t('common.try_again')"
               color="neutral"
               variant="soft"
               size="sm"

@@ -148,10 +148,10 @@ async function removeMember(close: () => void) {
     if (!isSuccessResponse(result)) throw new Error(result.status.message);
     close();
     await refresh();
-    toast.add({ title: t("members.roommate_removed"), color: "success" });
+    toast.add({ title: t("common.removed"), color: "success" });
   } catch (error) {
     toast.add({
-      title: t("members.could_not_remove_roommate"),
+      title: t("common.could_not_remove"),
       description: getErrorMessage(error, t("common.try_again")),
       color: "error",
     });
@@ -213,7 +213,7 @@ watch(
           icon="i-lucide-circle-alert"
           color="error"
           variant="subtle"
-          :title="$t('members.could_not_load_members')"
+          :title="$t('common.could_not_load')"
           :actions="[{ label: $t('common.try_again'), onClick: () => refreshMembers() }]"
         />
 
@@ -303,7 +303,7 @@ watch(
 
         <div v-else class="space-y-2 rounded-xl border border-default px-4 py-8 text-center">
           <p class="text-sm font-semibold text-highlighted">
-            {{ $t(query ? "members.no_matching_roommates" : "members.no_roommates_yet") }}
+            {{ $t(query ? "common.no_results" : "common.no_members_yet") }}
           </p>
           <UButton
             v-if="query"
@@ -346,7 +346,7 @@ watch(
       <RemoveModal
         v-if="isAdmin"
         v-model:open="removeOpen"
-        :title="$t('members.remove_roommate', { name: selected?.name })"
+        :title="$t('common.remove_named', { name: selected?.name })"
         :description="
           $t(
             selected?.userId
@@ -364,7 +364,7 @@ watch(
       >
         <UButton
           icon="i-lucide-user-plus"
-          :label="$t('common.invite_roommate')"
+          :label="$t('common.invite_roommates')"
           size="lg"
           block
           class="min-h-11"

@@ -166,7 +166,7 @@ const categoryBreakdown = computed(() => {
     if (entry.status !== "published" || entry.currency !== activeCurrency.value) continue;
     const key = entry.categoryId ?? "__uncategorized__";
     const name =
-      (entry.categoryId && categoryById.get(entry.categoryId)) || t("dashboard.uncategorized");
+      (entry.categoryId && categoryById.get(entry.categoryId)) || t("common.uncategorized");
     const current = groups.get(key) ?? { name, count: 0, amountMinor: 0 };
     current.count += 1;
     current.amountMinor += entry.amountMinor;
@@ -236,7 +236,7 @@ async function runMonthAction(action: "close" | "reopen") {
     toast.add({
       color: "error",
       title: t("common.could_not_update_month"),
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
     });
   } finally {
     updatingMonth.value = false;
@@ -333,7 +333,7 @@ watch(
           icon="i-lucide-circle-alert"
           color="error"
           variant="subtle"
-          :title="$t('settlement.could_not_load_settlement')"
+          :title="$t('common.could_not_load')"
           :actions="[
             {
               label: $t('common.try_again'),

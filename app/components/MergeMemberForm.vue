@@ -52,7 +52,7 @@ async function merge() {
   } catch (error) {
     toast.add({
       title: t("members.could_not_merge_roommates"),
-      description: getErrorMessage(error, "Please try again."),
+      description: getErrorMessage(error, t("common.try_again")),
       color: "error",
       duration: 0,
     });
@@ -81,7 +81,7 @@ async function merge() {
           <USelect
             v-model="targetId"
             :items="options"
-            :placeholder="$t('members.choose_a_roommate')"
+            :placeholder="$t('common.choose_a_roommate')"
             :disabled="saving"
             size="lg"
             class="min-h-11 w-full"

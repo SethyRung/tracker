@@ -33,10 +33,10 @@ const formId = useId();
 const schema = computed(() =>
   z.object({
     name: z
-      .string(t("rooms.give_your_room_a_name"))
+      .string(t("rooms.name_your_room"))
       .trim()
-      .min(1, t("rooms.give_your_room_a_name"))
-      .max(80, t("common.keep_it_under_80_characters")),
+      .min(1, t("rooms.name_your_room"))
+      .max(80, t("common.max_characters", { max: 80 })),
     currencies: z
       .array(
         z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")),
@@ -46,7 +46,7 @@ const schema = computed(() =>
     nickname: z
       .string(t("common.enter_a_nickname_or_leave_it_blank"))
       .trim()
-      .max(80, t("common.keep_it_under_80_characters")),
+      .max(80, t("common.max_characters", { max: 80 })),
     color: z
       .string(t("account.pick_a_color"))
       .regex(/^#[0-9a-fA-F]{6}$/, t("account.pick_a_color")),
@@ -155,15 +155,15 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     emit("refresh");
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t(saveRoom ? "rooms.room_updated" : "account.room_profile_updated"),
+      title: t("common.saved"),
       color: "success",
     });
   } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: t(saveRoom ? "rooms.could_not_update_room" : "account.could_not_update_room_profile"),
+      title: t("common.could_not_save"),
       color: "error",
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
     });
   } finally {
     submitting.value = false;
@@ -173,9 +173,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 async function copyRoomId() {
   try {
     await copy(props.room.id);
-    toast.add({ title: t("rooms.room_id_copied"), icon: "i-lucide-copy", color: "success" });
+    toast.add({ title: t("common.copied"), icon: "i-lucide-copy", color: "success" });
   } catch {
-    toast.add({ title: t("rooms.could_not_copy_room_id"), color: "error" });
+    toast.add({ title: t("common.could_not_copy"), color: "error" });
   }
 }
 
@@ -221,7 +221,7 @@ async function leaveRoom(close: () => void) {
 <template>
   <UModal
     v-model:open="open"
-    :title="$t('rooms.room_settings_2')"
+    :title="$t('common.room_settings')"
     fullscreen
     :dismissible="!submitting"
     close-icon="i-lucide-chevron-left"
@@ -518,7 +518,7 @@ async function leaveRoom(close: () => void) {
       <UButton
         type="submit"
         :form="formId"
-        :label="$t('rooms.save_changes')"
+        :label="$t('common.save')"
         size="lg"
         block
         :loading="submitting"

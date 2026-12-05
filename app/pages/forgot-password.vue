@@ -32,7 +32,7 @@ let cooldownTimer: ReturnType<typeof setInterval> | null = null;
 const inCooldown = computed(() => secondsLeft.value > 0);
 
 const schema = z.object({
-  email: z.email(t("auth.please_enter_a_valid_email_address")),
+  email: z.email(t("common.enter_a_valid_email")),
 });
 
 type Schema = z.output<typeof schema>;
@@ -124,7 +124,7 @@ onUnmounted(() => {
     <UAlert v-if="authError" :title="authError.title" :description="authError.description" />
 
     <UForm v-if="!submitted" :schema="schema" :state="state" class="space-y-5" @submit="onSubmit">
-      <UFormField name="email" :label="$t('auth.email_address')" required>
+      <UFormField name="email" :label="$t('common.email')" required>
         <UInput
           v-model="state.email"
           type="email"

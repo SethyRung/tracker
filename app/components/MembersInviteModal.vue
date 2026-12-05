@@ -134,7 +134,7 @@ function removeEmail(id: number) {
 function rowError(email: string) {
   const value = email.trim();
   if (!value || isValidEmail(value)) return;
-  return t("members.enter_a_valid_email");
+  return t("common.enter_a_valid_email");
 }
 
 async function createInviteLink() {
@@ -192,14 +192,14 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(joinUrl.value);
     copied.value = true;
-    toast.add({ icon: "i-lucide-circle-check", title: t("members.copied"), color: "success" });
+    toast.add({ icon: "i-lucide-circle-check", title: t("common.copied"), color: "success" });
     setTimeout(() => {
       copied.value = false;
     }, 2000);
   } catch {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: t("members.could_not_copy"),
+      title: t("common.could_not_copy"),
       description: t("members.select_the_link_and_copy_it_manually"),
     });
   }
@@ -246,8 +246,7 @@ async function onSubmit() {
         color: "error",
         icon: "i-lucide-circle-x",
         title: t("members.no_invites_sent"),
-        description:
-          failed.length > 0 ? `Failed: ${formatEmails(failed)}` : t("common.please_try_again"),
+        description: failed.length > 0 ? `Failed: ${formatEmails(failed)}` : t("common.try_again"),
       });
       return;
     }
@@ -295,7 +294,7 @@ watch(
 <template>
   <UModal
     v-model:open="open"
-    :title="$t('members.invite_roommates')"
+    :title="$t('common.invite_roommates')"
     fullscreen
     close-icon="i-lucide-chevron-left"
     :dismissible="!submitting && !rotating"
@@ -351,7 +350,7 @@ watch(
                 />
                 <UButton
                   v-if="canShare"
-                  :label="$t(copied ? 'members.copied' : 'members.copy_link')"
+                  :label="$t(copied ? 'common.copied' : 'members.copy_link')"
                   color="neutral"
                   variant="outline"
                   :disabled="rotating"
@@ -458,7 +457,7 @@ watch(
         v-else
         :icon="canShare ? 'i-lucide-share' : 'i-lucide-copy'"
         :label="
-          $t(canShare ? 'members.share_link' : copied ? 'members.copied' : 'members.copy_link')
+          $t(canShare ? 'members.share_link' : copied ? 'common.copied' : 'members.copy_link')
         "
         :disabled="!joinUrl || rotating"
         :loading="loading"

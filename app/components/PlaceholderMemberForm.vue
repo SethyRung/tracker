@@ -23,8 +23,8 @@ const toast = useToast();
 const saving = ref(false);
 const formId = useId();
 const schema = z.object({
-  name: z.string().trim().min(1, t("common.name_is_required")).max(80),
-  email: z.string().trim().email(t("members.enter_a_valid_email")).or(z.literal("")),
+  name: z.string().trim().min(1, t("common.required")).max(80),
+  email: z.string().trim().email(t("common.enter_a_valid_email")).or(z.literal("")),
   phone: z
     .string()
     .trim()
@@ -70,14 +70,14 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     open.value = false;
     emit("refresh");
     toast.add({
-      title: props.member ? t("members.roommate_updated") : t("members.roommate_added"),
+      title: t("common.saved"),
       color: "success",
       icon: "i-lucide-circle-check",
     });
   } catch (error) {
     toast.add({
-      title: t("members.could_not_save_roommate"),
-      description: getErrorMessage(error, "Please try again."),
+      title: t("common.could_not_save"),
+      description: getErrorMessage(error, t("common.try_again")),
       color: "error",
     });
   } finally {
@@ -120,7 +120,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
           />
         </UFormField>
         <UFormField
-          :label="$t('members.phone')"
+          :label="$t('common.phone_number')"
           name="phone"
           :hint="$t('common.optional')"
           :description="$t('common.include_the_country_code_for_example_855')"
@@ -166,7 +166,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
       <UButton
         type="submit"
         :form="formId"
-        :label="$t('members.save_roommate')"
+        :label="$t('common.save')"
         :loading="saving"
         block
         size="lg"

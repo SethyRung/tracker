@@ -68,10 +68,10 @@ const schema = computed(() =>
   z
     .object({
       name: z
-        .string(t("common.name_is_required"))
+        .string(t("common.required"))
         .trim()
-        .min(1, t("common.name_is_required"))
-        .max(40, t("categories.keep_it_under_40_characters")),
+        .min(1, t("common.required"))
+        .max(40, t("common.max_characters", { max: 40 })),
       recurringType: z.enum(
         ["unlimited", "once", "recurring"],
         t("categories.posting_rule_is_required"),
@@ -272,7 +272,7 @@ function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
 }
 
 const saveLabel = computed(() => {
-  const verb = isEdit.value ? t("categories.save_category") : t("categories.create_category");
+  const verb = isEdit.value ? t("common.save") : t("categories.create_category");
   if (props.fullscreen || state.recurringType !== "recurring") return verb;
   return `${verb} (${moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0))})`;
 });
@@ -467,12 +467,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     open.value = false;
     toast.add({
       icon: "i-lucide-circle-check",
-      title: editing ? t("categories.category_updated") : t("categories.category_created"),
+      title: t("common.saved"),
       color: "success",
     });
     emit("refresh");
   } catch (error) {
-    showError(error, t("categories.could_not_save_category"));
+    showError(error, t("common.could_not_save"));
   } finally {
     submitting.value = false;
   }
@@ -735,7 +735,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   </p>
                   <UButton
                     v-if="!readonly"
-                    :label="$t('categories.split_equally')"
+                    :label="$t('common.split_equally')"
                     :size="fullscreen ? 'sm' : 'xs'"
                     :color="fullscreen ? 'primary' : 'neutral'"
                     variant="ghost"

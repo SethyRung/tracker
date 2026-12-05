@@ -44,19 +44,13 @@ const isSubmitting = computed(() => signUp.status.value === "pending");
 
 const schema = z
   .object({
-    firstName: z
-      .string(t("auth.first_name_is_required"))
-      .trim()
-      .min(1, t("auth.first_name_is_required")),
-    lastName: z
-      .string(t("auth.last_name_is_required"))
-      .trim()
-      .min(1, t("auth.last_name_is_required")),
-    email: z.email(t("auth.please_enter_a_valid_email_address")),
+    firstName: z.string(t("common.required")).trim().min(1, t("common.required")),
+    lastName: z.string(t("common.required")).trim().min(1, t("common.required")),
+    email: z.email(t("common.enter_a_valid_email")),
     country: z.string().refine((value) => !!PHONE_COUNTRIES[value]),
     phone: z.string(),
     password: z
-      .string(t("auth.password_is_required"))
+      .string(t("common.required"))
       .min(8, t("common.password_must_be_at_least_8_characters")),
     confirmPassword: z
       .string(t("common.please_confirm_your_password"))
@@ -149,7 +143,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </UFormField>
       </div>
 
-      <UFormField name="email" :label="$t('auth.email_address')" required>
+      <UFormField name="email" :label="$t('common.email')" required>
         <UInput
           v-model="state.email"
           type="email"

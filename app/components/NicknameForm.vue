@@ -21,7 +21,7 @@ const formId = useId();
 const schema = z.object({
   nickname: z
     .string(t("common.enter_a_nickname_or_leave_it_blank"))
-    .max(80, t("common.keep_it_under_80_characters")),
+    .max(80, t("common.max_characters", { max: 80 })),
 });
 
 const state = reactive({ nickname: "" });
@@ -48,14 +48,14 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     open.value = false;
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t("members.nickname_updated"),
+      title: t("common.saved"),
       color: "success",
     });
     emit("refresh");
   } catch (error) {
     toast.add({
-      title: t("members.could_not_update_nickname"),
-      description: getErrorMessage(error, "Please try again."),
+      title: t("common.could_not_save"),
+      description: getErrorMessage(error, t("common.try_again")),
       color: "error",
     });
   } finally {
@@ -93,7 +93,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
       <UButton
         type="submit"
         :form="formId"
-        :label="$t('members.save')"
+        :label="$t('common.save')"
         :loading="saving"
         block
         size="lg"

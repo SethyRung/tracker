@@ -31,8 +31,8 @@ const schema = computed(() => {
     name: z
       .string()
       .trim()
-      .min(1, t("rooms.give_your_room_a_name"))
-      .max(80, t("common.keep_it_under_80_characters")),
+      .min(1, t("rooms.name_your_room"))
+      .max(80, t("common.max_characters", { max: 80 })),
     currencies: z.array(z.enum(CURRENCIES)).min(1, t("rooms.pick_at_least_one_currency")),
   });
 

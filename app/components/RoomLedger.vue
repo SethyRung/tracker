@@ -102,7 +102,7 @@ const ledger = computed(() => {
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .map((entry) => {
       const category = entry.categoryId ? categoryById.get(entry.categoryId) : undefined;
-      const categoryName = category?.name || t("dashboard.uncategorized");
+      const categoryName = category?.name || t("common.uncategorized");
       const payer = memberById.get(entry.paidByMembershipId);
       const payerName = payer
         ? payer.nickname || payer.userName || t("common.member")
@@ -143,7 +143,7 @@ const ledger = computed(() => {
         };
       } else if (userBalance && userBalance.owed > 0) {
         impact = {
-          text: `${t("dashboard.your_share")} ${formatMoney({ amount_minor: userBalance.owed, currency: entry.currency })}`,
+          text: `${t("common.your_share")} ${formatMoney({ amount_minor: userBalance.owed, currency: entry.currency })}`,
           positive: false,
         };
       }
@@ -182,14 +182,14 @@ const ledger = computed(() => {
   const currencies: Currency[] = enabled.length ? enabled : [...CURRENCIES];
 
   const categoryItems = [
-    { id: "all", label: t("categories.all") },
+    { id: "all", label: t("common.all") },
     ...result.categories.map((category) => ({
       id: category.id,
       label: category.name,
     })),
   ];
   if (entries.some((entry) => !entry.categoryId)) {
-    categoryItems.push({ id: "uncategorized", label: t("dashboard.uncategorized") });
+    categoryItems.push({ id: "uncategorized", label: t("common.uncategorized") });
   }
 
   return {
@@ -199,7 +199,7 @@ const ledger = computed(() => {
     entries,
     currencies,
     currencyItems: [
-      { label: t("categories.all"), value: "all" },
+      { label: t("common.all"), value: "all" },
       ...currencies.map((currency) => ({ label: currency, value: currency })),
     ],
     categoryItems,
@@ -353,7 +353,7 @@ async function onPublish(entry: LedgerEntry) {
   } catch (error) {
     toast.add({
       title: t("entries.could_not_publish_bill"),
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
       color: "error",
     });
   } finally {
@@ -379,7 +379,7 @@ async function onRemoveEntry(close: () => void) {
   } catch (error) {
     toast.add({
       title: t("entries.could_not_delete_bill"),
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
       color: "error",
     });
   }
@@ -596,7 +596,7 @@ onBeforeUnmount(() => {
           icon="i-lucide-circle-alert"
           color="error"
           variant="subtle"
-          :title="$t('entries.could_not_load_ledger')"
+          :title="$t('common.could_not_load')"
           :actions="[
             {
               label: $t('common.try_again'),
@@ -683,7 +683,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="space-y-1">
             <p class="text-sm font-semibold text-highlighted">
-              {{ $t(hasActiveFilter ? "entries.no_matching_bills" : "common.no_bills_this_month") }}
+              {{ $t(hasActiveFilter ? "common.no_results" : "common.no_bills_this_month") }}
             </p>
             <p class="text-xs text-muted">
               {{

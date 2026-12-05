@@ -35,7 +35,7 @@ const hasToken = computed(() => token.value.trim().length > 0);
 const schema = z
   .object({
     password: z
-      .string(t("auth.password_is_required"))
+      .string(t("common.required"))
       .min(8, t("common.password_must_be_at_least_8_characters")),
     confirmPassword: z
       .string(t("common.please_confirm_your_password"))
@@ -64,7 +64,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     const client = useAuthClient();
     if (!client) {
       authError.value = {
-        title: t("auth.could_not_update_password"),
+        title: t("common.could_not_update_password"),
         description: t("auth.try_again_in_a_moment"),
       };
       return;
@@ -80,7 +80,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     }
 
     toast.add({
-      title: t("auth.password_updated"),
+      title: t("common.password_updated"),
       color: "success",
     });
 

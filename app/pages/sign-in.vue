@@ -27,9 +27,9 @@ const authError = computed(() => humaniseAuthError(signIn.error.value));
 const isSubmitting = computed(() => signIn.status.value === "pending");
 
 const schema = z.object({
-  email: z.email(t("auth.please_enter_a_valid_email_address")),
+  email: z.email(t("common.enter_a_valid_email")),
   password: z
-    .string(t("auth.password_is_required"))
+    .string(t("common.required"))
     .min(8, t("common.password_must_be_at_least_8_characters")),
   remember: z.boolean(t("auth.choose_whether_to_stay_signed_in")),
 });
@@ -75,7 +75,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <UAlert v-if="authError" :title="authError.title" :description="authError.description" />
 
     <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
-      <UFormField name="email" :label="$t('auth.email_address')" required>
+      <UFormField name="email" :label="$t('common.email')" required>
         <UInput
           v-model="state.email"
           type="email"

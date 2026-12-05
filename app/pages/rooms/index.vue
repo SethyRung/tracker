@@ -76,7 +76,7 @@ function roomDetails(room: (typeof rooms.value)[number]) {
           icon="i-lucide-search"
           color="neutral"
           size="lg"
-          :placeholder="$t('rooms.search_rooms')"
+          :placeholder="$t('common.search')"
           class="w-full"
           :ui="{ base: 'min-h-11 placeholder:text-muted', leadingIcon: 'text-muted' }"
         />
@@ -129,7 +129,7 @@ function roomDetails(room: (typeof rooms.value)[number]) {
         </div>
 
         <div v-else-if="status === 'error'" class="space-y-2 rounded-lg border border-default p-4">
-          <p class="text-sm text-muted">{{ $t("rooms.could_not_load_rooms") }}</p>
+          <p class="text-sm text-muted">{{ $t("common.could_not_load") }}</p>
 
           <UButton color="neutral" variant="outline" @click="refresh()">
             {{ $t("common.try_again") }}
@@ -138,7 +138,7 @@ function roomDetails(room: (typeof rooms.value)[number]) {
 
         <div v-else class="space-y-2 rounded-lg border border-default p-4">
           <p class="text-sm text-muted">
-            {{ $t(rooms.length ? "rooms.no_matching_rooms" : "rooms.no_rooms_yet") }}
+            {{ $t(rooms.length ? "common.no_results" : "rooms.no_rooms_yet") }}
           </p>
           <UButton
             v-if="!rooms.length"

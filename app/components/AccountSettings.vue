@@ -34,10 +34,10 @@ const tabs = computed(() => [
 const profileSchema = computed(() =>
   z.object({
     name: z
-      .string(t("common.name_is_required"))
+      .string(t("common.required"))
       .trim()
-      .min(1, t("common.name_is_required"))
-      .max(80, t("common.keep_it_under_80_characters")),
+      .min(1, t("common.required"))
+      .max(80, t("common.max_characters", { max: 80 })),
     phone: z
       .string()
       .refine(
@@ -51,13 +51,11 @@ type ProfileSchema = z.output<typeof profileSchema.value>;
 const passwordSchema = computed(() =>
   z
     .object({
-      currentPassword: z
-        .string(t("account.current_password_is_required"))
-        .min(1, t("account.current_password_is_required")),
+      currentPassword: z.string(t("common.required")).min(1, t("common.required")),
       newPassword: z
-        .string(t("account.new_password_is_required"))
+        .string(t("common.required"))
         .min(8, t("common.password_must_be_at_least_8_characters"))
-        .max(128, t("account.keep_it_under_128_characters")),
+        .max(128, t("common.max_characters", { max: 128 })),
       confirmPassword: z
         .string(t("common.please_confirm_your_password"))
         .min(8, t("common.please_confirm_your_password")),
@@ -196,7 +194,7 @@ async function uploadAvatar(file: File) {
     emit("refresh");
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t("account.photo_updated"),
+      title: t("common.saved"),
       color: "success",
     });
   } catch (error) {
@@ -220,15 +218,15 @@ async function removeAvatar() {
     emit("refresh");
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t("account.photo_removed"),
+      title: t("common.removed"),
       color: "success",
     });
   } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: t("account.could_not_remove_photo"),
+      title: t("common.could_not_remove"),
       color: "error",
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
     });
   } finally {
     interaction.avatarAction = null;
@@ -248,7 +246,7 @@ async function onSaveProfile(event: FormSubmitEvent<ProfileSchema>) {
     emit("refresh");
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t("account.name_updated"),
+      title: t("common.saved"),
       color: "success",
     });
   } catch (error) {
@@ -256,7 +254,7 @@ async function onSaveProfile(event: FormSubmitEvent<ProfileSchema>) {
       icon: "i-lucide-circle-x",
       title: t("common.error"),
       color: "error",
-      description: getErrorMessage(error, t("account.could_not_update_profile")),
+      description: getErrorMessage(error, t("common.could_not_save")),
     });
   } finally {
     interaction.savingProfile = false;
@@ -277,7 +275,7 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     toast.add({
       icon: "i-lucide-circle-check",
-      title: t("account.password_changed"),
+      title: t("common.password_updated"),
       color: "success",
     });
     open.value = false;
@@ -291,7 +289,7 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
       icon: "i-lucide-circle-x",
       title: t("common.error"),
       color: "error",
-      description: getErrorMessage(error, t("account.could_not_change_password")),
+      description: getErrorMessage(error, t("common.could_not_update_password")),
     });
   } finally {
     interaction.savingPassword = false;
@@ -312,7 +310,7 @@ async function signOutCurrentDevice() {
     toast.add({
       title: t("common.error"),
       color: "error",
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
     });
   } finally {
     interaction.signOutMode = null;
@@ -339,7 +337,7 @@ async function signOutAllDevices() {
     toast.add({
       title: t("account.could_not_sign_out_all_devices"),
       color: "error",
-      description: getErrorMessage(error, t("common.please_try_again")),
+      description: getErrorMessage(error, t("common.try_again")),
     });
   } finally {
     interaction.signOutMode = null;
@@ -379,8 +377,7 @@ async function signOutAllDevices() {
             icon="i-lucide-circle-alert"
             color="error"
             variant="subtle"
-            :title="$t('account.account_unavailable')"
-            :description="$t('account.we_could_not_load_your_profile_please_try_again')"
+            :title="$t('common.could_not_load')"
             :actions="[
               {
                 label: $t('common.try_again'),
@@ -693,7 +690,7 @@ async function signOutAllDevices() {
       <UButton
         type="submit"
         :form="profileFormId"
-        :label="$t('account.save_changes')"
+        :label="$t('common.save')"
         size="lg"
         block
         :loading="interaction.savingProfile"

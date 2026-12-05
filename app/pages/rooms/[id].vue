@@ -79,7 +79,7 @@ const roomShortcuts = [
   },
   {
     icon: "i-lucide-settings-2",
-    label: "rooms.room_settings_2",
+    label: "common.room_settings",
     onClick: () => {
       settingsOpen.value = true;
     },
@@ -147,7 +147,7 @@ const recentActivities = computed(() => {
 
   return sorted.slice(0, 5).map((entry) => {
     const categoryName =
-      (entry.categoryId && categories.get(entry.categoryId)) || t("dashboard.uncategorized");
+      (entry.categoryId && categories.get(entry.categoryId)) || t("common.uncategorized");
     const payer = members.get(entry.paidByMembershipId);
     const payerName = payer?.nickname || payer?.userName || t("common.former_roommate");
     const date = toDayJS(entry.date).tz(PHNOM_PENH_TZ).locale(locale.value).format("MMM D");
@@ -163,7 +163,7 @@ const recentActivities = computed(() => {
       impact = { text: `+ ${formatCurrency(userBalance.net, entry.currency)}`, positive: true };
     } else if (userBalance && userBalance.owed > 0) {
       impact = {
-        text: `${t("dashboard.your_share")} ${formatCurrency(userBalance.owed, entry.currency)}`,
+        text: `${t("common.your_share")} ${formatCurrency(userBalance.owed, entry.currency)}`,
         positive: false,
       };
     }
@@ -354,7 +354,7 @@ function balanceLabel(amount: number, currency: Currency) {
         >
           <UButton
             icon="i-lucide-utensils"
-            :label="$t('dashboard.food_picker')"
+            :label="$t('common.food_picker')"
             :disabled="!room"
             @click="foodPickOpen = true"
           />
