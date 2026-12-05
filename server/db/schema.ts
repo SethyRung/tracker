@@ -14,6 +14,7 @@ import {
 import { sql } from "drizzle-orm";
 import { user } from "#auth/schema";
 import type { SnapshotEntry } from "../../shared/utils/recurring";
+import type { FoodPickDishSnapshot } from "../../shared/utils/food-pick";
 
 export const rooms = pgTable(
   "rooms",
@@ -193,4 +194,43 @@ export const monthSnapshots = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [unique("month_snapshots_room_yyyymm_unique").on(t.roomId, t.yyyymm)],
+);
+
+export const foodPickDishes = pgTable(
+  "food_pick_dishes",
+  {
+    id: text("id").primaryKey(),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdByUserId: text("created_by_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("food_pick_dishes_room_id_idx").on(t.roomId)],
+);
+
+export const foodPickSpins = pgTable(
+  "food_pick_spins",
+  {
+    id: text("id").primaryKey(),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    dateKey: text("date_key").notNull(),
+    winningDishId: text("winning_dish_id"),
+    winningDishName: text("winning_dish_name").notNull(),
+    winningIndex: integer("winning_index").notNull(),
+    dishesSnapshot: jsonb("dishes_snapshot").$type<FoodPickDishSnapshot[]>().notNull(),
+    startedAt: timestamp("started_at").notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    spunByUserId: text("spun_by_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("food_pick_spins_room_date_idx").on(t.roomId, t.dateKey)],
 );

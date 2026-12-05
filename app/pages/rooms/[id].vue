@@ -40,6 +40,7 @@ const summaryOpen = ref(false);
 const settingsOpen = ref(false);
 const accountOpen = ref(false);
 const addBillOpen = ref(false);
+const foodPickOpen = ref(false);
 const editCategoryId = ref<string | null>(null);
 
 const blockedCategoryIds = computed(() =>
@@ -351,7 +352,12 @@ function balanceLabel(amount: number, currency: Currency) {
             },
           }"
         >
-          <UButton icon="i-lucide-utensils" :label="$t('dashboard.food_picker')" disabled />
+          <UButton
+            icon="i-lucide-utensils"
+            :label="$t('dashboard.food_picker')"
+            :disabled="!room"
+            @click="foodPickOpen = true"
+          />
           <UButton icon="i-lucide-bell" :label="$t('dashboard.bill_reminders')" disabled />
           <UButton icon="i-lucide-star" :label="$t('dashboard.favorite_bills')" disabled />
         </UTheme>
@@ -515,5 +521,13 @@ function balanceLabel(amount: number, currency: Currency) {
     />
 
     <AccountSettings v-model:open="accountOpen" @refresh="refreshOverview()" />
+
+    <RoomFoodPick
+      v-if="room"
+      :key="`food-pick-${roomId}`"
+      v-model:open="foodPickOpen"
+      :room-id="roomId"
+      :is-admin="room.role === 'admin'"
+    />
   </div>
 </template>

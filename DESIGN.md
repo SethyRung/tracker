@@ -360,7 +360,7 @@ Typography pairs **Source Serif 4** for prominent headlines with **Inter** for i
 | `label-md`     | 14px (0.875rem)  | 500    | 1.35        | 0        | Button labels, navigation items       |
 | `label-sm`     | 12px (0.75rem)   | 500    | 1.35        | +0.01em  | Badges, status pills, tags            |
 | `label-2xs`    | 11px (0.6875rem) | 500    | 1.45        | +0.02em  | Table headers, dense micro-metadata   |
-| `eyebrow`      | 12px (0.75rem)   | 600    | 1.0         | +0.06em  | Category overlines and labels       |
+| `eyebrow`      | 12px (0.75rem)   | 600    | 1.0         | +0.06em  | Category overlines and labels         |
 | `financial`    | 13px (0.8125rem) | 400    | 1.4         | 0        | Tabular minor amounts, currency, keys |
 
 ## Layout
@@ -394,15 +394,15 @@ Visual hierarchy is communicated through **surface tone progression and hairline
 
 Use Nuxt UI's installed component defaults and its unified `--ui-radius: 0.25rem` (4px base) scale. Keep the same geometry in light and dark modes. The dimensions below are resolved defaults, not independent hardcoded overrides:
 
-| Class          | Multiplier Formula             | Resolved Dimension | Role & Application                                   |
-| :------------- | :----------------------------- | :----------------- | :--------------------------------------------------- |
-| `rounded-xs`   | `calc(var(--ui-radius) * 0.5)` | 2px                | Micro-indicators, notification dots                  |
-| `rounded-sm`   | `var(--ui-radius)`             | 4px                | Inline code tags, tooltips                           |
-| `rounded-md`   | `calc(var(--ui-radius) * 1.5)` | 6px                | Buttons, inputs, and `UBadge` sizes sm–lg             |
-| `rounded-lg`   | `calc(var(--ui-radius) * 2)`   | 8px                | Cards, modals, and drawer exposed corners            |
-| `rounded-xl`   | `calc(var(--ui-radius) * 3)`   | 12px               | Custom layout wrappers, not a modal override         |
-| `rounded-2xl`  | `calc(var(--ui-radius) * 4)`   | 16px               | Outer hero media wrappers                            |
-| `rounded-full` | `9999px`                       | 9999px             | Avatars and explicitly pill-shaped custom controls   |
+| Class          | Multiplier Formula             | Resolved Dimension | Role & Application                                 |
+| :------------- | :----------------------------- | :----------------- | :------------------------------------------------- |
+| `rounded-xs`   | `calc(var(--ui-radius) * 0.5)` | 2px                | Micro-indicators, notification dots                |
+| `rounded-sm`   | `var(--ui-radius)`             | 4px                | Inline code tags, tooltips                         |
+| `rounded-md`   | `calc(var(--ui-radius) * 1.5)` | 6px                | Buttons, inputs, and `UBadge` sizes sm–lg          |
+| `rounded-lg`   | `calc(var(--ui-radius) * 2)`   | 8px                | Cards, modals, and drawer exposed corners          |
+| `rounded-xl`   | `calc(var(--ui-radius) * 3)`   | 12px               | Custom layout wrappers, not a modal override       |
+| `rounded-2xl`  | `calc(var(--ui-radius) * 4)`   | 16px               | Outer hero media wrappers                          |
+| `rounded-full` | `9999px`                       | 9999px             | Avatars and explicitly pill-shaped custom controls |
 
 - Preserve component-provided rounding: `UButton` and `UInput` use `rounded-md`; `UCard` and non-fullscreen `UModal` use `rounded-lg`. `UDrawer` rounds only its exposed corners according to placement, or all corners when inset.
 - `UBadge` uses `rounded-sm` for sizes xs/2xs and `rounded-md` for sizes sm/md/lg. The frontmatter badge recipes describe size sm; badges are not universally pills.

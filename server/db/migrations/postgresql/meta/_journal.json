@@ -36,6 +36,13 @@
       "when": 1796378193012,
       "tag": "0004_complete_paper_doll",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796443462769,
+      "tag": "0005_unknown_zeigeist",
+      "breakpoints": true
     }
   ]
 }

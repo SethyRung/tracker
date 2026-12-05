@@ -696,5 +696,27 @@
     "even": "Even",
     "spending_by_category": "Spending by category",
     "close_month_question": "Close {month}?"
+  },
+  "food_pick": {
+    "title": "Food picker",
+    "subtitle": "Spin the wheel to pick today’s dish.",
+    "empty_title": "No dishes yet",
+    "empty_admin_hint": "Add dishes below so your room can spin today's pick.",
+    "empty_member_hint": "Ask a room admin to add dishes for today's wheel.",
+    "spin_for_today": "Spin for today",
+    "waiting_for_admin": "Waiting for a room admin to spin today's pick.",
+    "spinning_now": "Spinning today's wheel…",
+    "everyone_sees_same_spin": "Everyone in the room sees the same pick.",
+    "todays_pick": "Today's pick",
+    "resets_at_midnight": "Locked for today · Resets at midnight (Phnom Penh)",
+    "dishes_list": "Dishes",
+    "dish_count": "{count} dishes",
+    "add_dish_placeholder": "Add a dish (e.g. Lok Lak)",
+    "could_not_load": "Could not load Food picker.",
+    "retry": "Try again",
+    "could_not_save_dish": "Could not save dish.",
+    "could_not_remove_dish": "Could not remove dish.",
+    "could_not_spin": "Could not start spin.",
+    "picked": "Picked"
   }
 }

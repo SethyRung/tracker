@@ -39,6 +39,28 @@ export function monthKey(date?: Date): string {
 }
 
 /**
+ * Format a date as a `YYYY-MM-DD` day key in the Phnom Penh timezone.
+ *
+ * @param date - Any date; defaults to now when omitted.
+ * @returns The day key, e.g. `"2026-08-15"`.
+ */
+export function dayKey(date?: Date): string {
+  return dayjs(date).tz(PHNOM_PENH_TZ).format("YYYY-MM-DD");
+}
+
+/**
+ * Milliseconds until the next `00:00:00` in `Asia/Phnom_Penh`.
+ *
+ * @param date - Reference date; defaults to now when omitted.
+ * @returns Positive milliseconds remaining until midnight ICT.
+ */
+export function msUntilNextPhnomPenhMidnight(date?: Date): number {
+  const current = dayjs(date).tz(PHNOM_PENH_TZ);
+  const nextMidnight = current.add(1, "day").startOf("day");
+  return Math.max(1, nextMidnight.diff(current));
+}
+
+/**
  * Get the current date and time in the Phnom Penh timezone.
  *
  * @returns A Dayjs instance representing the current time in Phnom Penh.
