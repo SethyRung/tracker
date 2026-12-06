@@ -126,6 +126,8 @@ export const entries = pgTable("entries", {
   status: text("status", { enum: ["draft", "published"] })
     .notNull()
     .default("draft"),
+  clearedAt: timestamp("cleared_at"),
+  clearUndoRequestedAt: timestamp("clear_undo_requested_at"),
   templateId: text("template_id").references(() => recurringTemplates.id, {
     onDelete: "set null",
   }),

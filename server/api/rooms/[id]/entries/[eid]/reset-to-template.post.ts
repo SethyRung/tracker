@@ -40,6 +40,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const result = await syncEntryToTemplate(eid, template);
+  if (result === "cleared") return clearedEntryResponse();
   if (!result) {
     return createResponse({
       code: ApiResponseCode.InvalidRequest,

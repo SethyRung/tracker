@@ -49,6 +49,11 @@ let createMember: typeof import("../../server/api/rooms/[id]/members/index.post"
 let updateMember: typeof import("../../server/api/rooms/[id]/members/[mid]/index.patch").default;
 let leave: typeof import("../../server/api/rooms/[id]/membership.delete").default;
 let settlement: typeof import("../../server/api/rooms/[id]/settle/[yyyymm].get").default;
+let updateClearing: typeof import("../../server/api/rooms/[id]/entries/clearing.patch").default;
+let deleteBill: typeof import("../../server/api/rooms/[id]/entries/[eid]/index.delete").default;
+let closeMonth: typeof import("../../server/api/rooms/[id]/months/[yyyymm]/close.post").default;
+let syncEntryToTemplate: typeof import("../../server/utils/recurring").syncEntryToTemplate;
+let actorMembershipId: string;
 let client: PGlite;
 
 beforeAll(async () => {
@@ -72,7 +77,7 @@ beforeAll(async () => {
   vi.stubGlobal("requireRoomContext", async () => ({
     userId: "admin",
     role: "admin",
-    membership: { id: "admin-member" },
+    membership: { id: actorMembershipId },
   }));
   vi.stubGlobal("getMembershipId", () => "placeholder-a");
   vi.stubGlobal("requireUserSession", async () => ({ user: joiningUser }));
@@ -106,10 +111,22 @@ beforeAll(async () => {
   const roomUtils = await import("../../server/utils/room");
   const recurringUtils = await import("../../server/utils/recurring");
   const settlementUtils = await import("../../server/utils/settle");
+  const entryUtils = await import("../../server/utils/entry");
+  const monthUtils = await import("../../server/utils/month");
   vi.stubGlobal("isRoomActiveCondition", roomUtils.isRoomActiveCondition);
   vi.stubGlobal("findActiveRoomMember", roomUtils.findActiveRoomMember);
   vi.stubGlobal("materializeRecurringDrafts", recurringUtils.materializeRecurringDrafts);
+  syncEntryToTemplate = recurringUtils.syncEntryToTemplate;
+  vi.stubGlobal("pruneSnapshot", (await import("../../shared/utils/recurring")).pruneSnapshot);
+  vi.stubGlobal("replaceEntryWeights", entryUtils.replaceEntryWeights);
   vi.stubGlobal("settleRoom", settlementUtils.settleRoom);
+  vi.stubGlobal("lockRoomEntry", entryUtils.lockRoomEntry);
+  vi.stubGlobal("findEntryWeights", entryUtils.findEntryWeights);
+  vi.stubGlobal("clearedEntryResponse", entryUtils.clearedEntryResponse);
+  vi.stubGlobal("lockRoomForMonthWrites", monthUtils.lockRoomForMonthWrites);
+  vi.stubGlobal("closedMonthResponse", monthUtils.closedMonthResponse);
+  vi.stubGlobal("canMutateEntry", entryUtils.canMutateEntry);
+  vi.stubGlobal("getEntryId", () => "bill-a");
   vi.stubGlobal("newId", () => crypto.randomUUID());
   vi.stubGlobal("ApiResponseCode", ApiResponseCode);
   vi.stubGlobal("createResponse", (status: unknown, data?: unknown) => ({ status, data }));
@@ -124,12 +141,16 @@ beforeAll(async () => {
   updateMember = (await import("../../server/api/rooms/[id]/members/[mid]/index.patch")).default;
   leave = (await import("../../server/api/rooms/[id]/membership.delete")).default;
   settlement = (await import("../../server/api/rooms/[id]/settle/[yyyymm].get")).default;
+  updateClearing = (await import("../../server/api/rooms/[id]/entries/clearing.patch")).default;
+  deleteBill = (await import("../../server/api/rooms/[id]/entries/[eid]/index.delete")).default;
+  closeMonth = (await import("../../server/api/rooms/[id]/months/[yyyymm]/close.post")).default;
 });
 afterAll(async () => {
   vi.unstubAllGlobals();
   await client?.close();
 });
 beforeEach(async () => {
+  actorMembershipId = "admin-member";
   joiningUser.id = "user-b";
   joiningUser.emailVerified = true;
   joiningUser.phone = "+85512345678";
@@ -137,6 +158,197 @@ beforeEach(async () => {
     INSERT INTO room_memberships (id, room_id, user_id, nickname, joined_at, contact_email, contact_phone) VALUES ('placeholder-a', 'room-a', NULL, 'Sokha', '2026-01-01', 'sokha@example.com', '+85512345678'), ('member-a', 'room-a', 'user-a', NULL, '2026-01-03', NULL, NULL);
     INSERT INTO invite_links (token_hash, room_id, created_by_membership_id, expires_at) VALUES ('token', 'room-a', 'member-a', '2099-01-01');`);
   await client.query("UPDATE invite_links SET token_hash = $1", [await hashToken("token")]);
+});
+
+describe("bill clearing", () => {
+  function clear(...entryIds: string[]) {
+    return updateClearing({ body: { action: "clear", entryIds } } as never);
+  }
+
+  function requestUndo(entryId: string) {
+    return updateClearing({ body: { action: "request_undo", entryId } } as never);
+  }
+
+  function review(entryId: string, action: "approve_undo" | "decline_undo", requestedAt: Date) {
+    return updateClearing({ body: { action, entryId, requestedAt } } as never);
+  }
+
+  async function undoRequestedAt(entryId: string) {
+    const view = await overview({ query: { month: "2026-06" } } as never);
+    return view.data.entries.find((entry) => entry.id === entryId)!.clearUndoRequestedAt!;
+  }
+
+  beforeEach(async () => {
+    actorMembershipId = "member-a";
+    await client.exec(`
+      INSERT INTO room_memberships (id, room_id, user_id, role)
+        VALUES ('admin-member', 'room-a', 'admin', 'admin');
+      INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id, split_equally)
+        VALUES ('bill-a', 'room-a', 'USD', 9000, '2026-06-10', 'member-a', 'published', 'user-a', true),
+               ('bill-khr', 'room-a', 'KHR', 16000, '2026-06-10', 'member-a', 'published', 'admin', false),
+               ('admin-bill', 'room-a', 'USD', 1000, '2026-06-10', 'admin-member', 'published', 'admin', false);
+      INSERT INTO entry_weights (entry_id, membership_id, weight_bps, share_minor)
+        VALUES ('bill-a', 'admin-member', 3334, NULL), ('bill-a', 'member-a', 3333, NULL),
+               ('bill-a', 'placeholder-a', 3333, NULL), ('bill-khr', 'admin-member', 10000, 16000),
+               ('admin-bill', 'placeholder-a', 10000, 1000);
+    `);
+  });
+
+  it("clears several bills the member paid, without changing spending or other bills", async () => {
+    await client.exec(`
+      INSERT INTO categories (id, room_id, name) VALUES ('food', 'room-a', 'Food');
+      UPDATE entries SET category_id = 'food', notes = 'Groceries' WHERE id = 'bill-a';
+    `);
+    const cleared = await clear("bill-a", "bill-khr", "bill-a");
+    expect(cleared.status.code).toBe(ApiResponseCode.Success);
+    expect(cleared.data).toMatchObject({
+      clearedAt: expect.any(String),
+      bills: expect.arrayContaining([
+        {
+          id: "bill-a",
+          date: "2026-06-10T00:00:00.000Z",
+          notes: "Groceries",
+          categoryName: "Food",
+          paidBy: "Member",
+          currency: "USD",
+          amountMinor: 9000,
+        },
+        {
+          id: "bill-khr",
+          date: "2026-06-10T00:00:00.000Z",
+          notes: null,
+          categoryName: null,
+          paidBy: "Member",
+          currency: "KHR",
+          amountMinor: 16000,
+        },
+      ]),
+      plans: [
+        {
+          currency: "USD",
+          suggestTransfer: expect.arrayContaining([
+            {
+              fromMembershipId: "admin-member",
+              fromName: "Admin",
+              toMembershipId: "member-a",
+              toName: "Member",
+              amountMinor: 3000,
+            },
+            {
+              fromMembershipId: "placeholder-a",
+              fromName: "Sokha",
+              toMembershipId: "member-a",
+              toName: "Member",
+              amountMinor: 3000,
+            },
+          ]),
+        },
+        {
+          currency: "KHR",
+          suggestTransfer: [
+            {
+              fromMembershipId: "admin-member",
+              fromName: "Admin",
+              toMembershipId: "member-a",
+              toName: "Member",
+              amountMinor: 16000,
+            },
+          ],
+        },
+      ],
+    });
+    const repeated = await clear("bill-a", "bill-khr");
+    expect(repeated.status.code).toBe(ApiResponseCode.Success);
+    expect(repeated.data).toMatchObject({
+      clearedAt: null,
+      bills: [],
+      plans: expect.arrayContaining([
+        { currency: "USD", suggestTransfer: [] },
+        { currency: "KHR", suggestTransfer: [] },
+      ]),
+    });
+    const view = await overview({ query: { month: "2026-06" } } as never);
+    expect(view.data.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "bill-a", amountMinor: 9000, clearedAt: expect.any(Date) }),
+        expect.objectContaining({
+          id: "bill-khr",
+          amountMinor: 16000,
+          clearedAt: expect.any(Date),
+        }),
+        expect.objectContaining({ id: "admin-bill", clearedAt: null }),
+      ]),
+    );
+    expect(view.data.settlement.usd.suggestTransfer).toMatchObject([{ amountMinor: 1000 }]);
+    const result = await settlement({} as never);
+    expect(result.data.usd.members).toContainEqual(
+      expect.objectContaining({ membershipId: "member-a", paid: 9000, owed: 3000, balance: 0 }),
+    );
+    expect(result.data.usd.suggestTransfer).toMatchObject([{ amountMinor: 1000 }]);
+    expect(result.data.khr.suggestTransfer).toEqual([]);
+    expect((await deleteBill({} as never)).status.code).toBe(ApiResponseCode.InvalidRequest);
+  });
+
+  it("rejects the entire batch if any bill belongs to another payer, is missing, or is a draft", async () => {
+    expect((await clear("bill-a", "admin-bill")).status.code).toBe(ApiResponseCode.Forbidden);
+    expect((await clear("bill-a", "missing")).status.code).toBe(ApiResponseCode.NotFound);
+    await client.exec("UPDATE entries SET status = 'draft' WHERE id = 'bill-khr'");
+    expect((await clear("bill-a", "bill-khr")).status.code).toBe(ApiResponseCode.InvalidRequest);
+    const { rows } = await client.query("SELECT id FROM entries WHERE cleared_at IS NOT NULL");
+    expect(rows).toEqual([]);
+  });
+
+  it("keeps bills cleared until the admin approves the request", async () => {
+    await clear("bill-a", "bill-khr");
+    expect((await requestUndo("bill-a")).status.code).toBe(ApiResponseCode.Success);
+    expect((await requestUndo("bill-khr")).status.code).toBe(ApiResponseCode.Success);
+    const usdRequest = await undoRequestedAt("bill-a");
+    const khrRequest = await undoRequestedAt("bill-khr");
+    expect((await requestUndo("bill-a")).status.code).toBe(ApiResponseCode.Success);
+    expect(await undoRequestedAt("bill-a")).toEqual(usdRequest);
+    expect((await review("bill-a", "approve_undo", usdRequest)).status.code).toBe(
+      ApiResponseCode.Forbidden,
+    );
+    expect((await settlement({} as never)).data.khr.suggestTransfer).toEqual([]);
+
+    actorMembershipId = "admin-member";
+    expect((await closeMonth({} as never)).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await review("bill-a", "approve_undo", new Date(0))).status.code).toBe(
+      ApiResponseCode.InvalidRequest,
+    );
+    expect((await review("bill-a", "approve_undo", usdRequest)).status.code).toBe(
+      ApiResponseCode.Success,
+    );
+    expect((await review("bill-khr", "decline_undo", khrRequest)).status.code).toBe(
+      ApiResponseCode.Success,
+    );
+    const result = await settlement({} as never);
+    expect(
+      result.data.usd.suggestTransfer.reduce((sum, transfer) => sum + transfer.amountMinor, 0),
+    ).toBe(6000);
+    expect(result.data.khr.suggestTransfer).toEqual([]);
+    expect((await closeMonth({} as never)).status.code).toBe(ApiResponseCode.Success);
+    actorMembershipId = "member-a";
+    expect((await clear("bill-a")).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await requestUndo("bill-khr")).status.code).toBe(ApiResponseCode.InvalidRequest);
+  });
+
+  it("protects a cleared bill from template updates", async () => {
+    await clear("bill-a");
+    const template = {
+      roomId: "room-a",
+      currency: "USD" as const,
+      amountMinor: 12000,
+      paidByMembershipId: "member-a",
+      splitEqually: true,
+      memberSnapshot: [
+        { membershipId: "admin-member", weightBps: 3334 },
+        { membershipId: "member-a", weightBps: 3333 },
+        { membershipId: "placeholder-a", weightBps: 3333 },
+      ],
+    };
+    expect(await syncEntryToTemplate("bill-a", template)).toBe("cleared");
+  });
 });
 
 describe("placeholder room members", () => {

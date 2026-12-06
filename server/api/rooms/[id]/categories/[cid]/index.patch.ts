@@ -278,8 +278,11 @@ export default defineEventHandler(async (event) => {
     const closed = await closedMonthResponse(roomId, monthKey());
     if (closed) return closed;
     const current = await findCurrentMonthEntryForTemplate(roomId, template.id);
-    if (current) {
-      await syncEntryToTemplate(current.id, template);
+    if (current && (await syncEntryToTemplate(current.id, template)) === "cleared") {
+      return createResponse(
+        { code: ApiResponseCode.Success },
+        { category: updated, currentEntryCleared: true },
+      );
     }
   }
 

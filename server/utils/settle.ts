@@ -46,6 +46,7 @@ export async function settleRoom(
       amountMinor: schema.entries.amountMinor,
       paidByMembershipId: schema.entries.paidByMembershipId,
       splitEqually: schema.entries.splitEqually,
+      clearedAt: schema.entries.clearedAt,
     })
     .from(schema.entries)
     .where(
@@ -88,6 +89,7 @@ export async function settleRoom(
         amountMinor: Number(e.amountMinor),
         paidByMembershipId: e.paidByMembershipId,
         splitEqually: e.splitEqually,
+        clearedAt: e.clearedAt,
         weights: weightsByEntry.get(e.id) ?? [],
       }));
 

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import type { Transaction } from "./db-transaction";
 import type { SnapshotEntry } from "../../shared/utils/recurring";
@@ -9,9 +9,25 @@ export async function findRoomEntry(roomId: string, entryId: string) {
   });
 }
 
-export async function findEntryWeights(entryId: string) {
-  return db.query.entryWeights.findMany({
+export async function lockRoomEntry(tx: Transaction, roomId: string, entryId: string) {
+  const [entry] = await tx
+    .select()
+    .from(schema.entries)
+    .where(and(eq(schema.entries.id, entryId), eq(schema.entries.roomId, roomId)))
+    .for("update");
+  return entry;
+}
+
+export async function findEntryWeights(entryId: string, database: typeof db | Transaction = db) {
+  return database.query.entryWeights.findMany({
     where: (w, { eq }) => eq(w.entryId, entryId),
+  });
+}
+
+export function clearedEntryResponse() {
+  return createResponse({
+    code: ApiResponseCode.InvalidRequest,
+    message: "An admin must approve undoing the clear before this bill can be edited or deleted.",
   });
 }
 

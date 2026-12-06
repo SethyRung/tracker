@@ -219,36 +219,42 @@ export async function findCurrentMonthEntryForTemplate(
 export async function syncEntryToTemplate(
   entryId: string,
   template: TemplateRef,
-): Promise<{
-  entry: NonNullable<Awaited<ReturnType<typeof db.query.entries.findFirst>>>;
-  weights: SnapshotEntry[];
-} | null> {
-  const activeMembers = await db
-    .select({ id: schema.roomMemberships.id })
-    .from(schema.roomMemberships)
-    .where(
-      and(
-        eq(schema.roomMemberships.roomId, template.roomId),
-        eq(schema.roomMemberships.isActive, true),
-      ),
-    )
-    .orderBy(schema.roomMemberships.joinedAt);
+): Promise<
+  | {
+      entry: NonNullable<Awaited<ReturnType<typeof db.query.entries.findFirst>>>;
+      weights: SnapshotEntry[];
+    }
+  | "cleared"
+  | null
+> {
+  return withDbTransaction(async (tx) => {
+    const current = await lockRoomEntry(tx, template.roomId, entryId);
+    if (!current) return null;
+    if (current.clearedAt) return "cleared";
 
-  const activeIds = new Set(activeMembers.map((m) => m.id));
-  if (activeIds.size === 0) return null;
+    const activeMembers = await tx
+      .select({ id: schema.roomMemberships.id })
+      .from(schema.roomMemberships)
+      .where(
+        and(
+          eq(schema.roomMemberships.roomId, template.roomId),
+          eq(schema.roomMemberships.isActive, true),
+        ),
+      )
+      .orderBy(schema.roomMemberships.joinedAt);
+    const oldest = activeMembers[0];
+    if (!oldest) return null;
 
-  const pruned = pruneSnapshot(template.memberSnapshot, activeIds, template.splitEqually);
-  if (!pruned) return null;
+    const activeIds = new Set(activeMembers.map((member) => member.id));
+    const pruned = pruneSnapshot(template.memberSnapshot, activeIds, template.splitEqually);
+    if (!pruned) return null;
 
-  const oldest = activeMembers[0];
-  const payerId =
-    template.paidByMembershipId && activeIds.has(template.paidByMembershipId)
-      ? template.paidByMembershipId
-      : (oldest?.id ?? null);
-  if (!payerId) return null;
+    const payerId =
+      template.paidByMembershipId && activeIds.has(template.paidByMembershipId)
+        ? template.paidByMembershipId
+        : oldest.id;
 
-  await withDbTransaction(async (tx) => {
-    await tx
+    const [entry] = await tx
       .update(schema.entries)
       .set({
         currency: template.currency,
@@ -257,13 +263,10 @@ export async function syncEntryToTemplate(
         paidByMembershipId: payerId,
         updatedAt: new Date(),
       })
-      .where(eq(schema.entries.id, entryId));
+      .where(eq(schema.entries.id, entryId))
+      .returning();
 
     await replaceEntryWeights(entryId, pruned, tx);
+    return { entry: entry!, weights: await findEntryWeights(entryId, tx) };
   });
-
-  const entry = await db.query.entries.findFirst({ where: (e, { eq }) => eq(e.id, entryId) });
-  const weights = await findEntryWeights(entryId);
-  if (!entry) return null;
-  return { entry, weights };
 }

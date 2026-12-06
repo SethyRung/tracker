@@ -59,6 +59,10 @@ beforeAll(async () => {
     (event: { body: unknown }, parse: (body: unknown) => unknown) => parse(event.body),
   );
   vi.stubGlobal("findRoomEntry", mocks.findEntry);
+  vi.stubGlobal("lockRoomEntry", () => mocks.findEntry());
+  vi.stubGlobal("clearedEntryResponse", () => ({
+    status: { code: ApiResponseCode.InvalidRequest },
+  }));
   vi.stubGlobal("findEntryWeights", async () => []);
   vi.stubGlobal("replaceEntryWeights", async () => {});
   vi.stubGlobal("canMutateEntry", () => true);
@@ -132,6 +136,13 @@ describe("bill share amounts", () => {
         })
       ).status.code,
     ).toBe(ApiResponseCode.Success);
+  });
+
+  it("protects a cleared bill from split and metadata edits", async () => {
+    mocks.findEntry.mockResolvedValue({ ...entry, clearedAt: new Date() });
+    expect((await edit({ notes: "updated" })).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await edit({ weights })).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });
 

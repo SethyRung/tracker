@@ -1,5 +1,6 @@
-import { and, eq } from "drizzle-orm";
-import { db, schema } from "@nuxthub/db";
+import { and, eq, gte, isNotNull, lt } from "drizzle-orm";
+import { schema } from "@nuxthub/db";
+import { withDbTransaction } from "../../../../../utils/db-transaction";
 
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
@@ -10,36 +11,42 @@ export default defineEventHandler(async (event) => {
 
   const ctx = await requireRoomAdmin(event, roomId);
 
-  const existing = await db.query.monthSnapshots.findFirst({
-    where: (s, { eq, and }) => and(eq(s.roomId, roomId), eq(s.yyyymm, yyyymm)),
-  });
-
-  const now = new Date();
-  if (!existing) {
-    await db.insert(schema.monthSnapshots).values({
-      id: newId(),
-      roomId,
-      yyyymm,
-      status: "closed",
+  return withDbTransaction(async (tx) => {
+    await lockRoomForMonthWrites(tx, roomId);
+    const { start, end } = monthRange(yyyymm);
+    const [pending] = await tx
+      .select({ id: schema.entries.id })
+      .from(schema.entries)
+      .where(
+        and(
+          eq(schema.entries.roomId, roomId),
+          gte(schema.entries.date, start.toDate()),
+          lt(schema.entries.date, end.toDate()),
+          isNotNull(schema.entries.clearUndoRequestedAt),
+        ),
+      )
+      .limit(1);
+    if (pending) {
+      return createResponse({
+        code: ApiResponseCode.InvalidRequest,
+        message: "Review the pending bill undo requests in Ledger before closing this month.",
+      });
+    }
+    const now = new Date();
+    const changes = {
+      status: "closed" as const,
       closedAt: now,
       closedByUserId: ctx.userId,
-    });
-  } else {
-    await db
-      .update(schema.monthSnapshots)
-      .set({
-        status: "closed",
-        closedAt: now,
-        closedByUserId: ctx.userId,
-        updatedAt: now,
+      updatedAt: now,
+    };
+    const [updated] = await tx
+      .insert(schema.monthSnapshots)
+      .values({ id: newId(), roomId, yyyymm, ...changes })
+      .onConflictDoUpdate({
+        target: [schema.monthSnapshots.roomId, schema.monthSnapshots.yyyymm],
+        set: changes,
       })
-      .where(
-        and(eq(schema.monthSnapshots.roomId, roomId), eq(schema.monthSnapshots.yyyymm, yyyymm)),
-      );
-  }
-
-  const snapshot = await db.query.monthSnapshots.findFirst({
-    where: (s, { eq, and }) => and(eq(s.roomId, roomId), eq(s.yyyymm, yyyymm)),
+      .returning();
+    return createResponse({ code: ApiResponseCode.Success }, updated!);
   });
-  return createResponse({ code: ApiResponseCode.Success }, snapshot);
 });

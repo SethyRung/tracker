@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { db, schema } from "@nuxthub/db";
+import { schema } from "@nuxthub/db";
+import { withDbTransaction } from "../../../../../utils/db-transaction";
 
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
@@ -7,24 +8,26 @@ export default defineEventHandler(async (event) => {
 
   const ctx = await requireRoomContext(event, roomId);
 
-  const entry = await findRoomEntry(roomId, eid);
-  if (!entry) {
-    return createResponse({
-      code: ApiResponseCode.NotFound,
-      message: "Entry not found",
-    });
-  }
-  if (!canMutateEntry(entry, ctx)) {
-    return createResponse({
-      code: ApiResponseCode.Forbidden,
-      message: entryMutationForbiddenMessage(entry.status, "delete"),
-    });
-  }
+  return withDbTransaction(async (tx) => {
+    const entry = await lockRoomEntry(tx, roomId, eid);
+    if (!entry) {
+      return createResponse({
+        code: ApiResponseCode.NotFound,
+        message: "Entry not found",
+      });
+    }
+    if (!canMutateEntry(entry, ctx)) {
+      return createResponse({
+        code: ApiResponseCode.Forbidden,
+        message: entryMutationForbiddenMessage(entry.status, "delete"),
+      });
+    }
 
-  const closed = await closedMonthResponse(roomId, monthKey(entry.date));
-  if (closed) return closed;
+    const closed = await closedMonthResponse(roomId, monthKey(entry.date), tx);
+    if (closed) return closed;
+    if (entry.clearedAt) return clearedEntryResponse();
 
-  await db.delete(schema.entries).where(eq(schema.entries.id, eid));
-
-  return createResponse({ code: ApiResponseCode.Success }, true);
+    await tx.delete(schema.entries).where(eq(schema.entries.id, eid));
+    return createResponse({ code: ApiResponseCode.Success }, true);
+  });
 });

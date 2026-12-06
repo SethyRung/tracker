@@ -43,6 +43,13 @@
       "when": 1796443462769,
       "tag": "0005_unknown_zeigeist",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796612899999,
+      "tag": "0006_cute_anthem",
+      "breakpoints": true
     }
   ]
 }

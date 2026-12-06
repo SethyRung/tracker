@@ -139,15 +139,18 @@ export default defineEventHandler(async (event) => {
     updates.splitEqually = body.splitEqually ?? false;
   }
 
-  if (body.weights || body.amountMinor !== undefined || body.splitEqually !== undefined) {
+  if (Object.keys(updates).length > 1) {
     const error = await withDbTransaction(async (tx) => {
-      const [current] = await tx
-        .select()
-        .from(schema.entries)
-        .where(eq(schema.entries.id, eid))
-        .for("update");
+      const current = await lockRoomEntry(tx, roomId, eid);
       if (!current) {
         return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
+      }
+      if (current.clearedAt) return clearedEntryResponse();
+      const closed = await closedMonthResponse(roomId, monthKey(current.date), tx);
+      if (closed) return closed;
+      if (body.date) {
+        const nextClosed = await closedMonthResponse(roomId, monthKey(body.date), tx);
+        if (nextClosed) return nextClosed;
       }
       const currentWeights = await tx.query.entryWeights.findMany({
         where: (weight, { eq }) => eq(weight.entryId, eid),
@@ -165,19 +168,19 @@ export default defineEventHandler(async (event) => {
           });
         }
       }
-      const splitEqually = body.splitEqually ?? (body.weights ? false : current.splitEqually);
-      if (!isValidAmountSplit(weights, body.amountMinor ?? current.amountMinor, splitEqually)) {
-        return createResponse({
-          code: ApiResponseCode.InvalidRequest,
-          message: "Shares must add up to the bill total.",
-        });
+      if (body.weights || body.amountMinor !== undefined || body.splitEqually !== undefined) {
+        const splitEqually = body.splitEqually ?? (body.weights ? false : current.splitEqually);
+        if (!isValidAmountSplit(weights, body.amountMinor ?? current.amountMinor, splitEqually)) {
+          return createResponse({
+            code: ApiResponseCode.InvalidRequest,
+            message: "Shares must add up to the bill total.",
+          });
+        }
       }
       await tx.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
       if (body.weights) await replaceEntryWeights(eid, body.weights, tx);
     });
     if (error) return error;
-  } else if (Object.keys(updates).length > 1) {
-    await db.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
   }
 
   const updated = await findRoomEntry(roomId, eid);
