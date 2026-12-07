@@ -1,34 +1,4 @@
 <script setup lang="ts">
-import type { ApiResponse } from "#shared/types/response";
-import { resolveSpinPhase } from "#shared/utils/food-pick";
-import type { FoodPickDishSnapshot } from "#shared/utils/food-pick";
-
-interface FoodPickDish {
-  id: string;
-  name: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface FoodPickSpin {
-  id: string;
-  dateKey: string;
-  winningDishId: string | null;
-  winningDishName: string;
-  winningIndex: number;
-  dishesSnapshot: Array<FoodPickDishSnapshot>;
-  startedAt: string;
-  durationMs: number;
-}
-
-interface FoodPickState {
-  dateKey: string;
-  serverTime: string;
-  dishes: Array<FoodPickDish>;
-  spin: FoodPickSpin | null;
-  pickedDishIds: Array<string>;
-}
-
 const props = defineProps<{
   roomId: string;
   isAdmin: boolean;
@@ -56,13 +26,10 @@ let eventSource: EventSource | null = null;
 let phaseTimer: ReturnType<typeof setTimeout> | null = null;
 let midnightTimer: ReturnType<typeof setTimeout> | null = null;
 
-const { data, status, refresh } = useFetch<ApiResponse<FoodPickState>>(
-  () => `/api/rooms/${props.roomId}/food-pick`,
-  {
-    server: false,
-    immediate: false,
-  },
-);
+const { data, status, refresh } = useFetch(() => `/api/rooms/${props.roomId}/food-pick`, {
+  server: false,
+  immediate: false,
+});
 
 const state = computed(() => (isSuccessResponse(data.value) ? data.value.data : undefined));
 const dishes = computed(() => state.value?.dishes ?? []);
@@ -314,13 +281,10 @@ async function addDish() {
   }
   addingDish.value = true;
   try {
-    const res = await $fetch<ApiResponse<FoodPickDish>>(
-      `/api/rooms/${props.roomId}/food-pick/dishes`,
-      {
-        method: "POST",
-        body: { name },
-      },
-    );
+    const res = await $fetch(`/api/rooms/${props.roomId}/food-pick/dishes`, {
+      method: "POST",
+      body: { name },
+    });
     if (isSuccessResponse(res)) {
       newDishName.value = "";
       await loadState();
@@ -340,7 +304,7 @@ async function addDish() {
   }
 }
 
-function startEditing(dish: FoodPickDish) {
+function startEditing(dish: (typeof dishes.value)[number]) {
   editingDishId.value = dish.id;
   editingDishName.value = dish.name;
 }
@@ -357,13 +321,10 @@ async function saveEdit(dishId: string) {
   }
   savingDish.value = true;
   try {
-    const res = await $fetch<ApiResponse<FoodPickDish>>(
-      `/api/rooms/${props.roomId}/food-pick/dishes/${dishId}`,
-      {
-        method: "PATCH",
-        body: { name },
-      },
-    );
+    const res = await $fetch(`/api/rooms/${props.roomId}/food-pick/dishes/${dishId}`, {
+      method: "PATCH",
+      body: { name },
+    });
     if (isSuccessResponse(res)) {
       cancelEditing();
       await loadState();
@@ -389,12 +350,9 @@ async function removeDish(dishId: string) {
   }
   deletingDishId.value = dishId;
   try {
-    const res = await $fetch<ApiResponse<{ id: string }>>(
-      `/api/rooms/${props.roomId}/food-pick/dishes/${dishId}`,
-      {
-        method: "DELETE",
-      },
-    );
+    const res = await $fetch(`/api/rooms/${props.roomId}/food-pick/dishes/${dishId}`, {
+      method: "DELETE",
+    });
     if (isSuccessResponse(res)) {
       if (editingDishId.value === dishId) {
         cancelEditing();
@@ -424,9 +382,7 @@ async function spinWheel() {
   spinVisualActive.value = true;
   settledSpinId.value = null;
   try {
-    const res = await $fetch<
-      ApiResponse<{ dateKey: string; serverTime: string; spin: FoodPickSpin | null }>
-    >(`/api/rooms/${props.roomId}/food-pick/spin`, {
+    const res = await $fetch(`/api/rooms/${props.roomId}/food-pick/spin`, {
       method: "POST",
     });
     if (isSuccessResponse(res)) {

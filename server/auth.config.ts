@@ -1,7 +1,7 @@
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { defineServerAuth } from "@nuxtjs/better-auth/config";
 import type { ServerAuthConfig } from "@nuxtjs/better-auth/config";
-import { normalizeInternationalPhone, normalizePhoneParts } from "../shared/utils/phone-country";
+import { normalizeInternationalPhone, normalizePhoneParts } from "../shared/utils/contact";
 
 export const authOptions = {
   user: {

@@ -5,14 +5,6 @@ definePageMeta({
 
 const { t } = useI18n();
 
-type InvitePreview = {
-  room: { id: string; name: string; usdEnabled: boolean; khrEnabled: boolean };
-  inviterName: string | null;
-  members: Array<{ name: string }>;
-  role: "admin" | "member";
-  alreadyMember: boolean;
-};
-
 const route = useRoute();
 const toast = useToast();
 const { user, fetchSession } = useUserSession();
@@ -25,9 +17,7 @@ const joinOpen = ref(false);
 
 const { data, status } = await useFetch(() => `/api/rooms/invites/${token.value}`);
 
-const preview = computed(() =>
-  isSuccessResponse<InvitePreview>(data.value) ? data.value.data : null,
-);
+const preview = computed(() => (isSuccessResponse(data.value) ? data.value.data : null));
 const errorMessage = computed(() =>
   data.value && !isSuccessResponse(data.value) ? data.value.status.message : "",
 );

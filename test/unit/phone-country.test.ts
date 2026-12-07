@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeNationalPhone } from "../../shared/utils/phone-country";
+import { normalizeNationalPhone } from "../../shared/utils/contact";
 
 describe("national phone numbers", () => {
   it.each([

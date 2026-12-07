@@ -16,7 +16,8 @@ Tracker is a multi-room household bill tracker built with Nuxt 4, Nuxt UI, Bette
 
 - Both the dashboard route and room APIs use the `id` param. Server handlers under `server/api/rooms/[id]/` use `getRoomId(event)` with `requireRoomContext` or `requireRoomAdmin`. Return `createResponse` with an `ApiResponseCode`.
 - One account can belong to several rooms. `app/middleware/02.room.global.ts` uses `resolveRoomLanding` to route signed-in users from `/` to onboarding, their only room, or the room list. It also sends members with zero active rooms from `/rooms` to onboarding.
-- Put isomorphic helpers in `shared/` and database-backed code in `server/utils/`. Define Zod schemas in the API route or form that uses them.
+- Use Nuxt auto-imports in app and Nitro code. Use explicit imports in standalone shared modules, configuration, database schema files, and tests.
+- Group helpers by domain. Put isomorphic helpers in `shared/`, browser-only helpers in `app/utils/`, and database-backed code in `server/utils/`. Define Zod schemas in the API route or form that uses them.
 - Import `db` and `schema` from `@nuxthub/db`. Older code also uses `hub:db` aliases. Import Better Auth tables from `#auth/schema`.
 - Keep SQL columns in snake_case and TypeScript properties in camelCase. Generate and apply migrations from `server/db/schema.ts` through NuxtHub. Migration files live in `server/db/migrations/postgresql/`.
 - Use `withDbTransaction` for atomic room writes. For writes that can race month closure, follow the existing `lockRoomForMonthWrites` and `closedMonthResponse` pattern.

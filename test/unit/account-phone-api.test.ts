@@ -2,6 +2,7 @@ import { mockEvent, responseData } from "./api-fixtures";
 import type { default as UpdateHandler } from "../../server/api/account/index.patch";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ApiResponseCode } from "../../shared/types/response";
+import { normalizeInternationalPhone } from "../../shared/utils/contact";
 
 const auth = vi.hoisted(() => ({ profile: { name: "Sokha", phone: null as string | null } }));
 
@@ -22,6 +23,7 @@ beforeAll(async () => {
   }));
   vi.stubGlobal("refreshSessionCookieCache", async () => {});
   vi.stubGlobal("ApiResponseCode", ApiResponseCode);
+  vi.stubGlobal("normalizeInternationalPhone", normalizeInternationalPhone);
   vi.stubGlobal("createResponse", (status: unknown, data?: unknown) => ({ status, data }));
   update = (await import("../../server/api/account/index.patch")).default;
 });

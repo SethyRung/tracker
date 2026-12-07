@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { normalizeNationalPhone, PHONE_COUNTRIES } from "#shared/utils/phone-country";
 import { z } from "zod";
 
 const { t, locale } = useI18n();
