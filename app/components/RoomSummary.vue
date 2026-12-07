@@ -124,14 +124,6 @@ const activePlan = computed(() => {
     : summary.value.settlement.khr;
 });
 
-const activeTransferTotal = computed(() => {
-  const minor = (activePlan.value?.suggestTransfer ?? []).reduce(
-    (sum, transfer) => sum + transfer.amountMinor,
-    0,
-  );
-  return formatMoney({ amount_minor: minor, currency: activeCurrency.value });
-});
-
 const memberMeta = computed(() => {
   const map = new Map<
     string,
@@ -194,10 +186,6 @@ function isYou(membershipId: string) {
 
 function avatarSrc(membershipId: string) {
   return memberMeta.value.get(membershipId)?.avatarUrl || undefined;
-}
-
-function avatarStyle(color: string | null | undefined) {
-  return color ? { backgroundColor: `color-mix(in srgb, ${color} 22%, var(--ui-bg))` } : undefined;
 }
 
 function memberColor(membershipId: string) {
@@ -402,61 +390,11 @@ watch(
           </div>
 
           <template v-else-if="activePlan">
-            <section class="space-y-2">
-              <div class="flex items-baseline justify-between gap-2">
-                <h2 class="text-sm font-semibold text-toned">
-                  {{ $t("settlement.suggested_transfers") }}
-                </h2>
-                <p class="text-xs text-muted tabular-nums">
-                  {{ $t("settlement.to_settle_amount", { amount: activeTransferTotal }) }}
-                </p>
-              </div>
-
-              <ul
-                v-if="activePlan.suggestTransfer.length"
-                class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
-              >
-                <li
-                  v-for="transfer in activePlan.suggestTransfer"
-                  :key="`${transfer.fromMembershipId}-${transfer.toMembershipId}`"
-                  class="flex items-center justify-between gap-3 px-3 py-3"
-                >
-                  <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold">
-                    <UAvatar
-                      :src="avatarSrc(transfer.fromMembershipId)"
-                      :text="payerInitials(transfer.fromName)"
-                      size="xs"
-                      class="rounded-lg"
-                      :style="avatarStyle(memberColor(transfer.fromMembershipId))"
-                      :ui="{ fallback: 'font-semibold text-highlighted' }"
-                    />
-                    <span class="truncate text-highlighted">{{ transfer.fromName }}</span>
-                    <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-muted" />
-                    <UAvatar
-                      :src="avatarSrc(transfer.toMembershipId)"
-                      :text="payerInitials(transfer.toName)"
-                      size="xs"
-                      class="rounded-lg"
-                      :style="avatarStyle(memberColor(transfer.toMembershipId))"
-                      :ui="{ fallback: 'font-semibold text-highlighted' }"
-                    />
-                    <span class="truncate text-highlighted">{{ transfer.toName }}</span>
-                  </div>
-
-                  <span class="shrink-0 text-sm font-bold text-highlighted tabular-nums">
-                    {{ transfer.amountFormatted }}
-                  </span>
-                </li>
-              </ul>
-
-              <div
-                v-else
-                class="flex items-center gap-2.5 rounded-xl border border-default bg-default px-3.5 py-3 text-sm text-muted"
-              >
-                <UIcon name="i-lucide-circle-check" class="size-4 shrink-0 text-success" />
-                <p>{{ $t("common.everyone_is_even_no_transfers_needed") }}</p>
-              </div>
-            </section>
+            <SuggestedTransfers
+              :currency="activeCurrency"
+              :transfers="activePlan.suggestTransfer"
+              :members="memberMeta"
+            />
 
             <section class="space-y-2">
               <h2 class="text-sm font-semibold text-toned">
@@ -477,7 +415,7 @@ watch(
                       :text="payerInitials(member.name)"
                       size="md"
                       class="shrink-0 rounded-xl"
-                      :style="avatarStyle(member.color ?? memberColor(member.membershipId))"
+                      :style="memberAvatarStyle(member.color ?? memberColor(member.membershipId))"
                       :ui="{ fallback: 'font-semibold text-highlighted' }"
                     />
                     <div class="min-w-0">

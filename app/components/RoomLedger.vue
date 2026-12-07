@@ -56,6 +56,9 @@ const isAdmin = computed(() => props.room.role === "admin");
 type OverviewData = NonNullable<typeof overview.value>;
 type RawEntry = OverviewData["entries"][number];
 type RawMember = OverviewData["members"][number];
+const transferMembers = computed(
+  () => new Map(overview.value?.members.map((member) => [member.id, member])),
+);
 
 function buildBreakdown(
   entry: RawEntry,
@@ -250,6 +253,9 @@ const publishingId = ref<string | null>(null);
 const ledgerMode = ref<"all" | "select" | "review">("all");
 const selectedBillIds = ref<string[]>([]);
 const confirmingClearIds = ref<string[]>([]);
+const clearedBatch = shallowRef<ClearingResult | null>(null);
+const clearResultOpen = ref(false);
+let clearingResultTimer: ReturnType<typeof setTimeout> | null = null;
 const savingClear = ref(false);
 
 const selectingBills = computed({
@@ -482,12 +488,15 @@ async function saveClearing(body: ClearingAction) {
       confirmingClearIds.value === body.entryIds
         ? res.data
         : null;
-    if (batch) resetClearing();
+    if (batch) {
+      resetClearing();
+      if (batch.bills.length) {
+        clearedBatch.value = batch;
+        clearingResultTimer = setTimeout(openPendingClearingResult, 700);
+      }
+    }
     await onMutated();
-    toast.add({
-      title: t(batch?.bills.length ? "settlement.cleared_bills" : "common.saved"),
-      color: "success",
-    });
+    if (!batch?.bills.length) toast.add({ title: t("common.saved"), color: "success" });
   } catch (error) {
     toast.add({
       title: t("common.could_not_save"),
@@ -508,6 +517,27 @@ function resetClearing() {
   ledgerMode.value = "all";
   selectedBillIds.value = [];
   confirmingClearIds.value = [];
+}
+
+function cancelPendingClearingResult() {
+  if (clearingResultTimer === null) return;
+  clearTimeout(clearingResultTimer);
+  clearingResultTimer = null;
+}
+
+function openPendingClearingResult() {
+  if (clearingResultTimer !== null) showClearingResult();
+}
+
+function showClearingResult() {
+  cancelPendingClearingResult();
+  if (!open.value || !clearedBatch.value) return;
+  clearResultOpen.value = true;
+}
+
+function clearMoreBills() {
+  clearFilters();
+  selectingBills.value = true;
 }
 
 function clearFilters() {
@@ -531,6 +561,12 @@ function exportCsv() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+watch([open, selectedMonth, () => props.room.id], () => {
+  cancelPendingClearingResult();
+  clearResultOpen.value = false;
+  clearedBatch.value = null;
+});
 
 watch(
   open,
@@ -594,6 +630,7 @@ watch(formOpen, (isOpen) => {
 onBeforeUnmount(() => {
   pendingDetailAction = null;
   if (detailActionTimer) clearTimeout(detailActionTimer);
+  cancelPendingClearingResult();
 });
 </script>
 
@@ -643,6 +680,16 @@ onBeforeUnmount(() => {
             </template>
           </UPopover>
         </div>
+
+        <UButton
+          v-if="ledgerMode === 'all' && clearedBatch"
+          :label="$t('settlement.view_suggested_transfers')"
+          icon="i-lucide-arrow-right-left"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+          @click="showClearingResult"
+        />
 
         <UAlert
           v-if="ledger?.monthClosed"
@@ -1045,6 +1092,16 @@ onBeforeUnmount(() => {
         :description="$t('entries.clear_bill_description')"
         :confirm-label="$t('entries.clear_bill_count', confirmingClearIds.length)"
         :on-delete="() => saveClearing({ action: 'clear', entryIds: confirmingClearIds })"
+        @after:leave="openPendingClearingResult"
+      />
+
+      <ClearingResultDrawer
+        v-model:open="clearResultOpen"
+        :result="clearedBatch"
+        :room-name="room.name"
+        :members="transferMembers"
+        :can-clear-more="!!canSelectBills && !savingClear"
+        @clear-more="clearMoreBills"
       />
 
       <RoomBillForm

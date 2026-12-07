@@ -39,6 +39,10 @@ export function payerInitials(name: string) {
   return part.slice(0, 1).toUpperCase() || "?";
 }
 
+export function memberAvatarStyle(color: string | null | undefined) {
+  return color ? { backgroundColor: `color-mix(in srgb, ${color} 22%, var(--ui-bg))` } : undefined;
+}
+
 export function initialsOnColor(hex: string | null | undefined) {
   return hex?.toLowerCase() === "#eab308" ? "text-neutral-900" : "text-white";
 }
