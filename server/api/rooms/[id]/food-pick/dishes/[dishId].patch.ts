@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: "Missing dishId" });
   }
 
-  const body = await readValidatedBody(event, updateDishSchema.parse);
+  const body = await readValidatedBody(event, (value) => updateDishSchema.parse(value));
 
   const duplicate = await db
     .select({ id: schema.foodPickDishes.id })

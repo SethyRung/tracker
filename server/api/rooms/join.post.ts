@@ -17,7 +17,7 @@ const bodySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
 
   const found = await findValidInvite(body.token);
   if (!found.ok) {
@@ -55,13 +55,14 @@ export default defineEventHandler(async (event) => {
             eq(member.contactPhone, phone),
           ),
       });
-      if (candidates.length === 1) {
+      const [candidate] = candidates;
+      if (candidate && candidates.length === 1) {
         const [claimed] = await tx
           .update(schema.roomMemberships)
           .set({ userId: session.user.id })
           .where(
             and(
-              eq(schema.roomMemberships.id, candidates[0]!.id),
+              eq(schema.roomMemberships.id, candidate.id),
               eq(schema.roomMemberships.roomId, link.roomId),
               isNull(schema.roomMemberships.userId),
               eq(schema.roomMemberships.isActive, true),
@@ -98,7 +99,7 @@ export default defineEventHandler(async (event) => {
       userId: session.user.id,
       role: "member",
       color,
-      sharePercentBps: Math.floor(10000 / Math.max(1, usedColors.length + 1)),
+      sharePercentBps: Math.floor(10_000 / Math.max(1, usedColors.length + 1)),
     });
     await tx
       .update(schema.inviteLinks)

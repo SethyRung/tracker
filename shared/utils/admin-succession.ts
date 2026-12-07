@@ -3,11 +3,13 @@ export interface ActiveMember {
   joinedAt: Date;
 }
 
-export function pickNextAdmin(members: readonly ActiveMember[]): ActiveMember | null {
-  if (members.length === 0) return null;
-  let oldest = members[0]!;
-  for (let i = 1; i < members.length; i++) {
-    const m = members[i]!;
+export function pickNextAdmin(members: ReadonlyArray<ActiveMember>): ActiveMember | null {
+  const [first, ...rest] = members;
+  if (!first) {
+    return null;
+  }
+  let oldest = first;
+  for (const m of rest) {
     if (m.joinedAt.getTime() < oldest.joinedAt.getTime()) {
       oldest = m;
     }

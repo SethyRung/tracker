@@ -1,19 +1,30 @@
-import { ApiResponseCode, type ApiResponse } from "#shared/types/response";
+import type {
+  ApiResponse,
+  ApiResponseCode,
+  ApiResponseStatus,
+  PaginationMeta,
+} from "#shared/types/response";
+
+interface ResponseEnvelope {
+  status: ApiResponseStatus;
+  data?: unknown;
+  meta?: PaginationMeta;
+}
 
 export function createResponse<T>(
   status: { code: ApiResponseCode.Success; message?: string },
   data: T,
-  meta?: { total: number; limit: number; offset: number },
+  meta?: PaginationMeta,
 ): ApiResponse<T>;
 export function createResponse(
   status: { code: Exclude<ApiResponseCode, ApiResponseCode.Success>; message?: string },
   data?: null,
 ): ApiResponse<never>;
-export function createResponse<T>(
+export function createResponse(
   status: { code: ApiResponseCode; message?: string },
-  data: T,
-  meta?: { total: number; limit: number; offset: number },
-): ApiResponse<T> {
+  data?: unknown,
+  meta?: PaginationMeta,
+): ResponseEnvelope {
   return {
     status: {
       code: status.code,
@@ -21,7 +32,7 @@ export function createResponse<T>(
       requestId: crypto.randomUUID(),
       requestTime: Date.now(),
     },
-    data: data as T,
+    data,
     meta,
-  } as ApiResponse<T>;
+  };
 }

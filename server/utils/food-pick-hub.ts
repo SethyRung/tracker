@@ -1,3 +1,5 @@
+import { consola } from "consola/basic";
+
 export type FoodPickEventType = "dishes-updated" | "spin-started";
 
 export interface FoodPickEvent {
@@ -19,7 +21,9 @@ export function subscribeFoodPickRoom(roomId: string, listener: FoodPickListener
 
   return () => {
     const current = roomListeners.get(roomId);
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     current.delete(listener);
     if (current.size === 0) {
       roomListeners.delete(roomId);
@@ -29,12 +33,14 @@ export function subscribeFoodPickRoom(roomId: string, listener: FoodPickListener
 
 export function broadcastFoodPickEvent(roomId: string, event: FoodPickEvent): void {
   const listeners = roomListeners.get(roomId);
-  if (!listeners) return;
+  if (!listeners) {
+    return;
+  }
   for (const listener of listeners) {
     try {
       listener(event);
     } catch (error) {
-      console.error("[food-pick-hub] listener error", error);
+      consola.error("[food-pick-hub] listener error", error);
     }
   }
 }

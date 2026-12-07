@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CURRENCIES, type Currency } from "#shared/types/money";
+import { CURRENCIES } from "#shared/types/money";
+import type { Currency } from "#shared/types/money";
 import type CategoryForm from "./CategoryForm.vue";
 
 interface Entry {
@@ -15,7 +16,7 @@ interface Entry {
 const props = defineProps<{
   roomId: string;
   monthLabel: string;
-  entries?: Entry[];
+  entries?: Array<Entry>;
   members?: InstanceType<typeof CategoryForm>["$props"]["members"];
   isAdmin: boolean;
 }>();
@@ -110,10 +111,14 @@ watch(
 );
 
 watch([open, categories, editCategoryId], ([shown, list, id]) => {
-  if (!shown || !id || !list) return;
+  if (!shown || !id || !list) {
+    return;
+  }
   const match = list.find((category) => category.id === id);
   editCategoryId.value = null;
-  if (match) showForm(match);
+  if (match) {
+    showForm(match);
+  }
 });
 
 function showForm(category: Category | null = null) {
@@ -128,13 +133,17 @@ function refreshRoom() {
 
 async function removeCategory(close: () => void) {
   const category = editing.value;
-  if (!props.isAdmin || !category) return;
+  if (!props.isAdmin || !category) {
+    return;
+  }
 
   try {
     const response = await $fetch(`/api/rooms/${props.roomId}/categories/${category.id}`, {
       method: "DELETE",
     });
-    if (!isSuccessResponse(response)) throw new Error(response.status.message);
+    if (!isSuccessResponse(response)) {
+      throw new Error(response.status.message);
+    }
     close();
     formOpen.value = false;
     refreshRoom();

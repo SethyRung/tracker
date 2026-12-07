@@ -1,3 +1,4 @@
+import { consola } from "consola/basic";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
@@ -88,9 +89,13 @@ const createCategorySchema = z
     splitEqually: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.recurringType !== "recurring") return;
+    if (data.recurringType !== "recurring") {
+      return;
+    }
     const parsed = templateFields.safeParse(data);
-    if (parsed.success) return;
+    if (parsed.success) {
+      return;
+    }
     for (const issue of parsed.error.issues) {
       ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
     }
@@ -99,7 +104,7 @@ const createCategorySchema = z
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   await requireRoomAdmin(event, roomId);
-  const body = await readValidatedBody(event, createCategorySchema.parse);
+  const body = await readValidatedBody(event, (value) => createCategorySchema.parse(value));
 
   const existing = await db
     .select({ id: schema.categories.id })
@@ -178,16 +183,16 @@ export default defineEventHandler(async (event) => {
         memberSnapshot: template.memberSnapshot,
         splitEqually: template.splitEqually,
       });
-    } catch (e) {
+    } catch (error) {
       await db.delete(schema.categories).where(eq(schema.categories.id, category.id));
-      throw e;
+      throw error;
     }
 
     if (template.isActive) {
       try {
         await materializeRecurringDrafts({ roomId, monthKey: monthKey() });
-      } catch (e) {
-        console.error("[categories.post] immediate materialization failed", e);
+      } catch (error) {
+        consola.error("[categories.post] immediate materialization failed", error);
       }
     }
   }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ApiResponse } from "#shared/types/response";
-import { resolveSpinPhase, type FoodPickDishSnapshot } from "#shared/utils/food-pick";
+import { resolveSpinPhase } from "#shared/utils/food-pick";
+import type { FoodPickDishSnapshot } from "#shared/utils/food-pick";
 
 interface FoodPickDish {
   id: string;
@@ -15,7 +16,7 @@ interface FoodPickSpin {
   winningDishId: string | null;
   winningDishName: string;
   winningIndex: number;
-  dishesSnapshot: FoodPickDishSnapshot[];
+  dishesSnapshot: Array<FoodPickDishSnapshot>;
   startedAt: string;
   durationMs: number;
 }
@@ -23,9 +24,9 @@ interface FoodPickSpin {
 interface FoodPickState {
   dateKey: string;
   serverTime: string;
-  dishes: FoodPickDish[];
+  dishes: Array<FoodPickDish>;
   spin: FoodPickSpin | null;
-  pickedDishIds: string[];
+  pickedDishIds: Array<string>;
 }
 
 const props = defineProps<{
@@ -78,34 +79,56 @@ const loadFailed = computed(
 );
 
 const spinStatus = computed(() => {
-  if (!spin.value) return null;
+  if (!spin.value) {
+    return null;
+  }
   const startedAtMs = new Date(spin.value.startedAt).getTime();
   return resolveSpinPhase(startedAtMs, spin.value.durationMs, clockNowMs.value);
 });
 
 const isSpinVisuallyRunning = computed(() => {
-  if (spinningRequest.value) return true;
-  if (!spin.value) return false;
-  if (spinVisualActive.value) return true;
+  if (spinningRequest.value) {
+    return true;
+  }
+  if (!spin.value) {
+    return false;
+  }
+  if (spinVisualActive.value) {
+    return true;
+  }
   return spinStatus.value?.phase === "spinning" && settledSpinId.value !== spin.value.id;
 });
 
 const uiPhase = computed<"loading" | "empty" | "idle" | "spinning" | "completed">(() => {
-  if (!state.value) return "loading";
-  if (isSpinVisuallyRunning.value) return "spinning";
-  if (dishes.value.length === 0) return "empty";
-  if (spin.value) return "completed";
+  if (!state.value) {
+    return "loading";
+  }
+  if (isSpinVisuallyRunning.value) {
+    return "spinning";
+  }
+  if (dishes.value.length === 0) {
+    return "empty";
+  }
+  if (spin.value) {
+    return "completed";
+  }
   return "idle";
 });
 
 const wheelPhase = computed<"idle" | "pre-spinning" | "spinning" | "completed">(() => {
-  if (spinningRequest.value) return "pre-spinning";
-  if (!spin.value) return "idle";
-  if (isSpinVisuallyRunning.value) return "spinning";
+  if (spinningRequest.value) {
+    return "pre-spinning";
+  }
+  if (!spin.value) {
+    return "idle";
+  }
+  if (isSpinVisuallyRunning.value) {
+    return "spinning";
+  }
   return "completed";
 });
 
-const wheelDishes = computed<FoodPickDishSnapshot[]>(() => {
+const wheelDishes = computed<Array<FoodPickDishSnapshot>>(() => {
   const result = spin.value;
   if (wheelPhase.value === "pre-spinning") {
     return dishes.value.map(({ id, name }) => ({
@@ -114,7 +137,9 @@ const wheelDishes = computed<FoodPickDishSnapshot[]>(() => {
       disabled: pickedDishIdSet.value.has(id),
     }));
   }
-  if (result && wheelPhase.value === "spinning") return result.dishesSnapshot;
+  if (result && wheelPhase.value === "spinning") {
+    return result.dishesSnapshot;
+  }
 
   const snapshot = result?.dishesSnapshot;
   const disabledIds = snapshot?.some((dish) => dish.disabled !== undefined)
@@ -129,10 +154,16 @@ const wheelDishes = computed<FoodPickDishSnapshot[]>(() => {
 });
 
 const wheelWinningIndex = computed(() => {
-  if (wheelPhase.value === "pre-spinning") return null;
+  if (wheelPhase.value === "pre-spinning") {
+    return null;
+  }
   const result = spin.value;
-  if (!result) return null;
-  if (wheelPhase.value === "spinning") return result.winningIndex;
+  if (!result) {
+    return null;
+  }
+  if (wheelPhase.value === "spinning") {
+    return result.winningIndex;
+  }
 
   const index = wheelDishes.value.findIndex((dish) => dish.id === result.winningDishId);
   return index === -1 ? null : index;
@@ -172,7 +203,9 @@ function schedulePhaseTimer() {
     phaseTimer = null;
   }
   const current = spinStatus.value;
-  if (!open.value || current?.phase !== "spinning") return;
+  if (!open.value || current?.phase !== "spinning") {
+    return;
+  }
 
   phaseTimer = setTimeout(() => {
     clockNowMs.value = Date.now() + serverOffsetMs.value;
@@ -184,7 +217,9 @@ function scheduleMidnightTimer() {
     clearTimeout(midnightTimer);
     midnightTimer = null;
   }
-  if (!open.value) return;
+  if (!open.value) {
+    return;
+  }
   const serverNow = new Date(Date.now() + serverOffsetMs.value);
   const ms = msUntilNextPhnomPenhMidnight(serverNow);
   midnightTimer = setTimeout(() => {
@@ -210,16 +245,18 @@ function disconnectEvents() {
   }
 }
 
+function handleUpdate() {
+  void loadState();
+}
+
 function connectEvents() {
   disconnectEvents();
-  if (!open.value || !import.meta.client) return;
+  if (!open.value || !import.meta.client) {
+    return;
+  }
 
   const source = new EventSource(`/api/rooms/${props.roomId}/food-pick/events`);
   let hadError = false;
-
-  const handleUpdate = () => {
-    void loadState();
-  };
 
   source.addEventListener("dishes-updated", handleUpdate);
   source.addEventListener("spin-started", handleUpdate);
@@ -272,7 +309,9 @@ onBeforeUnmount(() => {
 
 async function addDish() {
   const name = newDishName.value.trim();
-  if (!name || addingDish.value) return;
+  if (!name || addingDish.value) {
+    return;
+  }
   addingDish.value = true;
   try {
     const res = await $fetch<ApiResponse<FoodPickDish>>(
@@ -313,7 +352,9 @@ function cancelEditing() {
 
 async function saveEdit(dishId: string) {
   const name = editingDishName.value.trim();
-  if (!name || savingDish.value) return;
+  if (!name || savingDish.value) {
+    return;
+  }
   savingDish.value = true;
   try {
     const res = await $fetch<ApiResponse<FoodPickDish>>(
@@ -343,7 +384,9 @@ async function saveEdit(dishId: string) {
 }
 
 async function removeDish(dishId: string) {
-  if (deletingDishId.value) return;
+  if (deletingDishId.value) {
+    return;
+  }
   deletingDishId.value = dishId;
   try {
     const res = await $fetch<ApiResponse<{ id: string }>>(
@@ -353,7 +396,9 @@ async function removeDish(dishId: string) {
       },
     );
     if (isSuccessResponse(res)) {
-      if (editingDishId.value === dishId) cancelEditing();
+      if (editingDishId.value === dishId) {
+        cancelEditing();
+      }
       await loadState();
     } else {
       toast.add({
@@ -372,7 +417,9 @@ async function removeDish(dishId: string) {
 }
 
 async function spinWheel() {
-  if (spinningRequest.value || !props.isAdmin) return;
+  if (spinningRequest.value || !props.isAdmin) {
+    return;
+  }
   spinningRequest.value = true;
   spinVisualActive.value = true;
   settledSpinId.value = null;
@@ -402,11 +449,15 @@ async function spinWheel() {
       schedulePhaseTimer();
       void loadState();
     } else {
-      if (wheelDishes.value.length === 0) spinVisualActive.value = false;
+      if (wheelDishes.value.length === 0) {
+        spinVisualActive.value = false;
+      }
       toast.add({ color: "error", title: res.status.message || t("food_pick.could_not_spin") });
     }
   } catch (error) {
-    if (wheelDishes.value.length === 0) spinVisualActive.value = false;
+    if (wheelDishes.value.length === 0) {
+      spinVisualActive.value = false;
+    }
     toast.add({
       color: "error",
       title: getErrorMessage(error, t("food_pick.could_not_spin")),

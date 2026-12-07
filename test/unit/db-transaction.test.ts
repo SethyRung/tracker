@@ -1,13 +1,30 @@
+import type { Mock } from "vitest";
+import type { withDbTransaction as WithDbTransactionHandler } from "../../server/utils/db-transaction";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle as httpDrizzle } from "drizzle-orm/neon-http";
 import { drizzle as localDrizzle } from "drizzle-orm/pglite";
 import { pgTable, text } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const context = vi.hoisted(() => ({
-  db: null as unknown,
-  schema: null as unknown,
-  runtimeDb: undefined as { connection: { url: string }; casing: "snake_case" } | undefined,
+interface TransactionMocks {
+  db: unknown;
+  schema: unknown;
+  runtimeDb?: { connection: { url: string }; casing: "snake_case" };
+  query: Mock<
+    (
+      query: { text: string; rowMode?: "object" | "array" },
+      params: Array<unknown>,
+    ) => Promise<Awaited<ReturnType<PGlite["query"]>> & { rowCount: number }>
+  >;
+  createClient: Mock<(config: unknown) => void>;
+  connect: Mock<() => void>;
+  end: Mock<() => void>;
+}
+
+const context = vi.hoisted<TransactionMocks>(() => ({
+  db: null,
+  schema: null,
+  runtimeDb: undefined,
   query: vi.fn(),
   createClient: vi.fn(),
   connect: vi.fn(),
@@ -24,7 +41,7 @@ vi.mock("@nuxthub/db", () => ({
 }));
 
 vi.mock("@neondatabase/serverless", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@neondatabase/serverless")>();
+  const original = await importOriginal<object>();
   return {
     ...original,
     Client: class {
@@ -51,7 +68,7 @@ const members = pgTable("transaction_members", {
 });
 const schema = { members };
 let client: PGlite;
-let withDbTransaction: typeof import("../../server/utils/db-transaction").withDbTransaction;
+let withDbTransaction: typeof WithDbTransactionHandler;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -96,7 +113,19 @@ describe("database transactions", () => {
   it("commits over WebSockets when NuxtHub proxies a Neon HTTP database", async () => {
     const httpDb = httpDrizzle.mock({ schema, casing: "snake_case" });
     const httpTransaction = vi.spyOn(httpDb, "transaction");
-    context.db = new Proxy({}, { get: (_target, key) => Reflect.get(httpDb, key) });
+    context.db = new Proxy(
+      {},
+      {
+        get: (_target, key) => {
+          if (key === "constructor") {
+            return httpDb.constructor;
+          }
+          if (key === "transaction") {
+            return httpDb.transaction;
+          }
+        },
+      },
+    );
 
     const result = await withDbTransaction(async (tx) => {
       await tx.insert(members).values({ id: "member-a", displayName: "Sokha" });

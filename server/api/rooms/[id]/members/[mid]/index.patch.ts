@@ -30,7 +30,7 @@ const updateMemberSchema = z.object({
     .number("Enter a valid share percentage")
     .int("Use at most two decimal places for shares")
     .min(0, "Shares cannot be negative")
-    .max(10000, "A share cannot exceed 100%")
+    .max(10_000, "A share cannot exceed 100%")
     .optional(),
 });
 
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   const mid = getMembershipId(event);
 
   const ctx = await requireRoomContext(event, roomId);
-  const body = await readValidatedBody(event, updateMemberSchema.parse);
+  const body = await readValidatedBody(event, (value) => updateMemberSchema.parse(value));
 
   const isSelf = ctx.membership.id === mid;
   const isAdmin = ctx.role === "admin";
@@ -60,28 +60,40 @@ export default defineEventHandler(async (event) => {
       where: (member, { and, eq }) =>
         and(eq(member.id, mid), eq(member.roomId, roomId), eq(member.isActive, true)),
     });
-    if (!target)
+    if (!target) {
       return createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" });
+    }
     if (body.contactEmail !== undefined || body.contactPhone !== undefined) {
-      if (!isAdmin || target.userId)
+      if (!isAdmin || target.userId) {
         return createResponse({
           code: ApiResponseCode.Forbidden,
           message: "Only admins can edit placeholder contact details",
         });
+      }
     }
     if (!target.userId && body.nickname !== undefined && !body.nickname?.trim()) {
       return createResponse({ code: ApiResponseCode.InvalidRequest, message: "Name is required" });
     }
 
-    const updates: Record<string, unknown> = {};
-    if (body.nickname !== undefined) updates.nickname = body.nickname;
-    if (body.avatarUrl !== undefined) updates.avatarUrl = body.avatarUrl;
-    if (body.color !== undefined) updates.color = body.color;
-    if (body.sharePercentBps !== undefined) updates.sharePercentBps = body.sharePercentBps;
-    if (body.contactEmail !== undefined)
+    const updates: Partial<typeof schema.roomMemberships.$inferInsert> = {};
+    if (body.nickname !== undefined) {
+      updates.nickname = body.nickname;
+    }
+    if (body.avatarUrl !== undefined) {
+      updates.avatarUrl = body.avatarUrl;
+    }
+    if (body.color !== undefined) {
+      updates.color = body.color;
+    }
+    if (body.sharePercentBps !== undefined) {
+      updates.sharePercentBps = body.sharePercentBps;
+    }
+    if (body.contactEmail !== undefined) {
       updates.contactEmail = body.contactEmail ? normalizeEmail(body.contactEmail) : null;
-    if (body.contactPhone !== undefined)
+    }
+    if (body.contactPhone !== undefined) {
       updates.contactPhone = body.contactPhone ? normalizePhone(body.contactPhone) : null;
+    }
 
     if (Object.keys(updates).length > 0) {
       await tx

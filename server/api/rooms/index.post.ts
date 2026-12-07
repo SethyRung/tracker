@@ -1,3 +1,4 @@
+import { consola } from "consola/basic";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
@@ -14,7 +15,7 @@ const bodySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
 
   const roomId = newId();
   const membershipId = newId();
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
       roomId,
       userId: session.user.id,
       role: "admin",
-      sharePercentBps: 10000,
+      sharePercentBps: 10_000,
     }),
     ...categoryRows.map((cat) =>
       db.insert(schema.categories).values({
@@ -83,8 +84,8 @@ export default defineEventHandler(async (event) => {
 
     try {
       await materializeRecurringDrafts({ roomId, monthKey: monthKey() });
-    } catch (e) {
-      console.error("[rooms.post] recurring materialization failed", e);
+    } catch (error) {
+      consola.error("[rooms.post] recurring materialization failed", error);
     }
   }
 

@@ -24,8 +24,12 @@ export default defineEventHandler(async (event) => {
     }
 
     const closed = await closedMonthResponse(roomId, monthKey(entry.date), tx);
-    if (closed) return closed;
-    if (entry.clearedAt) return clearedEntryResponse();
+    if (closed) {
+      return closed;
+    }
+    if (entry.clearedAt) {
+      return clearedEntryResponse();
+    }
 
     await tx.delete(schema.entries).where(eq(schema.entries.id, eid));
     return createResponse({ code: ApiResponseCode.Success }, true);

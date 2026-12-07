@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
 
   await requireRoomAdmin(event, roomId);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
 
   if (body.usdEnabled === false && body.khrEnabled === false) {
     return createResponse({
@@ -26,10 +26,16 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const updates: Record<string, unknown> = {};
-  if (body.name !== undefined) updates.name = body.name;
-  if (body.usdEnabled !== undefined) updates.usdEnabled = body.usdEnabled;
-  if (body.khrEnabled !== undefined) updates.khrEnabled = body.khrEnabled;
+  const updates: Partial<typeof schema.rooms.$inferInsert> = {};
+  if (body.name !== undefined) {
+    updates.name = body.name;
+  }
+  if (body.usdEnabled !== undefined) {
+    updates.usdEnabled = body.usdEnabled;
+  }
+  if (body.khrEnabled !== undefined) {
+    updates.khrEnabled = body.khrEnabled;
+  }
 
   if (Object.keys(updates).length > 0) {
     await db.update(schema.rooms).set(updates).where(eq(schema.rooms.id, roomId));

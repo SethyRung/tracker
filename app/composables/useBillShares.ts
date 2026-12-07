@@ -1,9 +1,10 @@
 import type { Currency } from "#shared/types/money";
 import { amountSplitSnapshot, equalSplitSnapshot } from "#shared/utils/recurring";
-import { splitAmount, type SettlementEntry } from "#shared/utils/settle";
+import { splitAmount } from "#shared/utils/settle";
+import type { SettlementEntry } from "#shared/utils/settle";
 
 export function useBillShares(
-  attendees: () => string[],
+  attendees: () => Array<string>,
   currency: () => Currency,
   billAmount: () => number | undefined,
 ) {
@@ -24,7 +25,9 @@ export function useBillShares(
   );
 
   function shareValue(id: string) {
-    if (custom.value) return custom.value.get(id) ?? "0";
+    if (custom.value) {
+      return custom.value.get(id) ?? "0";
+    }
     return String(toAmountMajor(currency(), equalShares.value.get(id) ?? 0));
   }
 

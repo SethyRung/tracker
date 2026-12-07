@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -17,7 +17,9 @@ const schema = computed(() =>
 );
 
 watch(open, (isOpen) => {
-  if (isOpen) state.inviteInput = "";
+  if (isOpen) {
+    state.inviteInput = "";
+  }
 });
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof schema.value>>) {

@@ -101,11 +101,11 @@ export async function materializeRecurringDrafts(
     .where(
       options.roomId
         ? and(
-            gte(schema.entries.date, start) as never,
-            lt(schema.entries.date, end) as never,
+            gte(schema.entries.date, start),
+            lt(schema.entries.date, end),
             eq(schema.entries.roomId, options.roomId),
           )
-        : and(gte(schema.entries.date, start) as never, lt(schema.entries.date, end) as never),
+        : and(gte(schema.entries.date, start), lt(schema.entries.date, end)),
     );
 
   let draftsCreated = 0;
@@ -119,14 +119,7 @@ export async function materializeRecurringDrafts(
       continue;
     }
 
-    if (
-      alreadyMaterialized(
-        existingDraftRows as Array<{ templateId: string | null; date: Date | string }>,
-        t.id,
-        start,
-        end,
-      )
-    ) {
+    if (alreadyMaterialized(existingDraftRows, t.id, start, end)) {
       templatesSkipped++;
       continue;
     }
@@ -144,10 +137,10 @@ export async function materializeRecurringDrafts(
     const templateInput: TemplateSnapshotInput = {
       id: t.id,
       categoryId: t.categoryId,
-      currency: t.currency as "USD" | "KHR",
+      currency: t.currency,
       amountMinor: Number(t.amountMinor),
       splitEqually: t.splitEqually,
-      memberSnapshot: (t.memberSnapshot ?? []) as TemplateSnapshotInput["memberSnapshot"],
+      memberSnapshot: t.memberSnapshot ?? [],
     };
 
     const planned = planDraftForTemplate(templateInput, activeIds, {
@@ -194,7 +187,7 @@ export interface TemplateRef {
   currency: "USD" | "KHR";
   amountMinor: number;
   paidByMembershipId: string | null;
-  memberSnapshot: SnapshotEntry[];
+  memberSnapshot: Array<SnapshotEntry>;
   splitEqually: boolean;
 }
 
@@ -209,8 +202,8 @@ export async function findCurrentMonthEntryForTemplate(
       and(
         eq(e.roomId, roomId),
         eq(e.templateId, templateId),
-        gte(e.date, range.start.toDate()) as never,
-        lt(e.date, range.end.toDate()) as never,
+        gte(e.date, range.start.toDate()),
+        lt(e.date, range.end.toDate()),
       ),
   });
   return row ?? null;
@@ -222,15 +215,19 @@ export async function syncEntryToTemplate(
 ): Promise<
   | {
       entry: NonNullable<Awaited<ReturnType<typeof db.query.entries.findFirst>>>;
-      weights: SnapshotEntry[];
+      weights: Array<SnapshotEntry>;
     }
   | "cleared"
   | null
 > {
   return withDbTransaction(async (tx) => {
     const current = await lockRoomEntry(tx, template.roomId, entryId);
-    if (!current) return null;
-    if (current.clearedAt) return "cleared";
+    if (!current) {
+      return null;
+    }
+    if (current.clearedAt) {
+      return "cleared";
+    }
 
     const activeMembers = await tx
       .select({ id: schema.roomMemberships.id })
@@ -243,11 +240,15 @@ export async function syncEntryToTemplate(
       )
       .orderBy(schema.roomMemberships.joinedAt);
     const oldest = activeMembers[0];
-    if (!oldest) return null;
+    if (!oldest) {
+      return null;
+    }
 
     const activeIds = new Set(activeMembers.map((member) => member.id));
     const pruned = pruneSnapshot(template.memberSnapshot, activeIds, template.splitEqually);
-    if (!pruned) return null;
+    if (!pruned) {
+      return null;
+    }
 
     const payerId =
       template.paidByMembershipId && activeIds.has(template.paidByMembershipId)
@@ -266,7 +267,10 @@ export async function syncEntryToTemplate(
       .where(eq(schema.entries.id, entryId))
       .returning();
 
+    if (!entry) {
+      return null;
+    }
     await replaceEntryWeights(entryId, pruned, tx);
-    return { entry: entry!, weights: await findEntryWeights(entryId, tx) };
+    return { entry, weights: await findEntryWeights(entryId, tx) };
   });
 }

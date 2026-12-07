@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 
 const open = defineModel<boolean>("open", { default: false });
 const { t } = useI18n();
@@ -15,7 +15,7 @@ const steps = [
 ] as const;
 
 const step = ref(0);
-const currentStep = computed(() => steps[step.value]!);
+const currentStep = computed(() => steps[step.value] ?? steps[0]);
 const state = reactive({ name: "", currencies: [...CURRENCIES] });
 const submitting = ref(false);
 const createdRoomId = ref<string>();
@@ -36,13 +36,19 @@ const schema = computed(() => {
     currencies: z.array(z.enum(CURRENCIES)).min(1, t("rooms.pick_at_least_one_currency")),
   });
 
-  if (step.value === 0) return room.pick({ name: true });
-  if (step.value === 1) return room.pick({ currencies: true });
+  if (step.value === 0) {
+    return room.pick({ name: true });
+  }
+  if (step.value === 1) {
+    return room.pick({ currencies: true });
+  }
   return room;
 });
 
 watch(open, (isOpen) => {
-  if (!isOpen) return;
+  if (!isOpen) {
+    return;
+  }
   step.value = 0;
   state.name = "";
   state.currencies = [...CURRENCIES];
@@ -56,7 +62,9 @@ async function onSubmit() {
     return;
   }
 
-  if (submitting.value) return;
+  if (submitting.value) {
+    return;
+  }
   submitting.value = true;
   submitError.value = "";
 
@@ -70,7 +78,9 @@ async function onSubmit() {
           khrEnabled: state.currencies.includes("KHR"),
         },
       });
-      if (!isSuccessResponse(result)) throw new Error(result.status.message);
+      if (!isSuccessResponse(result)) {
+        throw new Error(result.status.message);
+      }
       createdRoomId.value = result.data.id;
       lastRoomId.value = result.data.id;
     }

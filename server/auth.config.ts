@@ -1,21 +1,27 @@
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { defineServerAuth } from "@nuxtjs/better-auth/config";
+import type { ServerAuthConfig } from "@nuxtjs/better-auth/config";
 import { normalizeInternationalPhone, normalizePhoneParts } from "../shared/utils/phone-country";
 
-export default defineServerAuth({
+export const authOptions = {
   user: {
     additionalFields: { phone: { type: "string", required: false } },
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-up/email" && ctx.path !== "/update-user") return;
+      if (ctx.path !== "/sign-up/email" && ctx.path !== "/update-user") {
+        return;
+      }
 
-      const body = ctx.body;
-      const phoneInput =
-        body && typeof body === "object" && "phone" in body ? body.phone : undefined;
+      const input: unknown = ctx.body;
+      const body = input && typeof input === "object" ? input : {};
+      const phoneInput = "phone" in body ? body.phone : undefined;
       const phone =
         ctx.path === "/sign-up/email"
-          ? typeof body?.phonePrefix === "string" && typeof body?.phoneNumber === "string"
+          ? "phonePrefix" in body &&
+            "phoneNumber" in body &&
+            typeof body.phonePrefix === "string" &&
+            typeof body.phoneNumber === "string"
             ? normalizePhoneParts(body.phonePrefix, body.phoneNumber)
             : null
           : typeof phoneInput === "string"
@@ -30,10 +36,7 @@ export default defineServerAuth({
       if (ctx.path === "/update-user") {
         return phoneInput !== undefined ? { context: { body: { ...body, phone } } } : undefined;
       }
-      const name =
-        body && typeof body === "object" && "name" in body && typeof body.name === "string"
-          ? body.name.trim()
-          : "";
+      const name = "name" in body && typeof body.name === "string" ? body.name.trim() : "";
       if (!name) {
         throw new APIError("BAD_REQUEST", { message: "Name is required" });
       }
@@ -54,4 +57,6 @@ export default defineServerAuth({
       sendPasswordResetEmail({ to: user.email, name: user.name, url });
     },
   },
-});
+} satisfies ServerAuthConfig;
+
+export default defineServerAuth(authOptions);

@@ -3,7 +3,7 @@
 // integer `weight_bps` / `share_percent_bps` columns. (An earlier version of
 // this file used decimals in [0, 1] under the same `weightBps` name; that
 // contradicted the spec and couldn't be stored in an integer column.)
-export const BPS_TOTAL = 10000;
+export const BPS_TOTAL = 10_000;
 
 function round(n: number): number {
   return Math.round(n);
@@ -20,16 +20,16 @@ export function percentToBps(percent: number): number {
 export interface WeightValidationIssue {
   code: "out_of_range" | "sum_mismatch" | "empty";
   message: string;
-  details?: Record<string, unknown>;
+  details?: { id: string; weight: number } | { total: number; expected: number };
 }
 
-export function validateWeights(weights: Record<string, number>): WeightValidationIssue[] {
+export function validateWeights(weights: Record<string, number>): Array<WeightValidationIssue> {
   const entries = Object.entries(weights);
   if (entries.length === 0) {
     return [{ code: "empty", message: "At least one attendee is required." }];
   }
 
-  const issues: WeightValidationIssue[] = [];
+  const issues: Array<WeightValidationIssue> = [];
 
   for (const [id, w] of entries) {
     if (typeof w !== "number" || w < 0 || w > BPS_TOTAL) {
@@ -58,14 +58,18 @@ export function isValidWeights(weights: Record<string, number>): boolean {
 }
 
 export function equalSplitBps(attendeeCount: number): number {
-  if (attendeeCount <= 0) return 0;
+  if (attendeeCount <= 0) {
+    return 0;
+  }
   // Floor so the per-attendee base never overshoots; the remainder absorbs the
   // difference (e.g. 10000 / 3 floor = 3333, remainder = 1).
   return Math.floor(BPS_TOTAL / attendeeCount);
 }
 
 export function splitRemainderBps(attendeeCount: number): number {
-  if (attendeeCount <= 0) return 0;
+  if (attendeeCount <= 0) {
+    return 0;
+  }
   const base = equalSplitBps(attendeeCount);
   return BPS_TOTAL - base * attendeeCount;
 }

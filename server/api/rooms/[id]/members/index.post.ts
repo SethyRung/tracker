@@ -19,7 +19,7 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   await requireRoomAdmin(event, roomId);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
   const members = await db.query.roomMemberships.findMany({
     columns: { color: true },
     where: (member, { eq }) => eq(member.roomId, roomId),

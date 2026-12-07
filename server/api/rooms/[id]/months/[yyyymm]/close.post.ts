@@ -47,6 +47,9 @@ export default defineEventHandler(async (event) => {
         set: changes,
       })
       .returning();
-    return createResponse({ code: ApiResponseCode.Success }, updated!);
+    if (!updated) {
+      throw new Error("Closing the month did not return a snapshot");
+    }
+    return createResponse({ code: ApiResponseCode.Success }, updated);
   });
 });

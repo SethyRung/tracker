@@ -30,12 +30,12 @@ const ledgers = {
 
 const ledger = computed(() => ledgers[currency.value]);
 
-const currencyItems = computed<TabsItem[]>(() => [
+const currencyItems = computed<Array<TabsItem>>(() => [
   { label: `USD ${ledgers.USD.total}`, value: "USD" },
   { label: `KHR ${ledgers.KHR.total}`, value: "KHR" },
 ]);
 
-const viewItems: TabsItem[] = [
+const viewItems: Array<TabsItem> = [
   { label: "Balances", slot: "balances" },
   { label: "Shared bills", slot: "bills" },
 ];

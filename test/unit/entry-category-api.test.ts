@@ -1,18 +1,22 @@
+import { mockEvent } from "./api-fixtures";
+import type { default as UpdateHandler } from "../../server/api/rooms/[id]/entries/[eid]/index.patch";
+import type { default as CreateHandler } from "../../server/api/rooms/[id]/entries/index.post";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { monthKey, monthRange } from "../../shared/utils/date";
 import { ApiResponseCode } from "../../shared/types/response";
 
 const mocks = vi.hoisted(() => ({
   category: vi.fn(),
-  duplicate: vi.fn(),
-  findEntry: vi.fn(),
+  duplicate:
+    vi.fn<(config: { where: DuplicateCondition }) => Promise<{ id: string } | undefined>>(),
+  findEntry: vi.fn<() => Promise<EntryFixture>>(),
   findWeights: vi.fn(),
   update: vi.fn(),
   insert: vi.fn(),
 }));
 
 vi.mock("../../server/utils/db-transaction", () => ({
-  withDbTransaction: (callback: (tx: unknown) => unknown) =>
+  withDbTransaction: <Result>(callback: (tx: unknown) => Result) =>
     callback({
       update: mocks.update,
       insert: mocks.insert,
@@ -39,8 +43,20 @@ vi.mock("@nuxthub/db", () => ({
   schema: { entries: { id: "id" }, entryWeights: {} },
 }));
 
-let update: typeof import("../../server/api/rooms/[id]/entries/[eid]/index.patch").default;
-let create: typeof import("../../server/api/rooms/[id]/entries/index.post").default;
+let update: typeof UpdateHandler;
+let create: typeof CreateHandler;
+type EntryFixture = typeof entry & { templateId?: string; clearedAt?: Date | null };
+type DuplicateCondition = (
+  columns: { roomId: string; categoryId: string; id: string; date: string },
+  operators: {
+    eq: (column: string, value: unknown) => Array<unknown>;
+    ne: (column: string, value: unknown) => Array<unknown>;
+    gte: (column: string, value: Date) => Array<unknown>;
+    lt: (column: string, value: Date) => Array<unknown>;
+    and: (...conditions: Array<unknown>) => Array<unknown>;
+  },
+) => Array<unknown>;
+
 const entry = {
   id: "entry-a",
   categoryId: "food",
@@ -56,7 +72,7 @@ beforeAll(async () => {
   vi.stubGlobal("requireRoomContext", async () => ({ userId: "user-a" }));
   vi.stubGlobal(
     "readValidatedBody",
-    (event: { body: unknown }, parse: (body: unknown) => unknown) => parse(event.body),
+    <Result>(event: { body: unknown }, parse: (body: unknown) => Result) => parse(event.body),
   );
   vi.stubGlobal("findRoomEntry", mocks.findEntry);
   vi.stubGlobal("lockRoomEntry", () => mocks.findEntry());
@@ -69,7 +85,7 @@ beforeAll(async () => {
   vi.stubGlobal("closedMonthResponse", async () => null);
   vi.stubGlobal("areActiveAttendees", async () => true);
   vi.stubGlobal("newId", () => "new-entry");
-  vi.stubGlobal("BPS_TOTAL", 10000);
+  vi.stubGlobal("BPS_TOTAL", 10_000);
   vi.stubGlobal("monthKey", monthKey);
   vi.stubGlobal("monthRange", monthRange);
   vi.stubGlobal("ApiResponseCode", ApiResponseCode);
@@ -90,37 +106,47 @@ beforeEach(() => {
   mocks.insert.mockReturnValue({ values: vi.fn().mockResolvedValue(undefined) });
 });
 
-function edit(body: Record<string, unknown>) {
-  return update({ body } as never);
+type EntryShare = { membershipId: string; weightBps: number; shareMinor?: number };
+
+function edit(body: {
+  categoryId?: string;
+  notes?: string;
+  amountMinor?: number;
+  date?: string;
+  weights?: Array<EntryShare>;
+}) {
+  return update(mockEvent({ body }));
 }
 
 function add(
   categoryId: string,
   weights: Array<{ membershipId: string; weightBps: number; shareMinor?: number }> = [
-    { membershipId: "member-a", weightBps: 10000 },
+    { membershipId: "member-a", weightBps: 10_000 },
   ],
 ) {
-  return create({
-    body: {
-      categoryId,
-      currency: "USD",
-      amountMinor: 500,
-      date: "2026-06-10T00:00:00Z",
-      paidByMembershipId: "member-a",
-      weights,
-    },
-  } as never);
+  return create(
+    mockEvent({
+      body: {
+        categoryId,
+        currency: "USD",
+        amountMinor: 500,
+        date: "2026-06-10T00:00:00Z",
+        paidByMembershipId: "member-a",
+        weights,
+      },
+    }),
+  );
 }
 
 describe("bill share amounts", () => {
   const weights = [
     { membershipId: "member-a", weightBps: 8000, shareMinor: 400 },
     { membershipId: "member-b", weightBps: 2000, shareMinor: 100 },
-  ];
+  ] satisfies [EntryShare, EntryShare];
 
   it("accepts exact shares matching the bill and rejects a different total", async () => {
     expect((await add("food", weights)).status.code).toBe(ApiResponseCode.Success);
-    const mismatched = [{ ...weights[0]!, shareMinor: 399 }, weights[1]!];
+    const mismatched = [{ ...weights[0], shareMinor: 399 }, weights[1]];
     expect((await add("food", mismatched)).status.code).toBe(ApiResponseCode.InvalidRequest);
     expect((await edit({ weights: mismatched })).status.code).toBe(ApiResponseCode.InvalidRequest);
   });
@@ -132,7 +158,7 @@ describe("bill share amounts", () => {
       (
         await edit({
           amountMinor: 600,
-          weights: [{ ...weights[0]!, shareMinor: 500 }, weights[1]!],
+          weights: [{ ...weights[0], shareMinor: 500 }, weights[1]],
         })
       ).status.code,
     ).toBe(ApiResponseCode.Success);
@@ -168,13 +194,16 @@ describe("entry category rules", () => {
     const response = await edit({ categoryId: "utilities", date: "2026-07-01T00:00:00Z" });
     expect(response.status.code).toBe(ApiResponseCode.InvalidRequest);
     expect(mocks.update).not.toHaveBeenCalled();
-    const where = mocks.duplicate.mock.calls[0]![0].where;
+    const where = mocks.duplicate.mock.calls[0]?.[0].where;
+    if (!where) {
+      throw new Error("Expected a duplicate-entry query");
+    }
     const operators = {
       eq: (column: string, value: unknown) => ["eq", column, value],
       ne: (column: string, value: unknown) => ["ne", column, value],
       gte: (column: string, value: Date) => ["gte", column, value.toISOString()],
       lt: (column: string, value: Date) => ["lt", column, value.toISOString()],
-      and: (...conditions: unknown[]) => conditions,
+      and: (...conditions: Array<unknown>) => conditions,
     };
     expect(
       where({ roomId: "room", categoryId: "category", id: "id", date: "date" }, operators),

@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   const form = await readFormData(event);
   const file = form.get("avatar");
 
-  if (!(file instanceof File) || file.size === 0) {
+  if (file === null || typeof file === "string" || file.size === 0) {
     return createResponse({
       code: ApiResponseCode.InvalidRequest,
       message: "Choose an image to upload.",

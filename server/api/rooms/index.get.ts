@@ -31,7 +31,9 @@ export default defineEventHandler(async (event) => {
 
   const result = memberships.flatMap((m) => {
     const room = roomById.get(m.roomId);
-    if (!room) return [];
+    if (!room) {
+      return [];
+    }
     return [
       {
         id: room.id,

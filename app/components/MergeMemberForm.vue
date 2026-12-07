@@ -13,7 +13,7 @@ type Member = {
 const props = defineProps<{
   roomId: string;
   source: Member | null;
-  members: Member[];
+  members: Array<Member>;
 }>();
 const emit = defineEmits<{ refresh: [] }>();
 const open = defineModel<boolean>("open", { default: false });
@@ -34,14 +34,18 @@ watch(open, () => {
 });
 
 async function merge() {
-  if (!props.source || !target.value || saving.value) return;
+  if (!props.source || !target.value || saving.value) {
+    return;
+  }
   saving.value = true;
   try {
     const result = await $fetch<ApiResponse<unknown>>(`/api/rooms/${props.roomId}/members/merge`, {
       method: "POST",
       body: { sourceId: props.source.id, targetId: target.value.id },
     });
-    if (!isSuccessResponse(result)) throw new Error(result.status.message);
+    if (!isSuccessResponse(result)) {
+      throw new Error(result.status.message);
+    }
     open.value = false;
     emit("refresh");
     toast.add({

@@ -171,7 +171,7 @@ export const recurringTemplates = pgTable("recurring_templates", {
   paidByMembershipId: text("paid_by_membership_id").references(() => roomMemberships.id, {
     onDelete: "set null",
   }),
-  memberSnapshot: jsonb("member_snapshot").$type<SnapshotEntry[]>().notNull(),
+  memberSnapshot: jsonb("member_snapshot").$type<Array<SnapshotEntry>>().notNull(),
   splitEqually: boolean("split_equally").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -226,7 +226,7 @@ export const foodPickSpins = pgTable(
     winningDishId: text("winning_dish_id"),
     winningDishName: text("winning_dish_name").notNull(),
     winningIndex: integer("winning_index").notNull(),
-    dishesSnapshot: jsonb("dishes_snapshot").$type<FoodPickDishSnapshot[]>().notNull(),
+    dishesSnapshot: jsonb("dishes_snapshot").$type<Array<FoodPickDishSnapshot>>().notNull(),
     startedAt: timestamp("started_at").notNull(),
     durationMs: integer("duration_ms").notNull(),
     spunByUserId: text("spun_by_user_id")

@@ -11,7 +11,7 @@ function mergeWeights(
   weights: ReadonlyArray<SnapshotEntry>,
   sourceId: string,
   targetId: string,
-): SnapshotEntry[] {
+): Array<SnapshotEntry> {
   const merged = new Map<string, SnapshotEntry>();
   for (const weight of weights) {
     const membershipId = weight.membershipId === sourceId ? targetId : weight.membershipId;
@@ -19,9 +19,9 @@ function mergeWeights(
     merged.set(membershipId, {
       membershipId,
       weightBps: (previous?.weightBps ?? 0) + weight.weightBps,
-      ...(weight.shareMinor != null
-        ? { shareMinor: (previous?.shareMinor ?? 0) + weight.shareMinor }
-        : {}),
+      ...(typeof weight.shareMinor === "number" && {
+        shareMinor: (previous?.shareMinor ?? 0) + weight.shareMinor,
+      }),
     });
   }
   return [...merged.values()];
@@ -30,12 +30,13 @@ function mergeWeights(
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   const ctx = await requireRoomAdmin(event, roomId);
-  const { sourceId, targetId } = await readValidatedBody(event, bodySchema.parse);
-  if (sourceId === targetId)
+  const { sourceId, targetId } = await readValidatedBody(event, (value) => bodySchema.parse(value));
+  if (sourceId === targetId) {
     return createResponse({
       code: ApiResponseCode.InvalidRequest,
       message: "Choose two different members",
     });
+  }
 
   return withDbTransaction(async (tx) => {
     await tx
@@ -54,11 +55,12 @@ export default defineEventHandler(async (event) => {
     const target = members.find(
       (member) => member.id === targetId && member.isActive && member.userId,
     );
-    if (!source || !target)
+    if (!source || !target) {
       return createResponse({
         code: ApiResponseCode.InvalidRequest,
         message: "Choose an active placeholder and an active joined member in this room",
       });
+    }
 
     const entries = await tx
       .select()
@@ -79,7 +81,7 @@ export default defineEventHandler(async (event) => {
       : [];
     const changed: Array<{
       entryId: string;
-      weights: SnapshotEntry[];
+      weights: Array<SnapshotEntry>;
       clearEqualSplit: boolean;
     }> = [];
     for (const entry of entries) {
@@ -87,8 +89,9 @@ export default defineEventHandler(async (event) => {
       if (
         !beforeWeights.some((weight) => weight.membershipId === sourceId) &&
         entry.paidByMembershipId !== sourceId
-      )
+      ) {
         continue;
+      }
       const afterWeights = mergeWeights(beforeWeights, sourceId, targetId);
       const splitEqually = !!entry.splitEqually && beforeWeights.length === afterWeights.length;
       const before = settle(
@@ -114,17 +117,24 @@ export default defineEventHandler(async (event) => {
         ],
         members.filter((member) => member.id !== sourceId),
       ).balances;
-      const originalSource = before.find((balance) => balance.membershipId === sourceId)!;
+      const originalSource = before.find((balance) => balance.membershipId === sourceId);
+      if (!originalSource) {
+        throw new Error("Source member balance missing from settlement");
+      }
       for (const balance of after) {
-        const original = before.find((item) => item.membershipId === balance.membershipId)!;
+        const original = before.find((item) => item.membershipId === balance.membershipId);
+        if (!original) {
+          throw new Error("Member balance missing from settlement");
+        }
         const paid = original.paid + (balance.membershipId === targetId ? originalSource.paid : 0);
         const owed = original.owed + (balance.membershipId === targetId ? originalSource.owed : 0);
-        if (balance.paid !== paid || balance.owed !== owed)
+        if (balance.paid !== paid || balance.owed !== owed) {
           return createResponse({
             code: ApiResponseCode.InvalidRequest,
             message:
               "This merge would change a historical split because of rounding. Update the split before merging.",
           });
+        }
       }
       changed.push({
         entryId: entry.id,
@@ -135,10 +145,11 @@ export default defineEventHandler(async (event) => {
 
     for (const entry of changed) {
       await tx.delete(schema.entryWeights).where(eq(schema.entryWeights.entryId, entry.entryId));
-      if (entry.weights.length)
+      if (entry.weights.length) {
         await tx
           .insert(schema.entryWeights)
           .values(entry.weights.map((weight) => ({ entryId: entry.entryId, ...weight })));
+      }
       if (entry.clearEqualSplit) {
         await tx
           .update(schema.entries)

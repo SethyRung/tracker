@@ -8,19 +8,23 @@ interface RemoveModalProps {
 </script>
 
 <script setup lang="ts">
+import { consola } from "consola/basic";
+
 const props = defineProps<RemoveModalProps>();
 const open = defineModel<boolean>("open", { default: false });
 
 const busy = ref(false);
 async function onConfirm() {
-  if (busy.value) return;
+  if (busy.value) {
+    return;
+  }
   busy.value = true;
   try {
     await props.onDelete(() => {
       open.value = false;
     });
-  } catch (e) {
-    console.error(e);
+  } catch (error) {
+    consola.error(error);
   } finally {
     busy.value = false;
   }

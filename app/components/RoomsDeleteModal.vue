@@ -18,22 +18,26 @@ const toast = useToast();
 const busy = ref(false);
 
 async function onConfirm() {
-  if (busy.value) return;
+  if (busy.value) {
+    return;
+  }
   busy.value = true;
   try {
     const res = await $fetch<ApiResponse<{ deletedAt: string }>>(`/api/rooms/${props.roomId}`, {
       method: "DELETE",
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     toast.add({ icon: "i-lucide-circle-check", title: t("rooms.room_deleted"), color: "success" });
     open.value = false;
     emits("deleted");
-  } catch (e) {
+  } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
       color: "error",
       title: t("common.error"),
-      description: e instanceof Error ? e.message : t("rooms.could_not_delete_room"),
+      description: error instanceof Error ? error.message : t("rooms.could_not_delete_room"),
     });
   } finally {
     busy.value = false;

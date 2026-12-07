@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
-import * as z from "zod";
+import { z } from "zod";
 
 const { t } = useI18n();
 
@@ -46,7 +46,9 @@ function onSubmit(event: FormSubmitEvent<Schema>) {
 }
 
 async function sendResetLink(email: string) {
-  if (inCooldown.value || isSubmitting.value) return;
+  if (inCooldown.value || isSubmitting.value) {
+    return;
+  }
 
   isSubmitting.value = true;
   authError.value = null;
@@ -82,18 +84,22 @@ async function sendResetLink(email: string) {
 
 function startCooldown() {
   secondsLeft.value = COOLDOWN_SECONDS;
-  if (cooldownTimer) clearInterval(cooldownTimer);
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer);
+  }
   cooldownTimer = setInterval(() => {
     secondsLeft.value -= 1;
-    if (secondsLeft.value <= 0) {
-      clearInterval(cooldownTimer!);
+    if (secondsLeft.value <= 0 && cooldownTimer) {
+      clearInterval(cooldownTimer);
       cooldownTimer = null;
     }
   }, 1000);
 }
 
 function tryAnother() {
-  if (inCooldown.value) return;
+  if (inCooldown.value) {
+    return;
+  }
   submitted.value = false;
   submittedEmail.value = "";
   state.email = "";
@@ -101,7 +107,9 @@ function tryAnother() {
 }
 
 onUnmounted(() => {
-  if (cooldownTimer) clearInterval(cooldownTimer);
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer);
+  }
 });
 </script>
 

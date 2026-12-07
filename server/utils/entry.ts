@@ -35,8 +35,12 @@ export function canMutateEntry(
   entry: { status: "draft" | "published"; createdByUserId: string },
   ctx: { role: string; userId: string },
 ): boolean {
-  if (ctx.role === "admin") return true;
-  if (entry.status === "published") return entry.createdByUserId === ctx.userId;
+  if (ctx.role === "admin") {
+    return true;
+  }
+  if (entry.status === "published") {
+    return entry.createdByUserId === ctx.userId;
+  }
   return false;
 }
 
@@ -51,11 +55,13 @@ export function entryMutationForbiddenMessage(
 
 export async function areActiveAttendees(
   roomId: string,
-  membershipIds: readonly string[],
+  membershipIds: ReadonlyArray<string>,
   database: typeof db | Transaction = db,
 ): Promise<boolean> {
   const attendeeIds = new Set(membershipIds);
-  if (attendeeIds.size === 0) return true;
+  if (attendeeIds.size === 0) {
+    return true;
+  }
   const active = await database.query.roomMemberships.findMany({
     columns: { id: true },
     where: (m, { eq, and, inArray }) =>
@@ -66,11 +72,13 @@ export async function areActiveAttendees(
 
 export async function replaceEntryWeights(
   entryId: string,
-  weights: SnapshotEntry[],
+  weights: Array<SnapshotEntry>,
   tx: Transaction,
 ) {
   await tx.delete(schema.entryWeights).where(eq(schema.entryWeights.entryId, entryId));
-  if (weights.length === 0) return;
+  if (weights.length === 0) {
+    return;
+  }
   await tx.insert(schema.entryWeights).values(
     weights.map(({ membershipId, weightBps, shareMinor }) => ({
       entryId,

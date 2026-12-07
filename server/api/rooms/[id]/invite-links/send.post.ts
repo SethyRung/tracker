@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
   const ctx = await requireRoomAdmin(event, roomId);
 
-  const { emails } = await readValidatedBody(event, createInviteSchema.parse);
+  const { emails } = await readValidatedBody(event, (value) => createInviteSchema.parse(value));
 
   const { joinUrl } = await createInviteLink(ctx.membership.id, roomId);
 

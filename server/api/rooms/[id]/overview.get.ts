@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   await requireRoomContext(event, roomId);
 
-  const query = await getValidatedQuery(event, querySchema.parse);
+  const query = await getValidatedQuery(event, (value) => querySchema.parse(value));
   const yyyymm = query.month ?? monthKey();
   const { start, end } = monthRange(yyyymm);
 

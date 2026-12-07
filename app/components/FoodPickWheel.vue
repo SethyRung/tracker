@@ -6,12 +6,12 @@ import {
   FOOD_PICK_SLICE_MARGIN,
   computeDecelerationPlan,
   computeWheelTargetAngle,
-  type FoodPickDishSnapshot,
 } from "#shared/utils/food-pick";
+import type { FoodPickDishSnapshot } from "#shared/utils/food-pick";
 
 const props = withDefaults(
   defineProps<{
-    dishes: FoodPickDishSnapshot[];
+    dishes: Array<FoodPickDishSnapshot>;
     spinId?: string | null;
     winningIndex?: number | null;
     phase: "idle" | "pre-spinning" | "spinning" | "completed";
@@ -147,7 +147,9 @@ const slices = computed(() => {
 });
 
 function beginDeceleration(nowMs: number) {
-  if (!pendingTarget) return;
+  if (!pendingTarget) {
+    return;
+  }
   const plan = computeDecelerationPlan({
     currentAngle: rotationDeg.value,
     velocityDegPerMs: velocityDegPerMs || FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
@@ -227,7 +229,9 @@ function tick(nowMs: number) {
 }
 
 function ensureLoopRunning() {
-  if (rafId !== null || typeof requestAnimationFrame === "undefined") return;
+  if (rafId !== null || typeof requestAnimationFrame === "undefined") {
+    return;
+  }
   rafId = requestAnimationFrame(tick);
 }
 

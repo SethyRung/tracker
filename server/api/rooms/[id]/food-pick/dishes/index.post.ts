@@ -15,7 +15,7 @@ const createDishSchema = z.object({
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   const { userId } = await requireRoomAdmin(event, roomId);
-  const body = await readValidatedBody(event, createDishSchema.parse);
+  const body = await readValidatedBody(event, (value) => createDishSchema.parse(value));
 
   const existing = await db
     .select({ id: schema.foodPickDishes.id })

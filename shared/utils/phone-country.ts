@@ -1,6 +1,10 @@
 import { normalizePhone } from "./contact";
 
-export const PHONE_COUNTRIES: Record<string, { callingCode: string; nationalPrefix?: string }> = {
+interface PhoneCountries {
+  [country: string]: { callingCode: string; nationalPrefix?: string };
+}
+
+export const PHONE_COUNTRIES: PhoneCountries = {
   AC: { callingCode: "247" },
   AD: { callingCode: "376" },
   AE: { callingCode: "971", nationalPrefix: "0" },
@@ -250,12 +254,16 @@ export const PHONE_COUNTRIES: Record<string, { callingCode: string; nationalPref
 
 export function normalizeNationalPhone(value: string, country: string): string | null {
   const metadata = PHONE_COUNTRIES[country];
-  if (!metadata) return null;
+  if (!metadata) {
+    return null;
+  }
 
-  const number = value.trim().replace(/[ ()-]/g, "");
+  const number = value.trim().replaceAll(/[ ()-]/g, "");
   const prefix = `+${metadata.callingCode}`;
   const international = number.startsWith("+");
-  if (international && !number.startsWith(prefix)) return null;
+  if (international && !number.startsWith(prefix)) {
+    return null;
+  }
   const local = number.startsWith(prefix) ? number.slice(prefix.length) : number;
   const nationalPrefix =
     !international || metadata.nationalPrefix === "0" ? metadata.nationalPrefix : undefined;
@@ -266,16 +274,18 @@ export function normalizeNationalPhone(value: string, country: string): string |
 }
 
 export function normalizeInternationalPhone(value: string): string | null {
-  const number = value.trim().replace(/[ ()-]/g, "");
-  const country = Object.keys(PHONE_COUNTRIES).find((country) =>
-    number.startsWith(`+${PHONE_COUNTRIES[country]!.callingCode}`),
-  );
+  const number = value.trim().replaceAll(/[ ()-]/g, "");
+  const [country] =
+    Object.entries(PHONE_COUNTRIES).find(([, metadata]) =>
+      number.startsWith(`+${metadata.callingCode}`),
+    ) ?? [];
   return country ? normalizeNationalPhone(number, country) : normalizePhone(number);
 }
 
 export function normalizePhoneParts(phonePrefix: string, phoneNumber: string): string | null {
-  const country = Object.keys(PHONE_COUNTRIES).find(
-    (country) => `+${PHONE_COUNTRIES[country]!.callingCode}` === phonePrefix,
-  );
+  const [country] =
+    Object.entries(PHONE_COUNTRIES).find(
+      ([, metadata]) => `+${metadata.callingCode}` === phonePrefix,
+    ) ?? [];
   return country ? normalizeNationalPhone(phoneNumber, country) : null;
 }

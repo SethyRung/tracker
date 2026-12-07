@@ -8,7 +8,7 @@ const { t } = useI18n();
 type InvitePreview = {
   room: { id: string; name: string; usdEnabled: boolean; khrEnabled: boolean };
   inviterName: string | null;
-  members: { name: string }[];
+  members: Array<{ name: string }>;
   role: "admin" | "member";
   alreadyMember: boolean;
 };
@@ -43,7 +43,9 @@ const memberSummary = computed(() => {
   const names = members
     .map((member) => member.name.trim().split(/\s+/)[0])
     .filter((name) => name && name !== "Member");
-  if (!names.length) return count;
+  if (!names.length) {
+    return count;
+  }
   const shown = names.slice(0, 3).join(", ");
   const extra = names.length > 3 ? ` +${names.length - 3}` : "";
   return `${count} · ${shown}${extra}`;
@@ -51,7 +53,9 @@ const memberSummary = computed(() => {
 
 const currencies = computed(() => {
   const room = preview.value?.room;
-  if (!room) return [];
+  if (!room) {
+    return [];
+  }
   return [
     ...(room.usdEnabled ? (["USD"] as const) : []),
     ...(room.khrEnabled ? (["KHR"] as const) : []),
@@ -85,7 +89,9 @@ useHead({
 
 async function onAccept() {
   const invite = preview.value;
-  if (!invite || submitting.value) return;
+  if (!invite || submitting.value) {
+    return;
+  }
   if (invite.alreadyMember) {
     lastRoomId.value = invite.room.id;
     await navigateTo(`/rooms/${invite.room.id}`);
@@ -98,15 +104,17 @@ async function onAccept() {
       method: "POST",
       body: { token: token.value },
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
 
     lastRoomId.value = res.data.roomId;
     await Promise.all([fetchSession({ force: true }), refresh()]);
     await navigateTo(`/rooms/${res.data.roomId}`);
-  } catch (e) {
+  } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
-      title: e instanceof Error ? e.message : t("rooms.could_not_join_this_room"),
+      title: error instanceof Error ? error.message : t("rooms.could_not_join_this_room"),
     });
   } finally {
     submitting.value = false;

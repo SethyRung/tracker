@@ -13,7 +13,7 @@ import {
 describe("weight", () => {
   describe("bpsToPercent", () => {
     it("converts 10000 to 100", () => {
-      expect(bpsToPercent(10000)).toBe(100);
+      expect(bpsToPercent(10_000)).toBe(100);
     });
 
     it("converts 2500 to 25", () => {
@@ -27,7 +27,7 @@ describe("weight", () => {
 
   describe("percentToBps", () => {
     it("converts 100 percent to 10000", () => {
-      expect(percentToBps(100)).toBe(10000);
+      expect(percentToBps(100)).toBe(10_000);
     });
 
     it("converts 25 percent to 2500", () => {
@@ -56,29 +56,29 @@ describe("weight", () => {
     it("flags sum_mismatch when total is not 10000", () => {
       const issues = validateWeights({ m1: 5000, m2: 4000 });
       expect(issues).toHaveLength(1);
-      expect(issues[0].code).toBe("sum_mismatch");
-      expect(issues[0].details).toEqual({ total: 9000, expected: 10000 });
+      expect(issues[0]?.code).toBe("sum_mismatch");
+      expect(issues[0]?.details).toEqual({ total: 9000, expected: 10_000 });
     });
 
     it("flags out_of_range for negative weights", () => {
-      const issues = validateWeights({ m1: -100, m2: 10100 });
+      const issues = validateWeights({ m1: -100, m2: 10_100 });
       expect(issues).toHaveLength(2);
       expect(issues.every((i) => i.code === "out_of_range")).toBe(true);
     });
 
     it("flags out_of_range for weights > 10000", () => {
-      const issues = validateWeights({ m1: 10001, m2: 9999 });
-      expect(issues[0].code).toBe("out_of_range");
+      const issues = validateWeights({ m1: 10_001, m2: 9999 });
+      expect(issues[0]?.code).toBe("out_of_range");
     });
 
     it("returns empty for single-member 100%", () => {
-      expect(validateWeights({ m1: 10000 })).toEqual([]);
+      expect(validateWeights({ m1: 10_000 })).toEqual([]);
     });
 
     it("flags empty for zero attendees", () => {
       const issues = validateWeights({});
       expect(issues).toHaveLength(1);
-      expect(issues[0].code).toBe("empty");
+      expect(issues[0]?.code).toBe("empty");
     });
   });
 
@@ -122,7 +122,7 @@ describe("weight", () => {
 
     it("returns the missing basis points for 7 attendees", () => {
       // floor(10000 / 7) = 1428; 10000 - 1428 * 7 = 4
-      expect(splitRemainderBps(7)).toBe(10000 - 1428 * 7);
+      expect(splitRemainderBps(7)).toBe(10_000 - 1428 * 7);
     });
   });
 });

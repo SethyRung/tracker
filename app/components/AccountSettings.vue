@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 import { MAX_AVATAR_BYTES, MAX_AVATAR_SIZE_MB } from "#shared/utils/avatar-upload";
@@ -129,7 +129,9 @@ const sessionStarted = computed(() =>
 watch(
   account,
   (value) => {
-    if (!value || interaction.savingProfile) return;
+    if (!value || interaction.savingProfile) {
+      return;
+    }
     profileState.name = value.name;
     profileState.phone = value.phone ?? "";
   },
@@ -157,7 +159,9 @@ function onPickAvatar(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = "";
-  if (!file) return;
+  if (!file) {
+    return;
+  }
   if (!file.type.startsWith("image/")) {
     toast.add({
       icon: "i-lucide-circle-x",
@@ -180,7 +184,9 @@ function onPickAvatar(event: Event) {
 }
 
 async function uploadAvatar(file: File) {
-  if (interaction.avatarAction) return;
+  if (interaction.avatarAction) {
+    return;
+  }
   interaction.avatarAction = "upload";
   try {
     const body = new FormData();
@@ -189,7 +195,9 @@ async function uploadAvatar(file: File) {
       method: "POST",
       body,
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     await Promise.all([refresh(), fetchSession({ force: true })]);
     emit("refresh");
     toast.add({
@@ -210,7 +218,9 @@ async function uploadAvatar(file: File) {
 }
 
 async function removeAvatar() {
-  if (interaction.avatarAction || !account.value?.image) return;
+  if (interaction.avatarAction || !account.value?.image) {
+    return;
+  }
   interaction.avatarAction = "remove";
   try {
     await updateUser({ image: null });
@@ -234,14 +244,18 @@ async function removeAvatar() {
 }
 
 async function onSaveProfile(event: FormSubmitEvent<ProfileSchema>) {
-  if (interaction.savingProfile || !profileDirty.value) return;
+  if (interaction.savingProfile || !profileDirty.value) {
+    return;
+  }
   interaction.savingProfile = true;
   try {
     const res = await $fetch<ApiResponse<{ name: string }>>("/api/account", {
       method: "PATCH",
       body: { name: event.data.name, phone: event.data.phone.trim() || null },
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     await Promise.all([refresh(), fetchSession({ force: true })]);
     emit("refresh");
     toast.add({
@@ -262,7 +276,9 @@ async function onSaveProfile(event: FormSubmitEvent<ProfileSchema>) {
 }
 
 async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
-  if (interaction.savingPassword) return;
+  if (interaction.savingPassword) {
+    return;
+  }
   interaction.savingPassword = true;
   try {
     const res = await $fetch<ApiResponse<{ signedOut: true }>>("/api/account/password", {
@@ -272,7 +288,9 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
         newPassword: event.data.newPassword,
       },
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     toast.add({
       icon: "i-lucide-circle-check",
       title: t("common.password_updated"),
@@ -297,7 +315,9 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
 }
 
 async function signOutCurrentDevice() {
-  if (interaction.signOutMode) return;
+  if (interaction.signOutMode) {
+    return;
+  }
   interaction.signOutMode = "one";
   try {
     open.value = false;
@@ -318,7 +338,9 @@ async function signOutCurrentDevice() {
 }
 
 async function signOutAllDevices() {
-  if (interaction.signOutMode) return;
+  if (interaction.signOutMode) {
+    return;
+  }
   interaction.signOutMode = "all";
   try {
     await revokeSessions.execute();

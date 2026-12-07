@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 
@@ -28,13 +28,17 @@ const state = reactive({ nickname: "" });
 const description = computed(() => t("members.nickname_description", { room: props.roomName }));
 
 watch([open, () => props.member], ([isOpen]) => {
-  if (!isOpen) return;
+  if (!isOpen) {
+    return;
+  }
   state.nickname = props.member?.nickname ?? "";
 });
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
   const member = props.member;
-  if (!member || saving.value) return;
+  if (!member || saving.value) {
+    return;
+  }
   saving.value = true;
   try {
     const res = await $fetch<ApiResponse<unknown>>(
@@ -44,7 +48,9 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
         body: { nickname: event.data.nickname.trim() || null },
       },
     );
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     open.value = false;
     toast.add({
       icon: "i-lucide-circle-check",

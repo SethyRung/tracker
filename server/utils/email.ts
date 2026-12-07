@@ -1,3 +1,4 @@
+import { consola } from "consola/basic";
 import { Resend } from "resend";
 
 let resendClient: Resend | null = null;
@@ -14,7 +15,7 @@ async function sendEmail({ to, subject, html }: SendParams) {
   const from = config.resend.fromEmail;
 
   if (!apiKey) {
-    console.warn(
+    consola.warn(
       `[email] NUXT_RESEND_API_KEY is not set — skipping "${subject}" email to ${to}. ` +
         `Configure Resend in .env to send real emails.`,
     );
@@ -27,11 +28,11 @@ async function sendEmail({ to, subject, html }: SendParams) {
 
 function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 function renderTemplate(options: {

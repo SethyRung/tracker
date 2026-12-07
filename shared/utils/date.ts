@@ -21,7 +21,9 @@ dayjs.tz.setDefault(PHNOM_PENH_TZ);
  * @returns `true` when `value` parses as a valid `YYYY-MM` month.
  */
 export function isValidMonthKey(value: unknown): boolean {
-  if (typeof value !== "string") return false;
+  if (typeof value !== "string") {
+    return false;
+  }
   // Strict parse + round-trip rejects rolled-over keys like "2026-13",
   // which dayjs would silently coerce to 2027-01.
   const d = dayjs(value, "YYYY-MM", true);
@@ -103,7 +105,7 @@ export function toDayJS(iso: string, format?: string): Dayjs {
  * @returns `{ start, end }` dayjs bounds in `Asia/Phnom_Penh`.
  * @throws {Error} When `value` is not a valid `YYYY-MM` month key.
  */
-export function monthRange(value: string): { start: Dayjs; end: Dayjs } {
+export function monthRange(value: string) {
   const date = toDayJS(value, "YYYY-MM");
   const start = dayjs.tz(date);
   const end = dayjs.tz(date).add(1, "month");
@@ -148,14 +150,18 @@ export function activeDaysInMonth(value: string, joinedAt: Date, leftAt: Date | 
   const effectiveStart = dayjs(joinedAt).isAfter(monthStart) ? dayjs(joinedAt) : monthStart;
   const effectiveEnd = leftAt && dayjs(leftAt).isBefore(monthEnd) ? dayjs(leftAt) : monthEnd;
 
-  if (!effectiveEnd.isAfter(effectiveStart)) return 0;
+  if (!effectiveEnd.isAfter(effectiveStart)) {
+    return 0;
+  }
 
   // Normalise to whole calendar days, then clamp the end to the month's last
   // day (monthEnd is the 1st of the next month).
   const startDate = effectiveStart.format("YYYY-MM-DD");
   const lastDate = toDayJS(value, "YYYY-MM").endOf("month").format("YYYY-MM-DD");
   let endDate = effectiveEnd.format("YYYY-MM-DD");
-  if (endDate > lastDate) endDate = lastDate;
+  if (endDate > lastDate) {
+    endDate = lastDate;
+  }
 
   return dayjs(endDate).diff(dayjs(startDate), "day") + 1;
 }
@@ -165,7 +171,9 @@ export function activeDaysInMonth(value: string, joinedAt: Date, leftAt: Date | 
  */
 export function dayOrdinal(day: number) {
   const rem100 = day % 100;
-  if (rem100 >= 11 && rem100 <= 13) return `${day}th`;
+  if (rem100 >= 11 && rem100 <= 13) {
+    return `${day}th`;
+  }
   switch (day % 10) {
     case 1:
       return `${day}st`;

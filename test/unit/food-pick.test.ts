@@ -111,7 +111,7 @@ describe("food pick wheel helpers", () => {
       { id: "c", name: "C" },
     ];
 
-    const eligibleIds = (recent: string[]) =>
+    const eligibleIds = (recent: Array<string>) =>
       getEligibleDishes(dishes, getPickedDishIdsInCycle(dishes, recent)).map((dish) => dish.id);
     expect(eligibleIds([])).toEqual(["a", "b", "c"]);
     expect(eligibleIds(["b", "a"])).toEqual(["c"]);

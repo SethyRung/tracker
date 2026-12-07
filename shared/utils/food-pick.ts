@@ -14,15 +14,12 @@ export interface FoodPickDishSnapshot {
 
 export type FoodPickSpinPhase = "spinning" | "completed";
 
-export function resolveSpinPhase(
-  startedAtMs: number,
-  durationMs: number,
-  nowMs: number,
-): { phase: FoodPickSpinPhase; elapsedMs: number; remainingMs: number } {
+export function resolveSpinPhase(startedAtMs: number, durationMs: number, nowMs: number) {
   const elapsedMs = Math.max(0, nowMs - startedAtMs);
   const remainingMs = Math.max(0, durationMs - elapsedMs);
+  const phase: FoodPickSpinPhase = remainingMs > 0 ? "spinning" : "completed";
   return {
-    phase: remainingMs > 0 ? "spinning" : "completed",
+    phase,
     elapsedMs,
     remainingMs,
   };
@@ -38,7 +35,9 @@ export function computeWheelTargetAngle(
   extraTurns = 6,
   slicePosition = 0.5,
 ): number {
-  if (dishCount <= 0) return 0;
+  if (dishCount <= 0) {
+    return 0;
+  }
   const normalizedIndex = ((winningIndex % dishCount) + dishCount) % dishCount;
   const sliceAngle = 360 / dishCount;
   const slicePoint = (normalizedIndex + clampSlicePosition(slicePosition)) * sliceAngle;
@@ -53,7 +52,9 @@ export function computeNextWheelTargetAngle(
   minTurns = 2,
   slicePosition = 0.5,
 ): number {
-  if (dishCount <= 0) return currentAngle;
+  if (dishCount <= 0) {
+    return currentAngle;
+  }
   const landingOffset = computeWheelTargetAngle(dishCount, winningIndex, 0, slicePosition);
   const minTarget = currentAngle + Math.max(0, minTurns) * 360;
   const candidate = Math.floor(minTarget / 360) * 360 + landingOffset;
@@ -67,11 +68,7 @@ export function computeDecelerationPlan(params: {
   winningIndex: number;
   remainingMs: number;
   slicePosition?: number;
-}): {
-  startAngle: number;
-  targetAngle: number;
-  durationMs: number;
-} {
+}) {
   const {
     currentAngle,
     velocityDegPerMs,
@@ -104,17 +101,21 @@ export function computeDecelerationPlan(params: {
  * Returns dish IDs already picked in the active cycle (most recent winner first).
  */
 export function getPickedDishIdsInCycle(
-  dishes: FoodPickDishSnapshot[],
-  recentWinningIds: string[],
+  dishes: Array<FoodPickDishSnapshot>,
+  recentWinningIds: Array<string>,
 ): Set<string> {
-  if (dishes.length <= 1) return new Set();
+  if (dishes.length <= 1) {
+    return new Set();
+  }
 
   const currentIds = new Set(dishes.map((dish) => dish.id));
   const cycleSeen = new Set<string>();
 
   for (let i = recentWinningIds.length - 1; i >= 0; i--) {
     const id = recentWinningIds[i];
-    if (!id || !currentIds.has(id)) continue;
+    if (!id || !currentIds.has(id)) {
+      continue;
+    }
     cycleSeen.add(id);
     if (cycleSeen.size >= dishes.length) {
       cycleSeen.clear();
@@ -130,8 +131,8 @@ export function getPickedDishIdsInCycle(
 }
 
 export function getEligibleDishes(
-  dishes: FoodPickDishSnapshot[],
+  dishes: Array<FoodPickDishSnapshot>,
   pickedDishIds: ReadonlySet<string>,
-): FoodPickDishSnapshot[] {
+): Array<FoodPickDishSnapshot> {
   return dishes.filter((dish) => !pickedDishIds.has(dish.id));
 }

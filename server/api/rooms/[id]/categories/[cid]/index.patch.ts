@@ -1,3 +1,4 @@
+import { consola } from "consola/basic";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
@@ -114,7 +115,7 @@ export default defineEventHandler(async (event) => {
   const cid = getCategoryId(event);
 
   await requireRoomAdmin(event, roomId);
-  const body = await readValidatedBody(event, updateCategorySchema.parse);
+  const body = await readValidatedBody(event, (value) => updateCategorySchema.parse(value));
 
   const category = await db.query.categories.findFirst({
     where: (c, { and, eq }) => and(eq(c.id, cid), eq(c.roomId, roomId)),
@@ -153,7 +154,7 @@ export default defineEventHandler(async (event) => {
   });
 
   let createTemplate: z.output<typeof templateFields> | null = null;
-  let templateUpdates: Record<string, unknown> | null = null;
+  let templateUpdates: Partial<typeof schema.recurringTemplates.$inferInsert> | null = null;
 
   if (nextType === "recurring") {
     if (!existingTemplate) {
@@ -179,9 +180,15 @@ export default defineEventHandler(async (event) => {
       }
     } else if (hasTemplateFields(body)) {
       templateUpdates = { updatedAt: new Date() };
-      if (body.currency !== undefined) templateUpdates.currency = body.currency;
-      if (body.dayOfMonth !== undefined) templateUpdates.dayOfMonth = body.dayOfMonth;
-      if (body.isActive !== undefined) templateUpdates.isActive = body.isActive;
+      if (body.currency !== undefined) {
+        templateUpdates.currency = body.currency;
+      }
+      if (body.dayOfMonth !== undefined) {
+        templateUpdates.dayOfMonth = body.dayOfMonth;
+      }
+      if (body.isActive !== undefined) {
+        templateUpdates.isActive = body.isActive;
+      }
       if (body.paidByMembershipId !== undefined) {
         templateUpdates.paidByMembershipId = body.paidByMembershipId ?? null;
       }
@@ -212,10 +219,16 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const updates: Record<string, unknown> = {};
-  if (body.name !== undefined) updates.name = body.name.trim();
-  if (body.sortOrder !== undefined) updates.sortOrder = body.sortOrder;
-  if (body.recurringType !== undefined) updates.recurringType = body.recurringType;
+  const updates: Partial<typeof schema.categories.$inferInsert> = {};
+  if (body.name !== undefined) {
+    updates.name = body.name.trim();
+  }
+  if (body.sortOrder !== undefined) {
+    updates.sortOrder = body.sortOrder;
+  }
+  if (body.recurringType !== undefined) {
+    updates.recurringType = body.recurringType;
+  }
 
   if (Object.keys(updates).length > 0) {
     await db
@@ -269,14 +282,16 @@ export default defineEventHandler(async (event) => {
   if (template?.isActive) {
     try {
       await materializeRecurringDrafts({ roomId, monthKey: monthKey() });
-    } catch (e) {
-      console.error("[categories.patch] immediate materialization failed", e);
+    } catch (error) {
+      consola.error("[categories.patch] immediate materialization failed", error);
     }
   }
 
   if (template && body.syncCurrentEntry) {
     const closed = await closedMonthResponse(roomId, monthKey());
-    if (closed) return closed;
+    if (closed) {
+      return closed;
+    }
     const current = await findCurrentMonthEntryForTemplate(roomId, template.id);
     if (current && (await syncEntryToTemplate(current.id, template)) === "cleared") {
       return createResponse(

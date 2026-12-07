@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
-import * as z from "zod";
+import { z } from "zod";
 
 const { t } = useI18n();
 
@@ -55,7 +55,9 @@ const state = reactive<Partial<Schema>>({
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   const { data } = event;
-  if (!token.value) return;
+  if (!token.value) {
+    return;
+  }
 
   isSubmitting.value = true;
   authError.value = null;

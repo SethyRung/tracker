@@ -19,15 +19,21 @@ export function formatMoney(money: Money): string {
 }
 
 export function roundDisplayMinor(amountMinor: number, currency: Currency): number {
-  if (currency !== "KHR" || amountMinor === 0) return amountMinor;
+  if (currency !== "KHR" || amountMinor === 0) {
+    return amountMinor;
+  }
   const sign = amountMinor < 0 ? -1 : 1;
   return sign * Math.max(100, Math.round(Math.abs(amountMinor) / 100) * 100);
 }
 
 export function formatEqualShare(amountMinor: number, count: number, currency: Currency): string {
-  if (count <= 0) return "";
+  if (count <= 0) {
+    return "";
+  }
   if (currency === "KHR") {
-    if (amountMinor === 0) return formatMoney({ amount_minor: 0, currency: "KHR" });
+    if (amountMinor === 0) {
+      return formatMoney({ amount_minor: 0, currency: "KHR" });
+    }
     const rounded = roundDisplayMinor(Math.round(amountMinor / count), "KHR");
     const exact = rounded * count === amountMinor;
     const formatted = formatMoney({ amount_minor: rounded, currency: "KHR" });

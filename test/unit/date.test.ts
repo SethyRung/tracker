@@ -25,7 +25,7 @@ describe("date", () => {
       expect(isValidMonthKey("")).toBe(false);
       expect(isValidMonthKey(null)).toBe(false);
       expect(isValidMonthKey(undefined)).toBe(false);
-      expect(isValidMonthKey(202608)).toBe(false);
+      expect(isValidMonthKey(202_608)).toBe(false);
     });
   });
 

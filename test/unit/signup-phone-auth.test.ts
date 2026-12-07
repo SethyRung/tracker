@@ -1,12 +1,11 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { describe, expect, it } from "vitest";
-import serverAuthConfig from "../../server/auth.config";
+import { authOptions } from "../../server/auth.config";
 
 function createAuth() {
-  const config = serverAuthConfig({} as never);
   return betterAuth({
-    ...config,
+    ...authOptions,
     baseURL: "http://localhost:3000",
     secret: "test-secret-at-least-thirty-two-characters-long",
     database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
@@ -58,7 +57,7 @@ describe("phone number at sign-up", () => {
     ["+855", undefined],
     ["+855", ""],
     [855, "0974588804"],
-    ["+855", 974588804],
+    ["+855", 974_588_804],
     ["+999", "0974588804"],
     ["+855", "+1 202 555 0123"],
   ])("rejects invalid phone parts %s %s", async (prefix, number) => {

@@ -1,12 +1,8 @@
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 
-import {
-  settle,
-  type SettlementEntry,
-  type SettlementMember,
-  type SettlementResult,
-} from "~~/shared/utils/settle";
+import { settle } from "~~/shared/utils/settle";
+import type { SettlementEntry, SettlementMember, SettlementResult } from "~~/shared/utils/settle";
 
 export interface CurrencyPlan {
   currency: "USD" | "KHR";
@@ -33,7 +29,7 @@ export async function settleRoom(
     .where(eq(schema.roomMemberships.roomId, options.roomId))
     .orderBy(asc(schema.roomMemberships.joinedAt));
 
-  const members: SettlementMember[] = memberRows.map((m) => ({
+  const members: Array<SettlementMember> = memberRows.map((m) => ({
     id: m.id,
     joinedAt: m.joinedAt,
     leftAt: m.leftAt,
@@ -82,7 +78,7 @@ export async function settleRoom(
     weightsByEntry.set(w.entryId, list);
   }
 
-  const toSettlementEntries = (currency: "USD" | "KHR"): SettlementEntry[] =>
+  const toSettlementEntries = (currency: "USD" | "KHR"): Array<SettlementEntry> =>
     entryRows
       .filter((e) => e.currency === currency)
       .map((e) => ({

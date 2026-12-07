@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
-import { CURRENCIES, type Currency } from "#shared/types/money";
+import { CURRENCIES } from "#shared/types/money";
+import type { Currency } from "#shared/types/money";
 import { summarizeOverviewEntries } from "#shared/utils/overview";
 
 const props = defineProps<{
@@ -20,16 +21,20 @@ const closeDrawerOpen = ref(false);
 const updatingMonth = ref(false);
 
 function toMonthDate(key: string) {
-  const [year, monthNumber] = key.split("-").map(Number);
-  return new CalendarDate(year!, monthNumber!, 1);
+  const [year, monthNumber] = key.split("-");
+  return new CalendarDate(Number(year), Number(monthNumber), 1);
 }
 
 const monthDate = computed({
   get: () => toMonthDate(selectedMonth.value),
   set(value) {
-    if (!value || !("year" in value) || !("month" in value)) return;
+    if (!value || !("year" in value) || !("month" in value)) {
+      return;
+    }
     const key = `${value.year}-${String(value.month).padStart(2, "0")}`;
-    if (!isValidMonthKey(key) || key > monthKey() || key === selectedMonth.value) return;
+    if (!isValidMonthKey(key) || key > monthKey() || key === selectedMonth.value) {
+      return;
+    }
     selectedMonth.value = key;
   },
 });
@@ -80,7 +85,10 @@ const loadFailed = computed(
 );
 
 const summary = computed(() => {
-  if (!overview.value || !settlement.value) return;
+  const monthSettlement = settlement.value;
+  if (!overview.value || !monthSettlement) {
+    return;
+  }
 
   const { entries, members, categories, snapshot } = overview.value;
   const totals = summarizeOverviewEntries(entries);
@@ -88,18 +96,16 @@ const summary = computed(() => {
     (currency) =>
       (currency === "USD" && props.room.usdEnabled) ||
       (currency === "KHR" && props.room.khrEnabled) ||
-      (currency === "USD"
-        ? settlement.value!.usd.hasActivity
-        : settlement.value!.khr.hasActivity) ||
+      (currency === "USD" ? monthSettlement.usd.hasActivity : monthSettlement.khr.hasActivity) ||
       entries.some((entry) => entry.currency === currency),
   );
-  const currencies: Currency[] = enabled.length ? enabled : [...CURRENCIES];
+  const currencies: Array<Currency> = enabled.length ? enabled : [...CURRENCIES];
 
   return {
     entries,
     members,
     categories,
-    settlement: settlement.value,
+    settlement: monthSettlement,
     monthClosed: snapshot.status === "closed",
     totals,
     currencies,
@@ -110,15 +116,18 @@ const summary = computed(() => {
 watch(
   () => summary.value?.currencies,
   (currencies) => {
-    if (currencies?.length && !currencies.includes(activeCurrency.value)) {
-      activeCurrency.value = currencies[0]!;
+    const firstCurrency = currencies?.[0];
+    if (firstCurrency && !currencies?.includes(activeCurrency.value)) {
+      activeCurrency.value = firstCurrency;
     }
   },
   { immediate: true },
 );
 
 const activePlan = computed(() => {
-  if (!summary.value) return;
+  if (!summary.value) {
+    return;
+  }
   return activeCurrency.value === "USD"
     ? summary.value.settlement.usd
     : summary.value.settlement.khr;
@@ -148,14 +157,18 @@ const memberMeta = computed(() => {
 });
 
 const categoryBreakdown = computed(() => {
-  if (!summary.value) return [];
+  if (!summary.value) {
+    return [];
+  }
   const categoryById = new Map(
     summary.value.categories.map((category) => [category.id, category.name]),
   );
   const groups = new Map<string, { name: string; count: number; amountMinor: number }>();
 
   for (const entry of summary.value.entries) {
-    if (entry.status !== "published" || entry.currency !== activeCurrency.value) continue;
+    if (entry.status !== "published" || entry.currency !== activeCurrency.value) {
+      continue;
+    }
     const key = entry.categoryId ?? "__uncategorized__";
     const name =
       (entry.categoryId && categoryById.get(entry.categoryId)) || t("common.uncategorized");
@@ -181,7 +194,7 @@ const categoryBreakdown = computed(() => {
 
 function isYou(membershipId: string) {
   const uid = memberMeta.value.get(membershipId)?.userId;
-  return uid != null && uid === user.value?.id;
+  return typeof uid === "string" && uid === user.value?.id;
 }
 
 function avatarSrc(membershipId: string) {
@@ -197,7 +210,9 @@ function signedBalance(balance: number, formatted: string) {
 }
 
 async function runMonthAction(action: "close" | "reopen") {
-  if (!isAdmin.value || updatingMonth.value) return;
+  if (!isAdmin.value || updatingMonth.value) {
+    return;
+  }
   updatingMonth.value = true;
   try {
     const res = await $fetch(
@@ -206,7 +221,9 @@ async function runMonthAction(action: "close" | "reopen") {
         method: "POST",
       },
     );
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     closeDrawerOpen.value = false;
     await refreshAll();
     emit("refresh");
@@ -245,7 +262,9 @@ watch(
 
 watch(selectedMonth, () => {
   closeDrawerOpen.value = false;
-  if (open.value) void refreshAll();
+  if (open.value) {
+    void refreshAll();
+  }
 });
 
 watch(
@@ -253,7 +272,9 @@ watch(
   () => {
     selectedMonth.value = monthKey();
     closeDrawerOpen.value = false;
-    if (open.value) void refreshAll();
+    if (open.value) {
+      void refreshAll();
+    }
   },
 );
 </script>

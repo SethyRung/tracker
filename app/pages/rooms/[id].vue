@@ -129,7 +129,9 @@ const balances = computed(() => {
 
 const recentActivities = computed(() => {
   const result = overview.value;
-  if (!result) return [];
+  if (!result) {
+    return [];
+  }
 
   const categories = new Map(result.categories.map((item) => [item.id, item.name]));
   const members = new Map(result.members.map((item) => [item.id, item]));
@@ -188,8 +190,12 @@ function switchLanguage() {
 }
 
 function getGreetingKey(hour: number) {
-  if (hour < 12) return "dashboard.good_morning";
-  if (hour < 17) return "dashboard.good_afternoon";
+  if (hour < 12) {
+    return "dashboard.good_morning";
+  }
+  if (hour < 17) {
+    return "dashboard.good_afternoon";
+  }
   return "dashboard.good_evening";
 }
 

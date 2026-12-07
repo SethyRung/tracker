@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { CalendarDate } from "@internationalized/date";
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { pruneSnapshot, type SnapshotEntry } from "#shared/utils/recurring";
+import { pruneSnapshot } from "#shared/utils/recurring";
+import type { SnapshotEntry } from "#shared/utils/recurring";
 
 const { t, locale } = useI18n();
 
@@ -22,7 +23,7 @@ interface CategoryTemplate {
   isActive: boolean;
   paidByMembershipId?: string | null;
   splitEqually?: boolean;
-  memberSnapshot: SnapshotEntry[];
+  memberSnapshot: Array<SnapshotEntry>;
 }
 
 interface Category {
@@ -35,7 +36,7 @@ interface Category {
 
 interface CategoryFormProps {
   roomId: string;
-  members: Member[];
+  members: Array<Member>;
   category?: Category | null;
   fullscreen?: boolean;
   readonly?: boolean;
@@ -94,22 +95,24 @@ const schema = computed(() =>
         .optional(),
     })
     .superRefine((data, ctx) => {
-      if (data.recurringType !== "recurring") return;
-      if (data.currency == null) {
+      if (data.recurringType !== "recurring") {
+        return;
+      }
+      if (data.currency === null || data.currency === undefined) {
         ctx.addIssue({
           code: "custom",
           path: ["currency"],
           message: t("common.choose_usd_or_khr"),
         });
       }
-      if (data.amountMajor == null || data.amountMajor <= 0) {
+      if (data.amountMajor === null || data.amountMajor === undefined || data.amountMajor <= 0) {
         ctx.addIssue({
           code: "custom",
           path: ["amountMajor"],
           message: t("common.amount_must_be_greater_than_0"),
         });
       }
-      if (data.dayOfMonth == null) {
+      if (data.dayOfMonth === null || data.dayOfMonth === undefined) {
         ctx.addIssue({
           code: "custom",
           path: ["dayOfMonth"],
@@ -138,15 +141,18 @@ type Schema = z.output<typeof schema.value>;
 function isRecurring(data: Schema): data is Required<Schema> {
   return (
     data.recurringType === "recurring" &&
-    data.currency != null &&
-    data.amountMajor != null &&
-    data.dayOfMonth != null &&
+    data.currency !== null &&
+    data.currency !== undefined &&
+    data.amountMajor !== null &&
+    data.amountMajor !== undefined &&
+    data.dayOfMonth !== null &&
+    data.dayOfMonth !== undefined &&
     typeof data.isActive === "boolean" &&
     !!data.paidByMembershipId
   );
 }
 
-const state = reactive<Partial<Schema> & { attendees: string[] }>({
+const state = reactive<Partial<Schema> & { attendees: Array<string> }>({
   amountMajor: 0,
   dayOfMonth: 1,
   isActive: true,
@@ -166,7 +172,9 @@ const dayLabel = computed(() => {
 const dayOfMonthValue = computed({
   get: () => new CalendarDate(dayPickerMonth.year, dayPickerMonth.month, state.dayOfMonth ?? 1),
   set: (value) => {
-    if (value && "day" in value) state.dayOfMonth = value.day;
+    if (value && "day" in value) {
+      state.dayOfMonth = value.day;
+    }
   },
 });
 
@@ -175,12 +183,15 @@ const canSyncCurrentEntry = computed(
 );
 
 const title = computed(() => {
-  if (props.readonly) return props.category?.name ?? t("common.category");
+  if (props.readonly) {
+    return props.category?.name ?? t("common.category");
+  }
   return isEdit.value ? t("categories.edit_category") : t("categories.new_category");
 });
 const description = computed(() => {
-  if (!isEdit.value)
+  if (!isEdit.value) {
     return t("categories.add_spending_category_for_room", { room: roomName.value });
+  }
 
   return `Update this category for ${roomName.value}.`;
 });
@@ -216,16 +227,15 @@ const selectedPayer = computed(() =>
   state.paidByMembershipId ? memberById.value.get(state.paidByMembershipId) : undefined,
 );
 
-const enabledCurrencies = computed<Currency[]>(() => {
+const enabledCurrencies = computed<Array<Currency>>(() => {
   const room = currentRoom.value;
-  const enabled = (
-    [
-      ["USD", !room || room.usdEnabled],
-      ["KHR", !room || room.khrEnabled],
-    ] as const
-  )
-    .filter(([, on]) => on)
-    .map(([currency]) => currency);
+  const enabled: Array<Currency> = [];
+  if (!room || room.usdEnabled) {
+    enabled.push("USD");
+  }
+  if (!room || room.khrEnabled) {
+    enabled.push("KHR");
+  }
   return enabled.length ? enabled : ["USD", "KHR"];
 });
 
@@ -246,7 +256,7 @@ const currencyItems = computed(() =>
 const activeCurrency = computed<Currency>(() => state.currency ?? "USD");
 
 function defaultCurrency(): Currency {
-  return enabledCurrencies.value.includes("USD") ? "USD" : enabledCurrencies.value[0]!;
+  return enabledCurrencies.value.includes("USD") ? "USD" : "KHR";
 }
 
 const currencySymbol = computed(() => (activeCurrency.value === "KHR" ? "៛" : "$"));
@@ -273,7 +283,9 @@ function moneyLabel(amountMinor: number, currency = activeCurrency.value) {
 
 const saveLabel = computed(() => {
   const verb = isEdit.value ? t("common.save") : t("categories.create_category");
-  if (props.fullscreen || state.recurringType !== "recurring") return verb;
+  if (props.fullscreen || state.recurringType !== "recurring") {
+    return verb;
+  }
   return `${verb} (${moneyLabel(toAmountMinor(activeCurrency.value, state.amountMajor ?? 0))})`;
 });
 
@@ -299,7 +311,9 @@ const {
 );
 
 watch(activeCurrency, () => {
-  if (!hydrating.value) resetShares();
+  if (!hydrating.value) {
+    resetShares();
+  }
 });
 
 function defaultPayerId() {
@@ -313,24 +327,39 @@ function isAttendee(id: string) {
 watch(
   () => state.recurringType,
   (type) => {
-    if (hydrating.value) return;
+    if (hydrating.value) {
+      return;
+    }
     if (type !== "recurring") {
       state.attendees = [];
       resetShares();
       return;
     }
-    if (!state.paidByMembershipId) state.paidByMembershipId = defaultPayerId();
-    if (!state.currency) state.currency = defaultCurrency();
-    if (state.dayOfMonth == null) state.dayOfMonth = 1;
-    if (typeof state.isActive !== "boolean") state.isActive = true;
-    if (!state.attendees.length) state.attendees = props.members.map((member) => member.id);
+    if (!state.paidByMembershipId) {
+      state.paidByMembershipId = defaultPayerId();
+    }
+    if (!state.currency) {
+      state.currency = defaultCurrency();
+    }
+    if (state.dayOfMonth === null || state.dayOfMonth === undefined) {
+      state.dayOfMonth = 1;
+    }
+    if (typeof state.isActive !== "boolean") {
+      state.isActive = true;
+    }
+    if (!state.attendees.length) {
+      state.attendees = props.members.map((member) => member.id);
+    }
   },
 );
 
 function setIncluded(membershipId: string, value: boolean | "indeterminate") {
   const selected = new Set(state.attendees);
-  if (value === true) selected.add(membershipId);
-  else selected.delete(membershipId);
+  if (value === true) {
+    selected.add(membershipId);
+  } else {
+    selected.delete(membershipId);
+  }
   state.attendees = props.members.map((member) => member.id).filter((id) => selected.has(id));
 }
 
@@ -372,8 +401,11 @@ function populate(category: Category) {
       const active = new Set(props.members.map(({ id }) => id));
       const weights = pruneSnapshot(template.memberSnapshot, active, template.splitEqually);
       state.attendees = weights?.map(({ membershipId }) => membershipId) ?? [...active];
-      if (weights) loadShares({ ...template, weights }, joinedTime);
-      else resetShares();
+      if (weights) {
+        loadShares({ ...template, weights }, joinedTime);
+      } else {
+        resetShares();
+      }
       return;
     }
     state.currency = defaultCurrency();
@@ -398,8 +430,11 @@ watch(
       return;
     }
     await nextTick();
-    if (props.category) populate(props.category);
-    else reset();
+    if (props.category) {
+      populate(props.category);
+    } else {
+      reset();
+    }
   },
   { immediate: true },
 );
@@ -407,16 +442,22 @@ watch(
 watch(
   () => props.members,
   (list) => {
-    if (!canAutofill()) return;
+    if (!canAutofill()) {
+      return;
+    }
     if (state.recurringType === "recurring" && list.length && !state.attendees.length) {
       state.attendees = list.map((member) => member.id);
     }
-    if (!state.paidByMembershipId) state.paidByMembershipId = defaultPayerId();
+    if (!state.paidByMembershipId) {
+      state.paidByMembershipId = defaultPayerId();
+    }
   },
 );
 
 watch(enabledCurrencies, (items) => {
-  if (!canAutofill() || (state.currency && items.includes(state.currency))) return;
+  if (!canAutofill() || (state.currency && items.includes(state.currency))) {
+    return;
+  }
   state.currency = defaultCurrency();
 });
 
@@ -429,7 +470,9 @@ function showError(error: unknown, fallback: string) {
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
-  if (props.readonly || !props.roomId || submitting.value) return;
+  if (props.readonly || !props.roomId || submitting.value) {
+    return;
+  }
   const { data } = event;
   if (isRecurring(data) && !shareState.value.valid) {
     toast.add({
@@ -471,7 +514,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             : payload,
       },
     );
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
 
     open.value = false;
     toast.add({

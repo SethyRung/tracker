@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
-import { CURRENCIES, type Currency } from "#shared/types/money";
-import { overviewCsv, summarizeOverviewEntries, type ClearingResult } from "#shared/utils/overview";
+import { CURRENCIES } from "#shared/types/money";
+import type { Currency } from "#shared/types/money";
+import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
+import type { ClearingResult } from "#shared/utils/overview";
 import { splitAmount } from "#shared/utils/settle";
 import type RoomBillForm from "./RoomBillForm.vue";
 
@@ -21,16 +23,20 @@ const maxMonth = today(PHNOM_PENH_TZ);
 const filters = reactive({ currency: "all", categoryId: "all", search: "" });
 
 function toMonthDate(key: string) {
-  const [year, monthNumber] = key.split("-").map(Number);
-  return new CalendarDate(year!, monthNumber!, 1);
+  const [year, monthNumber] = key.split("-");
+  return new CalendarDate(Number(year), Number(monthNumber), 1);
 }
 
 const monthDate = computed({
   get: () => toMonthDate(selectedMonth.value),
   set(value) {
-    if (!value || !("year" in value) || !("month" in value)) return;
+    if (!value || !("year" in value) || !("month" in value)) {
+      return;
+    }
     const key = `${value.year}-${String(value.month).padStart(2, "0")}`;
-    if (!isValidMonthKey(key) || key > monthKey() || key === selectedMonth.value) return;
+    if (!isValidMonthKey(key) || key > monthKey() || key === selectedMonth.value) {
+      return;
+    }
     selectedMonth.value = key;
   },
 });
@@ -79,7 +85,7 @@ function buildBreakdown(
     return {
       membershipId: weight.membershipId,
       name,
-      isYou: member?.userId != null && member.userId === user.value?.id,
+      isYou: typeof member?.userId === "string" && member.userId === user.value?.id,
       formattedShare:
         equalShare ?? formatMoney({ amount_minor: shareMinor, currency: entry.currency }),
     };
@@ -88,7 +94,9 @@ function buildBreakdown(
 
 const ledger = computed(() => {
   const result = overview.value;
-  if (!result) return;
+  if (!result) {
+    return;
+  }
 
   const memberById = new Map(result.members.map((member) => [member.id, member]));
   const settlementMembers = [...result.members, ...result.formerAttendees].map((member) => ({
@@ -187,7 +195,7 @@ const ledger = computed(() => {
       (currency === "KHR" && props.room.khrEnabled) ||
       entries.some((entry) => entry.currency === currency),
   );
-  const currencies: Currency[] = enabled.length ? enabled : [...CURRENCIES];
+  const currencies: Array<Currency> = enabled.length ? enabled : [...CURRENCIES];
 
   const categoryItems = [
     { id: "all", label: t("common.all") },
@@ -255,8 +263,8 @@ const detailEntry = computed(() =>
 const entryToRemove = shallowRef<LedgerEntry | null>(null);
 const publishingId = ref<string | null>(null);
 const ledgerMode = ref<"all" | "select" | "review">("all");
-const selectedBillIds = ref<string[]>([]);
-const confirmingClearIds = ref<string[]>([]);
+const selectedBillIds = ref<Array<string>>([]);
+const confirmingClearIds = ref<Array<string>>([]);
 const clearedBatch = shallowRef<ClearingResult | null>(null);
 const clearResultOpen = ref(false);
 let clearingResultTimer: ReturnType<typeof setTimeout> | null = null;
@@ -265,22 +273,29 @@ const savingClear = ref(false);
 const selectingBills = computed({
   get: () => ledgerMode.value === "select",
   set: (active: boolean | null) => {
-    if (active) ledgerMode.value = "select";
-    else resetClearing();
+    if (active) {
+      ledgerMode.value = "select";
+    } else {
+      resetClearing();
+    }
   },
 });
 
 const clearConfirmationOpen = computed({
   get: () => confirmingClearIds.value.length > 0,
   set: (open: boolean) => {
-    if (!open) confirmingClearIds.value = [];
+    if (!open) {
+      confirmingClearIds.value = [];
+    }
   },
 });
 
 const removeOpen = computed({
   get: () => entryToRemove.value !== null,
   set: (value: boolean) => {
-    if (!value) entryToRemove.value = null;
+    if (!value) {
+      entryToRemove.value = null;
+    }
   },
 });
 
@@ -313,7 +328,9 @@ const pendingUndoBills = computed(() =>
   isAdmin.value ? (ledger.value?.entries ?? []).filter((entry) => entry.clearUndoRequestedAt) : [],
 );
 const listedEntries = computed(() => {
-  if (ledgerMode.value === "review") return pendingUndoBills.value;
+  if (ledgerMode.value === "review") {
+    return pendingUndoBills.value;
+  }
   return ledgerMode.value === "select"
     ? visible.value.entries.filter(canClear)
     : visible.value.entries;
@@ -355,7 +372,9 @@ function flushDetailAction() {
   }
   const run = pendingDetailAction;
   pendingDetailAction = null;
-  if (!run && !detailOpen.value) detailEntryId.value = null;
+  if (!run && !detailOpen.value) {
+    detailEntryId.value = null;
+  }
   run?.();
 }
 
@@ -384,14 +403,18 @@ function confirmSingleClear(entry: LedgerEntry) {
 }
 
 function addBill() {
-  if (status.value === "success" && ledger.value?.monthClosed) return;
+  if (status.value === "success" && ledger.value?.monthClosed) {
+    return;
+  }
   editing.value = null;
   formOpen.value = true;
 }
 
 function editFromDetail() {
   const entry = detailEntry.value;
-  if (!entry || !canEdit(entry)) return;
+  if (!entry || !canEdit(entry)) {
+    return;
+  }
   runAfterDetailCloses(() => {
     editing.value = entry;
     formOpen.value = true;
@@ -400,7 +423,9 @@ function editFromDetail() {
 
 function editTemplateFromDetail() {
   const entry = detailEntry.value;
-  if (!entry || !isAdmin.value || !entry.recurring) return;
+  if (!entry || !isAdmin.value || !entry.recurring) {
+    return;
+  }
   runAfterDetailCloses(() => {
     emit("editTemplate", entry.categoryId);
   });
@@ -408,20 +433,26 @@ function editTemplateFromDetail() {
 
 function removeFromDetail() {
   const entry = detailEntry.value;
-  if (!entry || !canEdit(entry)) return;
+  if (!entry || !canEdit(entry)) {
+    return;
+  }
   runAfterDetailCloses(() => {
     entryToRemove.value = entry;
   });
 }
 
 async function onPublish(entry: LedgerEntry) {
-  if (publishingId.value || !canEdit(entry) || !isAdmin.value || entry.status !== "draft") return;
+  if (publishingId.value || !canEdit(entry) || !isAdmin.value || entry.status !== "draft") {
+    return;
+  }
   publishingId.value = entry.id;
   try {
     const res = await $fetch(`/api/rooms/${props.room.id}/entries/${entry.id}/publish`, {
       method: "POST",
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     detailOpen.value = false;
     await onMutated();
     toast.add({
@@ -442,7 +473,9 @@ async function onPublish(entry: LedgerEntry) {
 
 async function onRemoveEntry(close: () => void) {
   const entry = entryToRemove.value;
-  if (!entry || !canEdit(entry)) return;
+  if (!entry || !canEdit(entry)) {
+    return;
+  }
   try {
     const res = await $fetch<ApiResponse<boolean>>(
       `/api/rooms/${props.room.id}/entries/${entry.id}`,
@@ -450,7 +483,9 @@ async function onRemoveEntry(close: () => void) {
         method: "DELETE",
       },
     );
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     close();
     await onMutated();
     toast.add({
@@ -473,19 +508,23 @@ async function onMutated() {
 }
 
 type ClearingAction =
-  | { action: "clear"; entryIds: string[] }
+  | { action: "clear"; entryIds: Array<string> }
   | { action: "request_undo"; entryId: string }
   | { action: "approve_undo" | "decline_undo"; entryId: string; requestedAt: string };
 
 async function saveClearing(body: ClearingAction) {
-  if (savingClear.value) return;
+  if (savingClear.value) {
+    return;
+  }
   savingClear.value = true;
   try {
     const res = await $fetch(`/api/rooms/${props.room.id}/entries/clearing`, {
       method: "PATCH",
       body,
     });
-    if (!isSuccessResponse<boolean | ClearingResult>(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse<boolean | ClearingResult>(res)) {
+      throw new Error(res.status.message);
+    }
     const batch =
       typeof res.data !== "boolean" &&
       body.action === "clear" &&
@@ -500,7 +539,9 @@ async function saveClearing(body: ClearingAction) {
       }
     }
     await onMutated();
-    if (!batch?.bills.length) toast.add({ title: t("common.saved"), color: "success" });
+    if (!batch?.bills.length) {
+      toast.add({ title: t("common.saved"), color: "success" });
+    }
   } catch (error) {
     toast.add({
       title: t("common.could_not_save"),
@@ -513,7 +554,9 @@ async function saveClearing(body: ClearingAction) {
 }
 
 function reviewUndo(entry: LedgerEntry, action: "approve_undo" | "decline_undo") {
-  if (!entry.clearUndoRequestedAt) return;
+  if (!entry.clearUndoRequestedAt) {
+    return;
+  }
   return saveClearing({ action, entryId: entry.id, requestedAt: entry.clearUndoRequestedAt });
 }
 
@@ -524,18 +567,24 @@ function resetClearing() {
 }
 
 function cancelPendingClearingResult() {
-  if (clearingResultTimer === null) return;
+  if (clearingResultTimer === null) {
+    return;
+  }
   clearTimeout(clearingResultTimer);
   clearingResultTimer = null;
 }
 
 function openPendingClearingResult() {
-  if (clearingResultTimer !== null) showClearingResult();
+  if (clearingResultTimer !== null) {
+    showClearingResult();
+  }
 }
 
 function showClearingResult() {
   cancelPendingClearingResult();
-  if (!open.value || !clearedBatch.value) return;
+  if (!open.value || !clearedBatch.value) {
+    return;
+  }
   clearResultOpen.value = true;
 }
 
@@ -549,7 +598,9 @@ function clearFilters() {
 }
 
 function exportCsv() {
-  if (status.value !== "success" || !visible.value.entries.length) return;
+  if (status.value !== "success" || !visible.value.entries.length) {
+    return;
+  }
   const csv = overviewCsv(
     visible.value.entries.map((entry) => ({
       ...entry,
@@ -595,7 +646,9 @@ watch(selectedMonth, () => {
   detailOpen.value = false;
   detailEntryId.value = null;
   entryToRemove.value = null;
-  if (open.value) void refresh();
+  if (open.value) {
+    void refresh();
+  }
 });
 
 watch(
@@ -608,7 +661,9 @@ watch(
     detailOpen.value = false;
     detailEntryId.value = null;
     entryToRemove.value = null;
-    if (open.value) void refresh();
+    if (open.value) {
+      void refresh();
+    }
   },
 );
 
@@ -626,12 +681,16 @@ watch(
 );
 
 watch(formOpen, (isOpen) => {
-  if (!isOpen) editing.value = null;
+  if (!isOpen) {
+    editing.value = null;
+  }
 });
 
 onBeforeUnmount(() => {
   pendingDetailAction = null;
-  if (detailActionTimer) clearTimeout(detailActionTimer);
+  if (detailActionTimer) {
+    clearTimeout(detailActionTimer);
+  }
   cancelPendingClearingResult();
 });
 </script>

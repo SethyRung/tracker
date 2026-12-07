@@ -2,7 +2,8 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { schema } from "@nuxthub/db";
 import { user } from "#auth/schema";
 import { z } from "zod";
-import { buildOverviewSettlement, type ClearingResult } from "../../../../../shared/utils/overview";
+import { buildOverviewSettlement } from "../../../../../shared/utils/overview";
+import type { ClearingResult } from "../../../../../shared/utils/overview";
 import { withDbTransaction } from "../../../../utils/db-transaction";
 
 const entryId = z.string().min(1);
@@ -19,7 +20,7 @@ const bodySchema = z.discriminatedUnion("action", [
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   const ctx = await requireRoomContext(event, roomId);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
   const entryIds = body.action === "clear" ? [...new Set(body.entryIds)] : [body.entryId];
 
   return withDbTransaction(async (tx) => {
@@ -29,7 +30,9 @@ export default defineEventHandler(async (event) => {
       where: (member, { and, eq }) =>
         and(eq(member.id, ctx.membership.id), eq(member.isActive, true)),
     });
-    if (!caller) return createResponse({ code: ApiResponseCode.Forbidden });
+    if (!caller) {
+      return createResponse({ code: ApiResponseCode.Forbidden });
+    }
 
     const entries = await tx
       .select()
@@ -60,7 +63,9 @@ export default defineEventHandler(async (event) => {
     }
     for (const month of new Set(entries.map((entry) => monthKey(entry.date)))) {
       const closed = await closedMonthResponse(roomId, month, tx);
-      if (closed) return closed;
+      if (closed) {
+        return closed;
+      }
     }
 
     const now = new Date();
@@ -125,9 +130,9 @@ export default defineEventHandler(async (event) => {
         .update(schema.entries)
         .set({ clearedAt: now, updatedAt: now })
         .where(and(inArray(schema.entries.id, unclearedIds), isNull(schema.entries.clearedAt)));
-      const plans = [settlement.usd, settlement.khr]
-        .filter(({ currency }) => currencies.has(currency))
-        .map(({ currency, suggestTransfer }) => ({ currency, suggestTransfer }));
+      const plans = [settlement.usd, settlement.khr].flatMap(({ currency, suggestTransfer }) =>
+        currencies.has(currency) ? [{ currency, suggestTransfer }] : [],
+      );
       return createResponse({ code: ApiResponseCode.Success }, {
         clearedAt: now.toISOString(),
         bills,
@@ -135,7 +140,10 @@ export default defineEventHandler(async (event) => {
       } satisfies ClearingResult);
     }
 
-    const entry = entries[0]!;
+    const [entry] = entries;
+    if (!entry) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Bill not found." });
+    }
     if (!entry.clearedAt) {
       return createResponse({
         code: ApiResponseCode.InvalidRequest,

@@ -28,8 +28,8 @@ export interface SettleTransferView {
 
 export interface SettleCurrencyView {
   currency: Currency;
-  members: SettleMemberView[];
-  suggestTransfer: SettleTransferView[];
+  members: Array<SettleMemberView>;
+  suggestTransfer: Array<SettleTransferView>;
   totalImbalance: number;
   totalImbalanceFormatted: string;
   isSettled: boolean;

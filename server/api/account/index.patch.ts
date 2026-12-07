@@ -16,22 +16,20 @@ const bodySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   await requireUserSession(event);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
 
   const phone =
     body.phone === undefined
       ? undefined
       : body.phone
-        ? normalizeInternationalPhone(body.phone)!
+        ? normalizeInternationalPhone(body.phone)
         : null;
+  const profile = { name: body.name, ...(phone !== undefined && { phone }) };
   await serverAuth().api.updateUser({
-    body: { name: body.name, ...(phone !== undefined ? { phone } : {}) },
+    body: profile,
     headers: event.headers,
   });
   await refreshSessionCookieCache(event);
 
-  return createResponse(
-    { code: ApiResponseCode.Success },
-    { name: body.name, ...(phone !== undefined ? { phone } : {}) },
-  );
+  return createResponse({ code: ApiResponseCode.Success }, profile);
 });

@@ -1,6 +1,7 @@
 import type { Currency } from "../types/money";
 import { PHNOM_PENH_TZ } from "./date";
-import { settle, type SettlementEntry, type SettlementMember } from "./settle";
+import { settle } from "./settle";
+import type { SettlementEntry, SettlementMember } from "./settle";
 
 interface OverviewEntry {
   status: "draft" | "published";
@@ -14,7 +15,9 @@ export function summarizeOverviewEntries(entries: ReadonlyArray<OverviewEntry>) 
     KHR: { amountMinor: 0, count: 0 },
   };
   for (const entry of entries) {
-    if (entry.status !== "published") continue;
+    if (entry.status !== "published") {
+      continue;
+    }
     ledgers[entry.currency].amountMinor += entry.amountMinor;
     ledgers[entry.currency].count++;
   }
@@ -70,7 +73,9 @@ export interface ClearingResult {
     currency: Currency;
     amountMinor: number;
   }>;
-  plans: Pick<ReturnType<typeof buildOverviewSettlement>["usd"], "currency" | "suggestTransfer">[];
+  plans: Array<
+    Pick<ReturnType<typeof buildOverviewSettlement>["usd"], "currency" | "suggestTransfer">
+  >;
 }
 
 interface OverviewExportEntry extends OverviewEntry {

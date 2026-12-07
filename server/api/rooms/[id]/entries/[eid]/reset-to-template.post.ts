@@ -10,7 +10,8 @@ export default defineEventHandler(async (event) => {
   if (!entry) {
     return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
   }
-  if (!entry.templateId) {
+  const { templateId } = entry;
+  if (!templateId) {
     return createResponse({
       code: ApiResponseCode.InvalidRequest,
       message: "This entry isn't linked to a recurring template.",
@@ -27,10 +28,12 @@ export default defineEventHandler(async (event) => {
   }
 
   const closed = await closedMonthResponse(roomId, monthKey(entry.date));
-  if (closed) return closed;
+  if (closed) {
+    return closed;
+  }
 
   const template = await db.query.recurringTemplates.findFirst({
-    where: (t, { eq }) => eq(t.id, entry.templateId!),
+    where: (t, { eq }) => eq(t.id, templateId),
   });
   if (!template) {
     return createResponse({
@@ -40,7 +43,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const result = await syncEntryToTemplate(eid, template);
-  if (result === "cleared") return clearedEntryResponse();
+  if (result === "cleared") {
+    return clearedEntryResponse();
+  }
   if (!result) {
     return createResponse({
       code: ApiResponseCode.InvalidRequest,

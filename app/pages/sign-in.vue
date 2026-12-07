@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
-import * as z from "zod";
+import { z } from "zod";
 
 const { t } = useI18n();
 
@@ -50,7 +50,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     rememberMe: data.remember,
   });
 
-  if (signIn.error.value) return;
+  if (signIn.error.value) {
+    return;
+  }
 
   toast.add({
     title: t("auth.welcome_back"),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { normalizeNationalPhone, PHONE_COUNTRIES } from "#shared/utils/phone-country";
-import * as z from "zod";
+import { z } from "zod";
 
 const { t, locale } = useI18n();
 
@@ -90,16 +90,23 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   const { data } = event;
   const fullName = `${data.firstName} ${data.lastName}`;
 
+  const country = PHONE_COUNTRIES[data.country];
+  if (!country) {
+    return;
+  }
+
   const credentials = {
     email: data.email,
     password: data.password,
     name: fullName,
-    phonePrefix: `+${PHONE_COUNTRIES[data.country]!.callingCode}`,
+    phonePrefix: `+${country.callingCode}`,
     phoneNumber: data.phone,
   };
   await signUp.execute(credentials);
 
-  if (signUp.error.value) return;
+  if (signUp.error.value) {
+    return;
+  }
 
   toast.add({
     title: t("auth.welcome_to_tracker"),

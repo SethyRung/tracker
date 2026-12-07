@@ -11,7 +11,9 @@ export function entryDateLabel(iso: string) {
 
 export function categoryIcon(name: string) {
   const normalized = name.toLowerCase();
-  if (normalized.includes("rent") || normalized.includes("hous")) return "i-lucide-house";
+  if (normalized.includes("rent") || normalized.includes("hous")) {
+    return "i-lucide-house";
+  }
   if (normalized.includes("food") || normalized.includes("market") || normalized.includes("groc")) {
     return "i-lucide-shopping-cart";
   }
@@ -22,7 +24,9 @@ export function categoryIcon(name: string) {
   ) {
     return "i-lucide-wifi";
   }
-  if (normalized.includes("water")) return "i-lucide-droplets";
+  if (normalized.includes("water")) {
+    return "i-lucide-droplets";
+  }
   if (
     normalized.includes("electric") ||
     normalized.includes("power") ||
@@ -30,7 +34,9 @@ export function categoryIcon(name: string) {
   ) {
     return "i-lucide-zap";
   }
-  if (normalized.includes("suppl")) return "i-lucide-shopping-bag";
+  if (normalized.includes("suppl")) {
+    return "i-lucide-shopping-bag";
+  }
   return "i-lucide-receipt";
 }
 

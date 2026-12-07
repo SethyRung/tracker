@@ -16,17 +16,20 @@ export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
 
   await requireRoomContext(event, roomId);
-  const query = await getValidatedQuery(event, entryListQuerySchema.parse);
+  const query = await getValidatedQuery(event, (value) => entryListQuerySchema.parse(value));
 
   const rows = await db.query.entries.findMany({
     where: (e, { eq, and, gte, lt }) => {
       const parts = [eq(e.roomId, roomId)];
-      if (query.status) parts.push(eq(e.status, query.status));
-      if (query.categoryId) parts.push(eq(e.categoryId, query.categoryId));
+      if (query.status) {
+        parts.push(eq(e.status, query.status));
+      }
+      if (query.categoryId) {
+        parts.push(eq(e.categoryId, query.categoryId));
+      }
       if (query.month) {
         const range = monthRange(query.month);
-        parts.push(gte(e.date, range.start.toDate()));
-        parts.push(lt(e.date, range.end.toDate()));
+        parts.push(gte(e.date, range.start.toDate()), lt(e.date, range.end.toDate()));
       }
       return and(...parts);
     },
@@ -45,8 +48,12 @@ export default defineEventHandler(async (event) => {
 
   const weightsByEntry = new Map<string, typeof weightRows>();
   for (const w of weightRows) {
-    if (!weightsByEntry.has(w.entryId)) weightsByEntry.set(w.entryId, []);
-    weightsByEntry.get(w.entryId)!.push(w);
+    const weights = weightsByEntry.get(w.entryId);
+    if (weights) {
+      weights.push(w);
+    } else {
+      weightsByEntry.set(w.entryId, [w]);
+    }
   }
 
   const entriesData = rows.map((e) => ({

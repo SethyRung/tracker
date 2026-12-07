@@ -12,12 +12,14 @@ export const MEMBER_COLORS = [
 export type MemberColor = (typeof MEMBER_COLORS)[number];
 
 export function isValidMemberColor(value: unknown): value is MemberColor {
-  return typeof value === "string" && (MEMBER_COLORS as readonly string[]).includes(value);
+  return typeof value === "string" && (MEMBER_COLORS as ReadonlyArray<string>).includes(value);
 }
 
-export function nextMemberColor(usedColors: readonly string[]): MemberColor {
+export function nextMemberColor(usedColors: ReadonlyArray<string>): MemberColor {
   for (const c of MEMBER_COLORS) {
-    if (!usedColors.includes(c)) return c;
+    if (!usedColors.includes(c)) {
+      return c;
+    }
   }
   return MEMBER_COLORS[0];
 }

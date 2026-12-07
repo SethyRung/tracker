@@ -1,9 +1,9 @@
 export function isRoomActive(room: { deletedAt: Date | null }): boolean {
-  return room.deletedAt == null;
+  return room.deletedAt === null;
 }
 
 export function canDeleteRoom(
-  activeMembers: readonly { id: string }[],
+  activeMembers: ReadonlyArray<{ id: string }>,
   callerMembershipId: string,
 ): boolean {
   return activeMembers.length === 1 && activeMembers[0]?.id === callerMembershipId;
@@ -17,7 +17,9 @@ export function wasArchivedByRoomDelete(
   roomDeletedAt: Date | null,
   toleranceMs: number,
 ): boolean {
-  if (membership.leftAt == null || roomDeletedAt == null) return false;
+  if (membership.leftAt === null || roomDeletedAt === null) {
+    return false;
+  }
   return Math.abs(membership.leftAt.getTime() - roomDeletedAt.getTime()) <= toleranceMs;
 }
 
@@ -28,6 +30,8 @@ export function isPurgeEligible(
   now: Date,
   days: number,
 ): boolean {
-  if (room.deletedAt == null) return false;
+  if (room.deletedAt === null) {
+    return false;
+  }
   return now.getTime() - room.deletedAt.getTime() > days * MS_PER_DAY;
 }

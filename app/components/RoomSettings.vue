@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { Currency } from "#shared/types/money";
 import { MEMBER_COLORS } from "#shared/types/member-color";
-import { ApiResponseCode, type ApiResponse } from "#shared/types/response";
+import { ApiResponseCode } from "#shared/types/response";
+import type { ApiResponse } from "#shared/types/response";
 
 const props = defineProps<{
   room: {
@@ -111,13 +112,17 @@ function syncFromRoom(
 watch(
   [open, () => props.room, () => props.membership],
   ([shown, room, membership]) => {
-    if (shown && !submitting.value) syncFromRoom(room, membership);
+    if (shown && !submitting.value) {
+      syncFromRoom(room, membership);
+    }
   },
   { immediate: true, deep: true },
 );
 
 function toggleCurrency(code: Currency) {
-  if (!isAdmin.value || submitting.value) return;
+  if (!isAdmin.value || submitting.value) {
+    return;
+  }
   if (state.currencies.includes(code)) {
     state.currencies = state.currencies.filter((currency) => currency !== code);
   } else {
@@ -126,7 +131,9 @@ function toggleCurrency(code: Currency) {
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
-  if (submitting.value || !dirty.value) return;
+  if (submitting.value || !dirty.value) {
+    return;
+  }
   const saveRoom = roomDirty.value;
   const saveProfile = profileDirty.value;
   submitting.value = true;
@@ -140,7 +147,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           khrEnabled: event.data.currencies.includes("KHR"),
         },
       });
-      if (!isSuccessResponse(res)) throw new Error(res.status.message);
+      if (!isSuccessResponse(res)) {
+        throw new Error(res.status.message);
+      }
     }
 
     if (saveProfile) {
@@ -148,10 +157,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         method: "PATCH",
         body: { nickname: event.data.nickname || null, color: event.data.color },
       });
-      if (!isSuccessResponse(res)) throw new Error(res.status.message);
+      if (!isSuccessResponse(res)) {
+        throw new Error(res.status.message);
+      }
     }
 
-    if (saveRoom) await refreshRooms();
+    if (saveRoom) {
+      await refreshRooms();
+    }
     emit("refresh");
     toast.add({
       icon: "i-lucide-circle-check",
@@ -185,7 +198,9 @@ function onManageMembers() {
 }
 
 async function exitRoom() {
-  if (lastRoomId.value === props.room.id) lastRoomId.value = "";
+  if (lastRoomId.value === props.room.id) {
+    lastRoomId.value = "";
+  }
   open.value = false;
   await refreshRooms();
   await navigateTo("/");

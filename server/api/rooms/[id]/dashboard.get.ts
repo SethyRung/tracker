@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
 
   await requireRoomContext(event, roomId);
-  const query = await getValidatedQuery(event, querySchema.parse);
+  const query = await getValidatedQuery(event, (value) => querySchema.parse(value));
   const range = query.month ? monthRange(query.month) : null;
   const start = range?.start.toDate();
   const end = range?.end.toDate();
@@ -58,8 +58,12 @@ export default defineEventHandler(async (event) => {
 
   const weightsByEntry = new Map<string, typeof weightRows>();
   for (const w of weightRows) {
-    if (!weightsByEntry.has(w.entryId)) weightsByEntry.set(w.entryId, []);
-    weightsByEntry.get(w.entryId)!.push(w);
+    const weights = weightsByEntry.get(w.entryId);
+    if (weights) {
+      weights.push(w);
+    } else {
+      weightsByEntry.set(w.entryId, [w]);
+    }
   }
 
   const entriesData = entryRows.map((e) => ({
@@ -69,7 +73,7 @@ export default defineEventHandler(async (event) => {
 
   const members = memberRows.map(({ membership, userName }) => ({
     ...membership,
-    userName: (userName ?? "") as string,
+    userName: userName ?? "",
   }));
 
   return createResponse(

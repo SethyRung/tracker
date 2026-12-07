@@ -6,7 +6,7 @@ const open = defineModel<boolean>("open", { default: false });
 const props = defineProps<{
   title?: string;
   description?: string;
-  items: DropdownMenuItem[];
+  items: Array<DropdownMenuItem>;
 }>();
 
 const emit = defineEmits<{
@@ -34,7 +34,7 @@ function select(item: DropdownMenuItem) {
   timer = setTimeout(flush, 700);
 }
 
-const menuItems = computed<NavigationMenuItem[]>(() =>
+const menuItems = computed<Array<NavigationMenuItem>>(() =>
   props.items.map((item) => ({
     label: item.label,
     icon: item.icon,
@@ -42,15 +42,17 @@ const menuItems = computed<NavigationMenuItem[]>(() =>
     trailingIcon: item.loading ? "i-lucide-loader-circle" : undefined,
     onSelect: () => select(item),
     ui: {
-      ...(item.color === "error" ? { link: "text-error", linkLeadingIcon: "text-error" } : {}),
-      ...(item.loading ? { linkTrailingIcon: "animate-spin" } : {}),
+      ...(item.color === "error" && { link: "text-error", linkLeadingIcon: "text-error" }),
+      ...(item.loading && { linkTrailingIcon: "animate-spin" }),
     },
   })),
 );
 
 onBeforeUnmount(() => {
   pending = null;
-  if (timer) clearTimeout(timer);
+  if (timer) {
+    clearTimeout(timer);
+  }
 });
 </script>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarDate, parseAbsolute, today } from "@internationalized/date";
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { SnapshotEntry } from "#shared/utils/recurring";
 
@@ -31,15 +31,15 @@ interface Entry {
   categoryId: string | null;
   templateId?: string | null;
   splitEqually?: boolean;
-  weights: SnapshotEntry[];
+  weights: Array<SnapshotEntry>;
 }
 
 interface RoomBillFormProps {
   roomId: string;
-  members: Member[];
+  members: Array<Member>;
   formerAttendees?: Array<{ id: string; joinedAt: string }>;
-  categories: Category[];
-  blockedCategoryIds?: string[];
+  categories: Array<Category>;
+  blockedCategoryIds?: Array<string>;
   blockedCategoryMonth?: string;
   initialDate?: string;
   entry?: Entry | null;
@@ -163,16 +163,15 @@ const selectedPayer = computed(() =>
   state.paidByMembershipId ? memberById.value.get(state.paidByMembershipId) : undefined,
 );
 
-const enabledCurrencies = computed<Currency[]>(() => {
+const enabledCurrencies = computed<Array<Currency>>(() => {
   const current = room.value;
-  const enabled = (
-    [
-      ["USD", !current || current.usdEnabled],
-      ["KHR", !current || current.khrEnabled],
-    ] as const
-  )
-    .filter(([, on]) => on)
-    .map(([currency]) => currency);
+  const enabled: Array<Currency> = [];
+  if (!current || current.usdEnabled) {
+    enabled.push("USD");
+  }
+  if (!current || current.khrEnabled) {
+    enabled.push("KHR");
+  }
   return enabled.length ? enabled : ["USD", "KHR"];
 });
 
@@ -193,7 +192,7 @@ const currencyItems = computed(() =>
 const activeCurrency = computed<Currency>(() => state.currency ?? "USD");
 
 function defaultCurrency(): Currency {
-  return enabledCurrencies.value.includes("USD") ? "USD" : enabledCurrencies.value[0]!;
+  return enabledCurrencies.value.includes("USD") ? "USD" : "KHR";
 }
 
 const currencySymbol = computed(() => (activeCurrency.value === "KHR" ? "៛" : "$"));
@@ -251,7 +250,9 @@ const {
 );
 
 watch(activeCurrency, () => {
-  if (!hydrating.value) resetShares();
+  if (!hydrating.value) {
+    resetShares();
+  }
 });
 
 function defaultPayerId() {
@@ -264,8 +265,11 @@ function isAttendee(id: string) {
 
 function setIncluded(membershipId: string, value: boolean | "indeterminate") {
   const selected = new Set(state.attendees ?? []);
-  if (value === true) selected.add(membershipId);
-  else selected.delete(membershipId);
+  if (value === true) {
+    selected.add(membershipId);
+  } else {
+    selected.delete(membershipId);
+  }
   state.attendees = splitMembers.value.map((member) => member.id).filter((id) => selected.has(id));
 }
 
@@ -315,8 +319,11 @@ watch(
       return;
     }
     await nextTick();
-    if (props.entry) populate(props.entry);
-    else reset();
+    if (props.entry) {
+      populate(props.entry);
+    } else {
+      reset();
+    }
   },
   { immediate: true },
 );
@@ -324,23 +331,33 @@ watch(
 watch(
   () => props.members,
   (list) => {
-    if (!canAutofill()) return;
-    if (list.length && !state.attendees?.length) state.attendees = list.map((member) => member.id);
-    if (!state.paidByMembershipId) state.paidByMembershipId = defaultPayerId();
+    if (!canAutofill()) {
+      return;
+    }
+    if (list.length && !state.attendees?.length) {
+      state.attendees = list.map((member) => member.id);
+    }
+    if (!state.paidByMembershipId) {
+      state.paidByMembershipId = defaultPayerId();
+    }
   },
 );
 
 watch(
   () => props.loading,
   (loading, wasLoading) => {
-    if (wasLoading && !loading && open.value && !isEdit.value && !props.loadError) reset();
+    if (wasLoading && !loading && open.value && !isEdit.value && !props.loadError) {
+      reset();
+    }
   },
 );
 
 watch(
   [open, () => props.loadError, () => props.monthClosed],
   ([isOpen, loadError, monthClosed]) => {
-    if (!isOpen || import.meta.server || (!loadError && !monthClosed)) return;
+    if (!isOpen || import.meta.server || (!loadError && !monthClosed)) {
+      return;
+    }
     open.value = false;
     if (loadError) {
       toast.add({
@@ -373,7 +390,9 @@ watch(
 );
 
 watch(enabledCurrencies, (items) => {
-  if (!canAutofill() || (state.currency && items.includes(state.currency))) return;
+  if (!canAutofill() || (state.currency && items.includes(state.currency))) {
+    return;
+  }
   state.currency = defaultCurrency();
 });
 
@@ -386,8 +405,9 @@ function showError(error: unknown, fallback: string) {
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
-  if (!props.roomId || submitting.value || props.loading || props.loadError || props.monthClosed)
+  if (!props.roomId || submitting.value || props.loading || props.loadError || props.monthClosed) {
     return;
+  }
   if (!shareState.value.valid) {
     toast.add({
       icon: "i-lucide-circle-x",
@@ -421,7 +441,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         body: editing ? payload : { ...payload, currency: data.currency },
       },
     );
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
 
     open.value = false;
     toast.add({
@@ -439,13 +461,17 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 async function resetToTemplate() {
   const entry = props.entry;
-  if (!entry?.id || !entry.templateId || resetting.value) return;
+  if (!entry?.id || !entry.templateId || resetting.value) {
+    return;
+  }
   resetting.value = true;
   try {
     const res = await $fetch(`/api/rooms/${props.roomId}/entries/${entry.id}/reset-to-template`, {
       method: "POST",
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     populate(res.data);
     toast.add({
       icon: "i-lucide-rotate-ccw",

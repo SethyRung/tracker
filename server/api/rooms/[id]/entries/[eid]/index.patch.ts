@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
   const eid = getEntryId(event);
 
   const ctx = await requireRoomContext(event, roomId);
-  const body = await readValidatedBody(event, updateEntrySchema.parse);
+  const body = await readValidatedBody(event, (value) => updateEntrySchema.parse(value));
 
   const entry = await findRoomEntry(roomId, eid);
   if (!entry) {
@@ -82,10 +82,14 @@ export default defineEventHandler(async (event) => {
   }
 
   const closed = await closedMonthResponse(roomId, monthKey(entry.date));
-  if (closed) return closed;
+  if (closed) {
+    return closed;
+  }
   if (body.date) {
     const nextClosed = await closedMonthResponse(roomId, monthKey(body.date));
-    if (nextClosed) return nextClosed;
+    if (nextClosed) {
+      return nextClosed;
+    }
   }
 
   const categoryId = body.categoryId === undefined ? entry.categoryId : body.categoryId;
@@ -129,12 +133,22 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const updates: Record<string, unknown> = { updatedAt: new Date() };
-  if (body.categoryId !== undefined) updates.categoryId = body.categoryId ?? null;
-  if (body.amountMinor !== undefined) updates.amountMinor = body.amountMinor;
-  if (body.date !== undefined) updates.date = body.date;
-  if (body.paidByMembershipId !== undefined) updates.paidByMembershipId = body.paidByMembershipId;
-  if (body.notes !== undefined) updates.notes = body.notes ?? null;
+  const updates: Partial<typeof schema.entries.$inferInsert> = { updatedAt: new Date() };
+  if (body.categoryId !== undefined) {
+    updates.categoryId = body.categoryId ?? null;
+  }
+  if (body.amountMinor !== undefined) {
+    updates.amountMinor = body.amountMinor;
+  }
+  if (body.date !== undefined) {
+    updates.date = body.date;
+  }
+  if (body.paidByMembershipId !== undefined) {
+    updates.paidByMembershipId = body.paidByMembershipId;
+  }
+  if (body.notes !== undefined) {
+    updates.notes = body.notes ?? null;
+  }
   if (body.splitEqually !== undefined || body.weights) {
     updates.splitEqually = body.splitEqually ?? false;
   }
@@ -145,12 +159,18 @@ export default defineEventHandler(async (event) => {
       if (!current) {
         return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
       }
-      if (current.clearedAt) return clearedEntryResponse();
+      if (current.clearedAt) {
+        return clearedEntryResponse();
+      }
       const closed = await closedMonthResponse(roomId, monthKey(current.date), tx);
-      if (closed) return closed;
+      if (closed) {
+        return closed;
+      }
       if (body.date) {
         const nextClosed = await closedMonthResponse(roomId, monthKey(body.date), tx);
-        if (nextClosed) return nextClosed;
+        if (nextClosed) {
+          return nextClosed;
+        }
       }
       const currentWeights = await tx.query.entryWeights.findMany({
         where: (weight, { eq }) => eq(weight.entryId, eid),
@@ -178,12 +198,19 @@ export default defineEventHandler(async (event) => {
         }
       }
       await tx.update(schema.entries).set(updates).where(eq(schema.entries.id, eid));
-      if (body.weights) await replaceEntryWeights(eid, body.weights, tx);
+      if (body.weights) {
+        await replaceEntryWeights(eid, body.weights, tx);
+      }
     });
-    if (error) return error;
+    if (error) {
+      return error;
+    }
   }
 
   const updated = await findRoomEntry(roomId, eid);
+  if (!updated) {
+    return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
+  }
   const weights = await findEntryWeights(eid);
-  return createResponse({ code: ApiResponseCode.Success }, { ...updated!, weights });
+  return createResponse({ code: ApiResponseCode.Success }, { ...updated, weights });
 });

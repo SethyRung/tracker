@@ -26,13 +26,15 @@ export default defineEventHandler(async (event) => {
       and(
         eq(schema.entries.roomId, roomId),
         isNotNull(schema.entries.templateId),
-        gte(schema.entries.date, range.start.toDate()) as never,
-        lt(schema.entries.date, range.end.toDate()) as never,
+        gte(schema.entries.date, range.start.toDate()),
+        lt(schema.entries.date, range.end.toDate()),
       ),
     );
   const currentEntryByTemplate = new Map<string, string>();
   for (const row of materializedRows) {
-    if (row.templateId) currentEntryByTemplate.set(row.templateId, row.id);
+    if (row.templateId) {
+      currentEntryByTemplate.set(row.templateId, row.id);
+    }
   }
 
   const rows = categoryRows.map((c) => {

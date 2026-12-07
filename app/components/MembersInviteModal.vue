@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 
 const { t } = useI18n();
 
@@ -32,7 +32,7 @@ function blankRow(): EmailRow {
   return { id: nextRowId++, email: "" };
 }
 
-const emails = ref<EmailRow[]>([blankRow()]);
+const emails = ref<Array<EmailRow>>([blankRow()]);
 
 const emailSchema = z.email();
 
@@ -43,12 +43,16 @@ function isValidEmail(value: string | undefined) {
 
 const readyEmails = computed(() => {
   const seen = new Set<string>();
-  const result: string[] = [];
+  const result: Array<string> = [];
   for (const row of emails.value) {
     const value = row.email.trim();
-    if (!isValidEmail(value)) continue;
+    if (!isValidEmail(value)) {
+      continue;
+    }
     const key = value.toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     result.push(value);
   }
@@ -87,15 +91,23 @@ const tabItems = computed(() => [
 const storageKey = computed(() => `tracker.invite-link.${props.roomId}`);
 
 function readStoredLink() {
-  if (!import.meta.client) return null;
+  if (!import.meta.client) {
+    return null;
+  }
   try {
     const raw =
       sessionStorage.getItem(storageKey.value) ??
       sessionStorage.getItem(`tricker.invite-link.${props.roomId}`);
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
     const parsed = JSON.parse(raw) as { joinUrl?: string; expiresAt?: string };
-    if (!parsed.joinUrl || !parsed.expiresAt) return null;
-    if (!toDayJS(parsed.expiresAt).isAfter(toDayJS(new Date().toISOString()))) return null;
+    if (!parsed.joinUrl || !parsed.expiresAt) {
+      return null;
+    }
+    if (!toDayJS(parsed.expiresAt).isAfter(toDayJS(new Date().toISOString()))) {
+      return null;
+    }
     return { joinUrl: parsed.joinUrl, expiresAt: parsed.expiresAt };
   } catch {
     return null;
@@ -119,13 +131,16 @@ function resetEmails() {
 }
 
 function addEmail() {
-  if (emails.value.length >= 20) return;
+  if (emails.value.length >= 20) {
+    return;
+  }
   emails.value.push(blankRow());
 }
 
 function removeEmail(id: number) {
-  if (emails.value.length === 1) {
-    emails.value[0]!.email = "";
+  const [first] = emails.value;
+  if (first && emails.value.length === 1) {
+    first.email = "";
     return;
   }
   emails.value = emails.value.filter((row) => row.id !== id);
@@ -133,12 +148,16 @@ function removeEmail(id: number) {
 
 function rowError(email: string) {
   const value = email.trim();
-  if (!value || isValidEmail(value)) return;
+  if (!value || isValidEmail(value)) {
+    return;
+  }
   return t("common.enter_a_valid_email");
 }
 
 async function createInviteLink() {
-  if (loading.value) return;
+  if (loading.value) {
+    return;
+  }
   const stored = readStoredLink();
   if (stored) {
     applyLink(stored);
@@ -149,13 +168,15 @@ async function createInviteLink() {
   loading.value = true;
   try {
     const res = await $fetch(`/api/rooms/${props.roomId}/invite-links/create`, { method: "POST" });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     applyLink(res.data);
-  } catch (e) {
+  } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
       title: t("common.error"),
-      description: getErrorMessage(e, t("members.could_not_create_invite_link")),
+      description: getErrorMessage(error, t("members.could_not_create_invite_link")),
     });
   } finally {
     loading.value = false;
@@ -163,11 +184,15 @@ async function createInviteLink() {
 }
 
 async function rotateLink() {
-  if (rotating.value || loading.value) return;
+  if (rotating.value || loading.value) {
+    return;
+  }
   rotating.value = true;
   try {
     const res = await $fetch(`/api/rooms/${props.roomId}/invite-links/rotate`, { method: "POST" });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
     applyLink(res.data);
     copied.value = false;
     toast.add({
@@ -176,11 +201,11 @@ async function rotateLink() {
       description: t("members.previous_unused_links_no_longer_work"),
       color: "success",
     });
-  } catch (e) {
+  } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
       title: t("common.error"),
-      description: e instanceof Error ? e.message : "Could not rotate the invite link.",
+      description: error instanceof Error ? error.message : "Could not rotate the invite link.",
     });
   } finally {
     rotating.value = false;
@@ -188,7 +213,9 @@ async function rotateLink() {
 }
 
 async function copyLink() {
-  if (!joinUrl.value) return;
+  if (!joinUrl.value) {
+    return;
+  }
   try {
     await navigator.clipboard.writeText(joinUrl.value);
     copied.value = true;
@@ -206,7 +233,9 @@ async function copyLink() {
 }
 
 async function shareLink() {
-  if (!joinUrl.value) return;
+  if (!joinUrl.value) {
+    return;
+  }
   if (typeof navigator.share === "function") {
     try {
       await navigator.share({
@@ -214,21 +243,29 @@ async function shareLink() {
         url: joinUrl.value,
       });
       return;
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
     }
   }
   await copyLink();
 }
 
-function formatEmails(values: string[], max = 4) {
-  if (values.length <= max) return values.join(", ");
+function formatEmails(values: Array<string>, max = 4) {
+  if (values.length <= max) {
+    return values.join(", ");
+  }
   return `${values.slice(0, max).join(", ")} and ${values.length - max} more`;
 }
 
 async function onSubmit() {
-  if (submitting.value) return;
-  if (hasInvalid.value || readyCount.value === 0) return;
+  if (submitting.value) {
+    return;
+  }
+  if (hasInvalid.value || readyCount.value === 0) {
+    return;
+  }
 
   submitting.value = true;
   try {
@@ -236,7 +273,9 @@ async function onSubmit() {
       method: "POST",
       body: { emails: readyEmails.value },
     });
-    if (!isSuccessResponse(res)) throw new Error(res.status.message);
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
 
     const successful = res.data.filter((row) => row.emailSent).map((row) => row.email);
     const failed = res.data.filter((row) => !row.emailSent).map((row) => row.email);
@@ -270,11 +309,11 @@ async function onSubmit() {
       description: formatEmails(successful),
     });
     open.value = false;
-  } catch (e) {
+  } catch (error) {
     toast.add({
       icon: "i-lucide-circle-x",
       title: t("common.error"),
-      description: e instanceof Error ? e.message : "Could not send invites.",
+      description: error instanceof Error ? error.message : "Could not send invites.",
     });
   } finally {
     submitting.value = false;
@@ -284,8 +323,12 @@ async function onSubmit() {
 watch(
   open,
   (isOpen) => {
-    if (isOpen && import.meta.client) void createInviteLink();
-    if (!isOpen) resetEmails();
+    if (isOpen && import.meta.client) {
+      void createInviteLink();
+    }
+    if (!isOpen) {
+      resetEmails();
+    }
   },
   { immediate: true },
 );

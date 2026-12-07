@@ -29,8 +29,8 @@ export interface SettlementTransfer {
 }
 
 export interface SettlementResult {
-  balances: SettlementBalance[];
-  transfers: SettlementTransfer[];
+  balances: Array<SettlementBalance>;
+  transfers: Array<SettlementTransfer>;
 
   totalImbalance: number;
 }
@@ -40,10 +40,19 @@ export function splitAmount(
   joinedTime: (membershipId: string) => number,
 ): Map<string, number> {
   const first = weights[0];
-  if (!first) return new Map();
+  if (!first) {
+    return new Map();
+  }
 
-  if (first.shareMinor != null) {
-    return new Map(weights.map(({ membershipId, shareMinor }) => [membershipId, shareMinor!]));
+  if (first.shareMinor !== null && first.shareMinor !== undefined) {
+    return new Map(
+      weights.map(({ membershipId, shareMinor }) => {
+        if (shareMinor === null || shareMinor === undefined) {
+          throw new Error("Missing amount for a custom bill share");
+        }
+        return [membershipId, shareMinor];
+      }),
+    );
   }
 
   if (splitEqually) {
@@ -60,9 +69,13 @@ export function splitAmount(
     const share = Math.floor((amountMinor * weightBps) / BPS_TOTAL);
     shares.set(membershipId, share);
     remainder -= share;
-    if (joinedTime(membershipId) < joinedTime(target)) target = membershipId;
+    if (joinedTime(membershipId) < joinedTime(target)) {
+      target = membershipId;
+    }
   }
-  if (remainder > 0) shares.set(target, shares.get(target)! + remainder);
+  if (remainder > 0) {
+    shares.set(target, (shares.get(target) ?? 0) + remainder);
+  }
   return shares;
 }
 
@@ -106,7 +119,7 @@ export function settle(
     }
   }
 
-  const balances: SettlementBalance[] = members.map((m) => {
+  const balances: Array<SettlementBalance> = members.map((m) => {
     const paid = paidByMember.get(m.id) ?? 0;
     const owed = owedByMember.get(m.id) ?? 0;
     return {
@@ -126,22 +139,23 @@ export function settle(
 
 export function greedyMinTransfers(
   balances: ReadonlyArray<SettlementBalance>,
-): SettlementTransfer[] {
+): Array<SettlementTransfer> {
   const creditors = balances
-    .filter((b) => b.net > 0)
-    .map((b) => ({ ...b }))
+    .flatMap((balance) => (balance.net > 0 ? [{ ...balance }] : []))
     .sort((a, b) => b.net - a.net);
   const debtors = balances
-    .filter((b) => b.net < 0)
-    .map((b) => ({ ...b }))
+    .flatMap((balance) => (balance.net < 0 ? [{ ...balance }] : []))
     .sort((a, b) => a.net - b.net);
 
-  const out: SettlementTransfer[] = [];
+  const out: Array<SettlementTransfer> = [];
   let i = 0;
   let j = 0;
   while (i < creditors.length && j < debtors.length) {
-    const c = creditors[i]!;
-    const d = debtors[j]!;
+    const c = creditors[i];
+    const d = debtors[j];
+    if (!c || !d) {
+      break;
+    }
     const amount = Math.min(c.net, -d.net);
     if (amount > 0) {
       out.push({
@@ -152,8 +166,12 @@ export function greedyMinTransfers(
       c.net -= amount;
       d.net += amount;
     }
-    if (c.net === 0) i++;
-    if (d.net === 0) j++;
+    if (c.net === 0) {
+      i++;
+    }
+    if (d.net === 0) {
+      j++;
+    }
   }
   return out;
 }

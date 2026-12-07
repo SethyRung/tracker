@@ -21,7 +21,7 @@ const billDate = computed(
       timeZone: PHNOM_PENH_TZ,
     }),
 );
-const billColumns = computed<TableColumn<ClearingResult["bills"][number]>[]>(() => [
+const billColumns = computed<Array<TableColumn<ClearingResult["bills"][number]>>>(() => [
   {
     id: "bill",
     header: t("entries.bill"),
@@ -51,13 +51,14 @@ const billColumns = computed<TableColumn<ClearingResult["bills"][number]>[]>(() 
     },
   },
 ]);
-const clearingImages = shallowRef<File[]>([]);
+const clearingImages = shallowRef<Array<File>>([]);
 const preparingClearingImage = ref(false);
 const canShareClearingImages = ref(false);
 const sharingClearingImages = ref(false);
+const downloadButtonId = useId();
 const downloadButton = shallowRef<HTMLElement>();
 const downloadMenuOpen = ref(false);
-const downloadPages = computed<NavigationMenuItem[]>(() =>
+const downloadPages = computed<Array<NavigationMenuItem>>(() =>
   clearingImages.value.map((file, index) => ({
     label: t("settlement.download_clearing_image_page", { page: index + 1 }),
     icon: "i-lucide-download",
@@ -73,7 +74,9 @@ async function prepare() {
   clearingImages.value = [];
   canShareClearingImages.value = false;
   preparingClearingImage.value = !!batch?.bills.length;
-  if (!batch?.bills.length) return;
+  if (!batch?.bills.length) {
+    return;
+  }
 
   try {
     const files = await createClearingImages(batch, {
@@ -96,7 +99,9 @@ async function prepare() {
         toSettle: (amount) => t("settlement.to_settle_amount", { amount }),
       },
     });
-    if (props.result !== batch) return;
+    if (props.result !== batch) {
+      return;
+    }
     clearingImages.value = files;
     canShareClearingImages.value =
       typeof navigator.share === "function" && navigator.canShare?.({ files }) === true;
@@ -105,13 +110,17 @@ async function prepare() {
       toast.add({ title: t("settlement.could_not_create_image"), color: "error" });
     }
   } finally {
-    if (props.result === batch) preparingClearingImage.value = false;
+    if (props.result === batch) {
+      preparingClearingImage.value = false;
+    }
   }
 }
 
 async function share() {
   const files = clearingImages.value;
-  if (!canShareClearingImages.value || sharingClearingImages.value || !files.length) return;
+  if (!canShareClearingImages.value || sharingClearingImages.value || !files.length) {
+    return;
+  }
 
   sharingClearingImages.value = true;
   try {
@@ -128,21 +137,26 @@ async function share() {
   }
 }
 
-async function download(event: MouseEvent) {
+async function download() {
   const batch = props.result;
-  const button = event.currentTarget;
-  if (!(button instanceof HTMLElement) || preparingClearingImage.value || !batch?.bills.length)
+  const button = document.getElementById(downloadButtonId);
+  if (!button || preparingClearingImage.value || !batch?.bills.length) {
     return;
+  }
   if (!clearingImages.value.length) {
     await prepare();
-    if (!open.value || props.result !== batch) return;
+    if (!open.value || props.result !== batch) {
+      return;
+    }
   }
 
   const [file] = clearingImages.value;
   if (clearingImages.value.length > 1) {
     downloadButton.value = button;
     downloadMenuOpen.value = !downloadMenuOpen.value;
-  } else if (file) downloadBlob(file, file.name);
+  } else if (file) {
+    downloadBlob(file, file.name);
+  }
 }
 
 watch([open, () => props.result], ([shown, batch], [, previousBatch]) => {
@@ -153,13 +167,15 @@ watch([open, () => props.result], ([shown, batch], [, previousBatch]) => {
   }
   downloadMenuOpen.value = false;
   downloadButton.value = undefined;
-  if (!shown || !batch) return;
+  if (!shown || !batch) {
+    return;
+  }
   if (!clearingImages.value.length && !preparingClearingImage.value) {
     void prepare();
   }
 });
 
-const actions = computed<ButtonProps[]>(() => {
+const actions = computed<Array<ButtonProps & { id?: string }>>(() => {
   return [
     {
       icon: "i-lucide-share",
@@ -169,6 +185,7 @@ const actions = computed<ButtonProps[]>(() => {
       onClick: share,
     },
     {
+      id: downloadButtonId,
       icon: "i-lucide-download",
       label: t("settlement.download_clearing_image"),
       disabled: !props.result?.bills.length,
@@ -223,6 +240,7 @@ const actions = computed<ButtonProps[]>(() => {
           <UButton
             v-for="action in actions"
             :key="action.icon"
+            :id="action.id"
             color="neutral"
             variant="ghost"
             :loading="action.loading"

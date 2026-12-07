@@ -5,8 +5,8 @@ import {
   equalSplitSnapshot,
   planDraftForTemplate,
   pruneSnapshot,
-  type TemplateSnapshotInput,
 } from "../../shared/utils/recurring";
+import type { TemplateSnapshotInput } from "../../shared/utils/recurring";
 import { BPS_TOTAL } from "../../shared/types/weight";
 
 // Recurring-template materialization (Phase 7). Pure functions tested here;
@@ -19,7 +19,7 @@ const template = (overrides: Partial<TemplateSnapshotInput> = {}): TemplateSnaps
   id: "tpl_1",
   categoryId: "cat_rent",
   currency: "USD",
-  amountMinor: 50000,
+  amountMinor: 50_000,
   memberSnapshot: snapshot(["m_a", 5000], ["m_b", 5000]),
   ...overrides,
 });
@@ -137,7 +137,7 @@ describe("recurring templates", () => {
       expect(plan!.draft.templateId).toBe("tpl_1");
       expect(plan!.draft.id).toBe("draft_1");
       expect(plan!.draft.categoryId).toBe("cat_rent");
-      expect(plan!.draft.amountMinor).toBe(50000);
+      expect(plan!.draft.amountMinor).toBe(50_000);
       expect(plan!.draft.date).toEqual(new Date("2026-08-01T00:00:00Z"));
     });
 

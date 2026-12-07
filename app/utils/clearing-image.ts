@@ -30,7 +30,9 @@ const muted = "#675c5a";
 const border = "#e6e1df";
 
 export async function createClearingImages(result: ClearingResult, options: ClearingImageOptions) {
-  if (!result.clearedAt || !result.bills.length) return [];
+  if (!result.clearedAt || !result.bills.length) {
+    return [];
+  }
   const { labels, locale, members, roomName } = options;
   await Promise.allSettled(
     [400, 600, 750].flatMap((weight) => [
@@ -43,7 +45,9 @@ export async function createClearingImages(result: ClearingResult, options: Clea
   canvas.width = width;
   canvas.height = pageHeight;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas is unavailable");
+  if (!context) {
+    throw new Error("Canvas is unavailable");
+  }
   const ctx = context;
 
   const dates = new Intl.DateTimeFormat(locale, {
@@ -66,7 +70,7 @@ export async function createClearingImages(result: ClearingResult, options: Clea
     typeof Intl.Segmenter === "function"
       ? new Intl.Segmenter(locale, { granularity: "grapheme" })
       : undefined;
-  const pages: Blob[] = [];
+  const pages: Array<Blob> = [];
   let y = 0;
 
   function font(size: number, weight = 400) {
@@ -75,10 +79,10 @@ export async function createClearingImages(result: ClearingResult, options: Clea
 
   function wrap(text: string, maxWidth: number, size: number, weight = 400) {
     font(size, weight);
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     let line = "";
     const fits = (value: string) => ctx.measureText(value).width <= maxWidth;
-    const normalized = text.trim().replace(/\s+/g, " ");
+    const normalized = text.trim().replaceAll(/\s+/g, " ");
     const segments = words
       ? Array.from(words.segment(normalized), ({ segment }) => segment)
       : (normalized.match(/\S+|\s+/g) ?? []);
@@ -87,7 +91,9 @@ export async function createClearingImages(result: ClearingResult, options: Clea
         line += segment;
         continue;
       }
-      if (line.trim()) lines.push(line.trimEnd());
+      if (line.trim()) {
+        lines.push(line.trimEnd());
+      }
       line = "";
       const word = segment.trimStart();
       const characters = graphemes
@@ -101,12 +107,14 @@ export async function createClearingImages(result: ClearingResult, options: Clea
         line += char;
       }
     }
-    if (line.trim()) lines.push(line.trimEnd());
+    if (line.trim()) {
+      lines.push(line.trimEnd());
+    }
     return lines;
   }
 
   function text(
-    lines: string[],
+    lines: Array<string>,
     x: number,
     top: number,
     size: number,
@@ -124,8 +132,11 @@ export async function createClearingImages(result: ClearingResult, options: Clea
 
   function rounded(x: number, top: number, w: number, h: number, fill?: string) {
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x, top, w, h, 15);
-    else ctx.rect(x, top, w, h);
+    if (ctx.roundRect) {
+      ctx.roundRect(x, top, w, h, 15);
+    } else {
+      ctx.rect(x, top, w, h);
+    }
     if (fill) {
       ctx.fillStyle = fill;
       ctx.fill();
@@ -156,27 +167,37 @@ export async function createClearingImages(result: ClearingResult, options: Clea
     const cropped = document.createElement("canvas");
     cropped.width = width;
     cropped.height = Math.min(pageHeight, y + inset);
-    cropped.getContext("2d")!.drawImage(canvas, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) => cropped.toBlob(resolve, "image/png"));
-    if (!blob) throw new Error("Could not encode clearing image");
+    const croppedContext = cropped.getContext("2d");
+    if (!croppedContext) {
+      throw new Error("Could not create clearing image canvas");
+    }
+    croppedContext.drawImage(canvas, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => {
+      cropped.toBlob(resolve, "image/png");
+    });
+    if (!blob) {
+      throw new Error("Could not encode clearing image");
+    }
     pages.push(blob);
   }
 
-  const billWidths = [229, 128, 157, 202];
-  const billPositions = [inset + 16, inset + 245, inset + 373, right - 16];
-  const billWeights = [600, 400, 400, 600];
+  const billColumns = [
+    { width: 229, x: inset + 16, weight: 600, align: "left" },
+    { width: 128, x: inset + 245, weight: 400, align: "left" },
+    { width: 157, x: inset + 373, weight: 400, align: "left" },
+    { width: 202, x: right - 16, weight: 600, align: "right" },
+  ] as const;
   function billTable() {
     text([labels.billsCleared], inset, y + 27, 26, 750);
     y += 44;
     const top = y;
-    const columns = labels.billColumns.map((label, index) =>
-      wrap(label, billWidths[index]! - 30, 20, 600),
-    );
-    const height = 14 + Math.max(...columns.map((lines) => lines.length)) * lineHeight;
+    const columns = billColumns.map((column, index) => ({
+      ...column,
+      lines: wrap(labels.billColumns[index] ?? "", column.width - 30, 20, 600),
+    }));
+    const height = 14 + Math.max(...columns.map(({ lines }) => lines.length)) * lineHeight;
     rounded(inset, y, contentWidth, height, "#f8f2f1");
-    columns.forEach((lines, index) =>
-      text(lines, billPositions[index]!, y + 29, 20, 600, muted, index === 3 ? "right" : "left"),
-    );
+    columns.forEach(({ lines, x, align }) => text(lines, x, y + 29, 20, 600, muted, align));
     y += height;
     return top;
   }
@@ -192,13 +213,17 @@ export async function createClearingImages(result: ClearingResult, options: Clea
     firstBillRowY = y;
   }
   for (const bill of result.bills) {
-    const cells = [
+    const values = [
       entryTitle(bill.notes, bill.categoryName ?? labels.uncategorized),
       dates.format(new Date(bill.date)),
       bill.paidBy || labels.member,
       formatMoney({ amount_minor: bill.amountMinor, currency: bill.currency }),
-    ].map((value, index) => wrap(value, billWidths[index]! - 30, 23, billWeights[index]!));
-    let remaining = Math.max(...cells.map((lines) => lines.length));
+    ];
+    const cells = billColumns.map((column, index) => ({
+      ...column,
+      lines: wrap(values[index] ?? "", column.width - 30, 23, column.weight),
+    }));
+    let remaining = Math.max(...cells.map(({ lines }) => lines.length));
     if (y > firstBillRowY && y + 18 + remaining * lineHeight > pageHeight - inset) {
       await nextBillPage();
     }
@@ -208,20 +233,14 @@ export async function createClearingImages(result: ClearingResult, options: Clea
         Math.floor((pageHeight - inset - y - 18) / lineHeight),
       );
       divider();
-      cells.forEach((lines, index) =>
-        text(
-          lines.splice(0, linesOnPage),
-          billPositions[index]!,
-          y + 31,
-          23,
-          billWeights[index]!,
-          ink,
-          index === 3 ? "right" : "left",
-        ),
+      cells.forEach(({ lines, x, weight, align }) =>
+        text(lines.splice(0, linesOnPage), x, y + 31, 23, weight, ink, align),
       );
       y += 18 + linesOnPage * lineHeight;
       remaining -= linesOnPage;
-      if (remaining > 0) await nextBillPage();
+      if (remaining > 0) {
+        await nextBillPage();
+      }
     }
   }
   rounded(inset, top, contentWidth, y - top);
@@ -284,7 +303,7 @@ export async function createClearingImages(result: ClearingResult, options: Clea
       y += 38;
       return y;
     }
-    if (y + (showTransferTitle ? 80 : 38) + rows[0]!.height > pageHeight - inset) {
+    if (y + (showTransferTitle ? 80 : 38) + (rows[0]?.height ?? 0) > pageHeight - inset) {
       await savePage();
       startPage();
       showTransferTitle = true;
@@ -298,7 +317,9 @@ export async function createClearingImages(result: ClearingResult, options: Clea
         showTransferTitle = true;
         top = transferHeader();
       }
-      if (y > top) divider();
+      if (y > top) {
+        divider();
+      }
       avatar(row.transfer.fromMembershipId, row.transfer.fromName, inset + 16, y);
       text(row.from, inset + 67, y + 40, 23, 600);
       text(["→"], row.arrowX + 15, y + 40, 23, 400, muted);

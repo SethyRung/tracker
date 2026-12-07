@@ -1,9 +1,11 @@
+import { mockEvent } from "./api-fixtures";
+import type { default as HandlerHandler } from "../../server/api/rooms/[id]/overview.get";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidMonthKey, monthRange } from "../../shared/utils/date";
 import { ApiResponseCode } from "../../shared/types/response";
 
 const mocks = vi.hoisted(() => ({
-  entries: vi.fn(),
+  entries: vi.fn<(config: { where: EntryCondition }) => Promise<Array<unknown>>>(),
   categories: vi.fn(),
   weights: vi.fn(),
   select: vi.fn(),
@@ -31,7 +33,17 @@ vi.mock("@nuxthub/db", () => ({
 vi.mock("#auth/schema", () => ({ user: { id: "user.id", name: "user.name" } }));
 vi.mock("#shared/utils/overview", async () => import("../../shared/utils/overview"));
 
-let handler: typeof import("../../server/api/rooms/[id]/overview.get").default;
+let handler: typeof HandlerHandler;
+type EntryCondition = (
+  columns: { roomId: string; date: string },
+  operators: {
+    eq: (column: string, value: unknown) => { eq: Array<unknown> };
+    gte: (column: string, value: Date) => { gte: Array<string> };
+    lt: (column: string, value: Date) => { lt: Array<string> };
+    and: (...conditions: Array<unknown>) => Array<unknown>;
+  },
+) => Array<unknown>;
+
 const event = { query: { month: "2026-06" } };
 const active = {
   id: "active",
@@ -56,7 +68,7 @@ beforeAll(async () => {
   vi.stubGlobal("defineEventHandler", (fn: unknown) => fn);
   vi.stubGlobal("getRoomId", () => "room-a");
   vi.stubGlobal("requireRoomContext", mocks.context);
-  vi.stubGlobal("getValidatedQuery", (e: typeof event, parse: (query: unknown) => unknown) =>
+  vi.stubGlobal("getValidatedQuery", <Result>(e: typeof event, parse: (query: unknown) => Result) =>
     parse(e.query),
   );
   vi.stubGlobal("isValidMonthKey", isValidMonthKey);
@@ -89,8 +101,8 @@ beforeEach(() => {
   mocks.select.mockReturnValue(memberQuery);
 });
 
-async function overview(query: Record<string, unknown> = event.query) {
-  return handler({ query } as never);
+async function overview(query: { month?: string | Array<string> } = event.query) {
+  return handler(mockEvent({ query }));
 }
 
 describe("GET /api/rooms/:id/overview", () => {
@@ -121,7 +133,7 @@ describe("GET /api/rooms/:id/overview", () => {
       {
         id: "draft",
         currency: "USD",
-        amountMinor: 10000,
+        amountMinor: 10_000,
         status: "draft",
         paidByMembershipId: "active",
       },
@@ -186,12 +198,13 @@ describe("GET /api/rooms/:id/overview", () => {
       eq: (column: string, value: unknown) => ({ eq: [column, value] }),
       gte: (column: string, value: Date) => ({ gte: [column, value.toISOString()] }),
       lt: (column: string, value: Date) => ({ lt: [column, value.toISOString()] }),
-      and: (...conditions: unknown[]) => conditions,
+      and: (...conditions: Array<unknown>) => conditions,
     };
-    const condition = mocks.entries.mock.calls[0]![0].where(
-      { roomId: "room", date: "date" },
-      operators,
-    );
+    const where = mocks.entries.mock.calls[0]?.[0].where;
+    if (!where) {
+      throw new Error("Expected an entries query");
+    }
+    const condition = where({ roomId: "room", date: "date" }, operators);
     expect(condition).toEqual([
       { eq: ["room", "room-a"] },
       { gte: ["date", "2026-05-31T17:00:00.000Z"] },

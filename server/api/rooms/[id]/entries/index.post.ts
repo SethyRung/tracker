@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
 
   const ctx = await requireRoomContext(event, roomId);
-  const body = await readValidatedBody(event, createEntrySchema.parse);
+  const body = await readValidatedBody(event, (value) => createEntrySchema.parse(value));
 
   if (!isValidAmountSplit(body.weights, body.amountMinor, body.splitEqually)) {
     return createResponse({
@@ -74,7 +74,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const closed = await closedMonthResponse(roomId, monthKey(body.date));
-  if (closed) return closed;
+  if (closed) {
+    return closed;
+  }
 
   const status = "published" as const;
   const templateId = body.templateId ?? null;
@@ -158,6 +160,9 @@ export default defineEventHandler(async (event) => {
   });
 
   const created = await findRoomEntry(roomId, id);
+  if (!created) {
+    return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
+  }
   const weights = await findEntryWeights(id);
-  return createResponse({ code: ApiResponseCode.Success }, { ...created!, weights });
+  return createResponse({ code: ApiResponseCode.Success }, { ...created, weights });
 });

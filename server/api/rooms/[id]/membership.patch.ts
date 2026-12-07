@@ -33,13 +33,18 @@ const bodySchema = z.strictObject({
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
   const ctx = await requireRoomContext(event, roomId);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
 
-  const updates: Record<string, unknown> = {};
-  if (body.nickname !== undefined) updates.nickname = body.nickname === "" ? null : body.nickname;
-  if (body.avatarUrl !== undefined)
+  const updates: Partial<typeof schema.roomMemberships.$inferInsert> = {};
+  if (body.nickname !== undefined) {
+    updates.nickname = body.nickname === "" ? null : body.nickname;
+  }
+  if (body.avatarUrl !== undefined) {
     updates.avatarUrl = body.avatarUrl === "" ? null : body.avatarUrl;
-  if (body.color !== undefined) updates.color = body.color;
+  }
+  if (body.color !== undefined) {
+    updates.color = body.color;
+  }
 
   if (Object.keys(updates).length > 0) {
     await db

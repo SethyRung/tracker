@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import * as z from "zod";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
 import { MEMBER_COLORS } from "#shared/types/member-color";
@@ -37,7 +37,9 @@ const schema = z.object({
 const state = reactive({ name: "", email: "", phone: "", color: "" });
 
 watch(open, (isOpen) => {
-  if (!isOpen) return;
+  if (!isOpen) {
+    return;
+  }
   state.name = props.member?.nickname ?? "";
   state.email = props.member?.email ?? "";
   state.phone = props.member?.contactPhone ?? "";
@@ -45,7 +47,9 @@ watch(open, (isOpen) => {
 });
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
-  if (saving.value) return;
+  if (saving.value) {
+    return;
+  }
   saving.value = true;
   const { name, email, phone, color } = event.data;
   try {
@@ -64,9 +68,11 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
         )
       : await $fetch<ApiResponse<unknown>>(`/api/rooms/${props.roomId}/members`, {
           method: "POST",
-          body: { name, email, phone, ...(color ? { color } : {}) },
+          body: { name, email, phone, ...(color && { color }) },
         });
-    if (!isSuccessResponse(result)) throw new Error(result.status.message);
+    if (!isSuccessResponse(result)) {
+      throw new Error(result.status.message);
+    }
     open.value = false;
     emit("refresh");
     toast.add({

@@ -8,7 +8,11 @@ interface FriendlyError {
   description?: string;
 }
 
-const ERROR_MAP: Record<string, FriendlyError> = {
+interface FriendlyErrors {
+  [code: string]: FriendlyError;
+}
+
+const ERROR_MAP: FriendlyErrors = {
   INVALID_PASSWORD: {
     title: "Incorrect password",
     description:
@@ -53,16 +57,19 @@ const ERROR_MAP: Record<string, FriendlyError> = {
 };
 
 export function humaniseAuthError(error: AuthError | null | undefined): FriendlyError | null {
-  if (!error) return null;
+  if (!error) {
+    return null;
+  }
 
-  if (error.code && ERROR_MAP[error.code]) {
-    return ERROR_MAP[error.code]!;
+  const friendly = error.code ? ERROR_MAP[error.code] : undefined;
+  if (friendly) {
+    return friendly;
   }
 
   const title = error.code
     ? error.code
         .toLowerCase()
-        .replace(/_/g, " ")
+        .replaceAll("_", " ")
         .replace(/^./, (c) => c.toUpperCase())
     : "Something went wrong";
   const description = error.message ?? "An unexpected error occurred. Please try again.";

@@ -1,3 +1,4 @@
+import { consola } from "consola/basic";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
@@ -69,12 +70,18 @@ export default defineEventHandler(async (event) => {
   const tid = getTemplateId(event);
 
   await requireRoomAdmin(event, roomId);
-  const body = await readValidatedBody(event, bodySchema.parse);
+  const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
 
-  const updates: Record<string, unknown> = { updatedAt: new Date() };
-  if (body.currency !== undefined) updates.currency = body.currency;
-  if (body.dayOfMonth !== undefined) updates.dayOfMonth = body.dayOfMonth;
-  if (body.isActive !== undefined) updates.isActive = body.isActive;
+  const updates: Partial<typeof schema.recurringTemplates.$inferInsert> = { updatedAt: new Date() };
+  if (body.currency !== undefined) {
+    updates.currency = body.currency;
+  }
+  if (body.dayOfMonth !== undefined) {
+    updates.dayOfMonth = body.dayOfMonth;
+  }
+  if (body.isActive !== undefined) {
+    updates.isActive = body.isActive;
+  }
   if (body.paidByMembershipId !== undefined) {
     if (body.paidByMembershipId) {
       const payer = await findActiveRoomMember(roomId, body.paidByMembershipId);
@@ -124,14 +131,16 @@ export default defineEventHandler(async (event) => {
   if (template.isActive) {
     try {
       await materializeRecurringDrafts({ roomId, monthKey: monthKey() });
-    } catch (e) {
-      console.error("[templates.patch] immediate materialization failed", e);
+    } catch (error) {
+      consola.error("[templates.patch] immediate materialization failed", error);
     }
   }
 
   if (body.syncCurrentEntry) {
     const closed = await closedMonthResponse(roomId, monthKey());
-    if (closed) return closed;
+    if (closed) {
+      return closed;
+    }
     const current = await findCurrentMonthEntryForTemplate(roomId, template.id);
     if (current && (await syncEntryToTemplate(current.id, template)) === "cleared") {
       return createResponse(

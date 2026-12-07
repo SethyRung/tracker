@@ -34,10 +34,12 @@ const {
 
 const balanceColumns = computed(() => {
   const columns = [];
-  if (props.room.usdEnabled)
+  if (props.room.usdEnabled) {
     columns.push({ currency: "USD", plan: props.settlement?.usd } as const);
-  if (props.room.khrEnabled)
+  }
+  if (props.room.khrEnabled) {
     columns.push({ currency: "KHR", plan: props.settlement?.khr } as const);
+  }
   return columns.map(({ currency, plan }) => ({
     currency,
     balances: plan && new Map(plan.members.map((member) => [member.membershipId, member.balance])),
@@ -45,7 +47,9 @@ const balanceColumns = computed(() => {
 });
 
 const directory = computed(() => {
-  if (!isSuccessResponse(data.value)) return;
+  if (!isSuccessResponse(data.value)) {
+    return;
+  }
   return data.value.data
     .map((member) => {
       const name = member.nickname || member.userName || t("common.member");
@@ -90,16 +94,21 @@ const actionDescription = computed(() =>
   [selected.value?.roleLabel, selected.value?.email].filter(Boolean).join(" · "),
 );
 
-const actions = computed<DropdownMenuItem[]>(() => {
+const actions = computed<Array<DropdownMenuItem>>(() => {
   const member = selected.value;
-  if (!member || (!isAdmin.value && !member.isYou)) return [];
-  const items: DropdownMenuItem[] = [
+  if (!member || (!isAdmin.value && !member.isYou)) {
+    return [];
+  }
+  const items: Array<DropdownMenuItem> = [
     {
       label: t(member.userId ? "members.edit_nickname" : "members.edit_roommate"),
       icon: "i-lucide-pencil",
       onSelect: () => {
-        if (member.userId) nicknameOpen.value = true;
-        else placeholderOpen.value = true;
+        if (member.userId) {
+          nicknameOpen.value = true;
+        } else {
+          placeholderOpen.value = true;
+        }
       },
     },
   ];
@@ -122,7 +131,9 @@ const actions = computed<DropdownMenuItem[]>(() => {
 });
 
 function showActions(member: MemberRow) {
-  if (!isAdmin.value && !member.isYou) return;
+  if (!isAdmin.value && !member.isYou) {
+    return;
+  }
   selected.value = member;
   actionOpen.value = true;
 }
@@ -139,13 +150,17 @@ function refresh() {
 
 async function removeMember(close: () => void) {
   const member = selected.value;
-  if (!member || !isAdmin.value || member.isYou) return;
+  if (!member || !isAdmin.value || member.isYou) {
+    return;
+  }
   try {
     const result = await $fetch<ApiResponse<unknown>>(
       `/api/rooms/${props.room.id}/members/${member.id}`,
       { method: "DELETE" },
     );
-    if (!isSuccessResponse(result)) throw new Error(result.status.message);
+    if (!isSuccessResponse(result)) {
+      throw new Error(result.status.message);
+    }
     close();
     await refresh();
     toast.add({ title: t("common.removed"), color: "success" });

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { splitLabel } from "../../shared/utils/split-label";
 
-const names: Record<string, string> = {
-  a: "Seth",
-  b: "Ly",
-  c: "Pich",
-  d: "Dara",
-};
+const names = new Map([
+  ["a", "Seth"],
+  ["b", "Ly"],
+  ["c", "Pich"],
+  ["d", "Dara"],
+]);
 
 function label(weights: Array<{ membershipId: string; weightBps: number }>) {
-  return splitLabel(weights, (id) => names[id] ?? "—");
+  return splitLabel(weights, (id) => names.get(id) ?? "—");
 }
 
 describe("splitLabel", () => {
@@ -18,7 +18,7 @@ describe("splitLabel", () => {
   });
 
   it("names the only attendee", () => {
-    expect(label([{ membershipId: "a", weightBps: 10000 }])).toBe("Seth (100%)");
+    expect(label([{ membershipId: "a", weightBps: 10_000 }])).toBe("Seth (100%)");
   });
 
   it("names both people even when the split is equal", () => {

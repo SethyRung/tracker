@@ -47,7 +47,9 @@ export async function closedMonthResponse(
   yyyymm: string,
   database: typeof db | Transaction = db,
 ) {
-  if (!(await isMonthClosed(roomId, yyyymm, database))) return null;
+  if (!(await isMonthClosed(roomId, yyyymm, database))) {
+    return null;
+  }
   return createResponse({
     code: ApiResponseCode.InvalidRequest,
     message: `Month ${yyyymm} is closed — reopen it before making changes.`,

@@ -8,7 +8,7 @@ const primaryCta = computed(() =>
   loggedIn.value ? { to: "/rooms", label: "Your rooms" } : { to: "/sign-up", label: "Get started" },
 );
 
-const navItems: NavigationMenuItem[] = [
+const navItems: Array<NavigationMenuItem> = [
   { label: "How it works", to: "#how-it-works" },
   { label: "Features", to: "#features" },
   { label: "USD + KHR", to: "#currencies" },

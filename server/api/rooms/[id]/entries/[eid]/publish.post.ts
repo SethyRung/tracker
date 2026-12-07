@@ -28,7 +28,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const closed = await closedMonthResponse(roomId, monthKey(entry.date));
-  if (closed) return closed;
+  if (closed) {
+    return closed;
+  }
 
   await db
     .update(schema.entries)

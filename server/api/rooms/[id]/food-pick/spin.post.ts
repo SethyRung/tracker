@@ -43,7 +43,16 @@ export default defineEventHandler(async (event) => {
     .filter((id): id is string => Boolean(id));
   const pickedDishIds = getPickedDishIdsInCycle(dishes, recentWinningIds);
   const eligibleDishes = getEligibleDishes(dishes, pickedDishIds);
-  const winningDish = eligibleDishes[randomInt(eligibleDishes.length)]!;
+  if (!eligibleDishes.length) {
+    return createResponse({
+      code: ApiResponseCode.InvalidRequest,
+      message: "No dishes are eligible to spin.",
+    });
+  }
+  const winningDish = eligibleDishes[randomInt(eligibleDishes.length)];
+  if (!winningDish) {
+    throw new Error("Selected dish missing from the eligible list");
+  }
   const dishesSnapshot = dishes.map((dish) => ({ ...dish, disabled: pickedDishIds.has(dish.id) }));
   const winningIndex = dishesSnapshot.findIndex((dish) => dish.id === winningDish.id);
   const startedAt = new Date();

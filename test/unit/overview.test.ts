@@ -12,13 +12,13 @@ describe("summarizeOverviewEntries", () => {
       summarizeOverviewEntries([
         { currency: "USD", amountMinor: 1001, status: "published" },
         { currency: "USD", amountMinor: 202, status: "published" },
-        { currency: "KHR", amountMinor: 120000, status: "published" },
+        { currency: "KHR", amountMinor: 120_000, status: "published" },
         { currency: "USD", amountMinor: 9999, status: "draft" },
-        { currency: "KHR", amountMinor: 50000, status: "draft" },
+        { currency: "KHR", amountMinor: 50_000, status: "draft" },
       ]),
     ).toEqual({
       USD: { amountMinor: 1203, count: 2 },
-      KHR: { amountMinor: 120000, count: 1 },
+      KHR: { amountMinor: 120_000, count: 1 },
     });
   });
 
@@ -77,17 +77,17 @@ describe("buildOverviewSettlement", () => {
 
   it("keeps opposing currency balances separate", () => {
     const result = buildOverviewSettlement(
-      [entry, { ...entry, currency: "KHR", amountMinor: 120000, paidByMembershipId: "a" }],
+      [entry, { ...entry, currency: "KHR", amountMinor: 120_000, paidByMembershipId: "a" }],
       members,
     );
     expect(result.usd.currency).toBe("USD");
     expect(result.khr.currency).toBe("KHR");
     expect(result.usd.members.find((m) => m.membershipId === "a")?.balance).toBe(-501);
-    expect(result.khr.members.find((m) => m.membershipId === "a")?.balance).toBe(60000);
+    expect(result.khr.members.find((m) => m.membershipId === "a")?.balance).toBe(60_000);
     expect(result.khr.suggestTransfer[0]).toMatchObject({
       fromMembershipId: "b",
       toMembershipId: "a",
-      amountMinor: 60000,
+      amountMinor: 60_000,
     });
   });
 
@@ -121,7 +121,7 @@ const bill = {
   category: "Rent",
   paidBy: "Alex",
   currency: "USD" as const,
-  amountMinor: 45001,
+  amountMinor: 45_001,
   status: "published" as const,
 };
 
@@ -143,7 +143,9 @@ describe("overviewCsv", () => {
   );
 
   it("retains currency and draft status without conversion", () => {
-    const csv = overviewCsv([{ ...bill, currency: "KHR", amountMinor: 1800000, status: "draft" }]);
+    const csv = overviewCsv([
+      { ...bill, currency: "KHR", amountMinor: 1_800_000, status: "draft" },
+    ]);
     expect(csv).toContain('"KHR","1800000","draft"');
   });
 

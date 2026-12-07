@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  greedyMinTransfers,
-  settle,
-  type SettlementEntry,
-  type SettlementMember,
-} from "../../shared/utils/settle";
+import { greedyMinTransfers, settle } from "../../shared/utils/settle";
+import type { SettlementEntry, SettlementMember } from "../../shared/utils/settle";
 import { BPS_TOTAL } from "../../shared/types/weight";
 import { amountSplitSnapshot } from "../../shared/utils/recurring";
 
@@ -34,12 +30,17 @@ const entry = (
 
 describe("settle", () => {
   it("settles exact custom amounts even when percentages cannot represent them", () => {
-    const shares = [0, 1, 12500, 37499];
+    const shares = [0, 1, 12_500, 37_499];
     const members = ["a", "b", "c", "d"].map((id) => member(id));
     const weights = amountSplitSnapshot(
-      new Map(members.map(({ id }, index) => [id, shares[index]!])),
+      new Map<string, number>([
+        ["a", 0],
+        ["b", 1],
+        ["c", 12_500],
+        ["d", 37_499],
+      ]),
     );
-    const result = settle([{ amountMinor: 50000, weights, paidByMembershipId: "a" }], members);
+    const result = settle([{ amountMinor: 50_000, weights, paidByMembershipId: "a" }], members);
     expect(result.balances.map(({ owed }) => owed)).toEqual(shares);
     expect(result.balances.reduce((sum, { net }) => sum + net, 0)).toBe(0);
   });
@@ -113,7 +114,7 @@ describe("settle", () => {
     // 4 members, mixed bills → classic property check from PLAN §10.
     const members = [member("a"), member("b"), member("c"), member("d")];
     const entries = [
-      entry(10000, "a", [
+      entry(10_000, "a", [
         ["a", 2500],
         ["b", 2500],
         ["c", 2500],
@@ -144,7 +145,7 @@ describe("settle", () => {
     // m_a owed 5000, paid 10000 → net +5000. m_b owed 5000 → net -5000.
     const members = [member("m_a", "2026-01-01T00:00:00Z"), member("m_b", "2026-08-15T17:00:00Z")];
     const entries = [
-      entry(10000, "m_a", [
+      entry(10_000, "m_a", [
         ["m_a", 5000],
         ["m_b", 5000],
       ]),
@@ -171,7 +172,7 @@ describe("settle", () => {
       ["m_a", 5000],
       ["m_b", 5000],
     ];
-    const result = settle([entry(10000, "m_a", split), entry(1000, "m_a", split)], members);
+    const result = settle([entry(10_000, "m_a", split), entry(1000, "m_a", split)], members);
     expect(result.balances.find((b) => b.membershipId === "m_a")!.net).toBe(5500);
     expect(result.balances.find((b) => b.membershipId === "m_b")!.net).toBe(-5500);
   });
@@ -181,7 +182,7 @@ describe("settle", () => {
     const members = [member("solo")];
     const entries = [entry(5000, "solo", [["solo", BPS_TOTAL]])];
     const result = settle(entries, members);
-    expect(result.balances[0]!.net).toBe(0);
+    expect(result.balances[0]?.net).toBe(0);
     expect(result.transfers).toEqual([]);
   });
 
@@ -189,12 +190,12 @@ describe("settle", () => {
     const members = [member("a"), member("b")];
     // USD entry only — KHR plan should be empty even with the same members.
     const usd = [
-      entry(10000, "a", [
+      entry(10_000, "a", [
         ["a", 5000],
         ["b", 5000],
       ]),
     ];
-    const khr = [];
+    const khr: Array<SettlementEntry> = [];
     const usdResult = settle(usd, members);
     const khrResult = settle(khr, members);
     expect(usdResult.transfers.length).toBe(1);
@@ -207,7 +208,7 @@ describe("settle", () => {
     // net to 0 (or within rounding tolerance).
     const members = [member("a"), member("b"), member("c"), member("d"), member("e")];
     const entries = [
-      entry(12345, "a", [
+      entry(12_345, "a", [
         ["a", 2000],
         ["b", 2000],
         ["c", 2000],
@@ -325,7 +326,7 @@ describe("greedyMinTransfers", () => {
       { membershipId: "a", paid: 50, owed: 0, net: 50 },
       { membershipId: "b", paid: 0, owed: 50, net: -50 },
     ];
-    const snapshot = JSON.parse(JSON.stringify(input));
+    const snapshot = structuredClone(input);
     greedyMinTransfers(input);
     expect(input).toEqual(snapshot);
   });

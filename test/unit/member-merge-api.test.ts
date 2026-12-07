@@ -1,3 +1,24 @@
+import { mockEvent, responseData } from "./api-fixtures";
+import type { default as MergeHandler } from "../../server/api/rooms/[id]/members/merge.post";
+import type { default as ListHandler } from "../../server/api/rooms/[id]/members.get";
+import type { default as OverviewHandler } from "../../server/api/rooms/[id]/overview.get";
+import type { default as JoinHandler } from "../../server/api/rooms/join.post";
+import type { default as PreviewInviteHandler } from "../../server/api/rooms/invites/[token].get";
+import type {
+  createInviteLink,
+  findValidInvite,
+  rotateInviteLink,
+} from "../../server/utils/invite-link";
+import type { default as TemplatesHandler } from "../../server/api/rooms/[id]/templates/index.get";
+import type { default as CreateCategoryHandler } from "../../server/api/rooms/[id]/categories/index.post";
+import type { default as CreateMemberHandler } from "../../server/api/rooms/[id]/members/index.post";
+import type { default as UpdateMemberHandler } from "../../server/api/rooms/[id]/members/[mid]/index.patch";
+import type { default as LeaveHandler } from "../../server/api/rooms/[id]/membership.delete";
+import type { default as SettlementHandler } from "../../server/api/rooms/[id]/settle/[yyyymm].get";
+import type { default as UpdateClearingHandler } from "../../server/api/rooms/[id]/entries/clearing.patch";
+import type { default as DeleteBillHandler } from "../../server/api/rooms/[id]/entries/[eid]/index.delete";
+import type { default as CloseMonthHandler } from "../../server/api/rooms/[id]/months/[yyyymm]/close.post";
+import type { syncEntryToTemplate as SyncEntryToTemplateHandler } from "../../server/utils/recurring";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -8,7 +29,11 @@ import { hashToken, INVITE_TOKEN_LENGTH, randomBase62 } from "../../shared/utils
 import { alreadyMaterialized, planDraftForTemplate } from "../../shared/utils/recurring";
 import { formatMoney } from "../../shared/types/money";
 
-const context = vi.hoisted(() => ({ db: null as unknown, schema: null as unknown }));
+interface DatabaseMocks {
+  db: unknown;
+  schema: unknown;
+}
+const context = vi.hoisted<DatabaseMocks>(() => ({ db: null, schema: null }));
 const joiningUser = {
   id: "user-b",
   email: "sokha@example.com",
@@ -37,22 +62,26 @@ vi.mock("#auth/schema", async () => {
 vi.mock("#shared/utils/overview", async () => import("../../shared/utils/overview"));
 vi.mock("~~/shared/utils/settle", async () => import("../../shared/utils/settle"));
 
-let merge: typeof import("../../server/api/rooms/[id]/members/merge.post").default;
-let list: typeof import("../../server/api/rooms/[id]/members.get").default;
-let overview: typeof import("../../server/api/rooms/[id]/overview.get").default;
-let join: typeof import("../../server/api/rooms/join.post").default;
-let previewInvite: typeof import("../../server/api/rooms/invites/[token].get").default;
-let inviteUtils: typeof import("../../server/utils/invite-link");
-let templates: typeof import("../../server/api/rooms/[id]/templates/index.get").default;
-let createCategory: typeof import("../../server/api/rooms/[id]/categories/index.post").default;
-let createMember: typeof import("../../server/api/rooms/[id]/members/index.post").default;
-let updateMember: typeof import("../../server/api/rooms/[id]/members/[mid]/index.patch").default;
-let leave: typeof import("../../server/api/rooms/[id]/membership.delete").default;
-let settlement: typeof import("../../server/api/rooms/[id]/settle/[yyyymm].get").default;
-let updateClearing: typeof import("../../server/api/rooms/[id]/entries/clearing.patch").default;
-let deleteBill: typeof import("../../server/api/rooms/[id]/entries/[eid]/index.delete").default;
-let closeMonth: typeof import("../../server/api/rooms/[id]/months/[yyyymm]/close.post").default;
-let syncEntryToTemplate: typeof import("../../server/utils/recurring").syncEntryToTemplate;
+let merge: typeof MergeHandler;
+let list: typeof ListHandler;
+let overview: typeof OverviewHandler;
+let join: typeof JoinHandler;
+let previewInvite: typeof PreviewInviteHandler;
+let inviteUtils: {
+  createInviteLink: typeof createInviteLink;
+  findValidInvite: typeof findValidInvite;
+  rotateInviteLink: typeof rotateInviteLink;
+};
+let templates: typeof TemplatesHandler;
+let createCategory: typeof CreateCategoryHandler;
+let createMember: typeof CreateMemberHandler;
+let updateMember: typeof UpdateMemberHandler;
+let leave: typeof LeaveHandler;
+let settlement: typeof SettlementHandler;
+let updateClearing: typeof UpdateClearingHandler;
+let deleteBill: typeof DeleteBillHandler;
+let closeMonth: typeof CloseMonthHandler;
+let syncEntryToTemplate: typeof SyncEntryToTemplateHandler;
 let actorMembershipId: string;
 let client: PGlite;
 
@@ -93,11 +122,11 @@ beforeAll(async () => {
   vi.stubGlobal("nextMemberColor", () => "#abcdef");
   vi.stubGlobal(
     "readValidatedBody",
-    (event: { body: unknown }, parse: (body: unknown) => unknown) => parse(event.body),
+    <Result>(event: { body: unknown }, parse: (body: unknown) => Result) => parse(event.body),
   );
   vi.stubGlobal(
     "getValidatedQuery",
-    (event: { query: unknown }, parse: (query: unknown) => unknown) => parse(event.query),
+    <Result>(event: { query: unknown }, parse: (query: unknown) => Result) => parse(event.query),
   );
   vi.stubGlobal("isValidMonthKey", isValidMonthKey);
   vi.stubGlobal("monthRange", monthRange);
@@ -105,7 +134,7 @@ beforeAll(async () => {
   vi.stubGlobal("getMonthKeyParam", () => "2026-06");
   vi.stubGlobal("formatMoney", formatMoney);
   vi.stubGlobal("getMonthSnapshot", async () => null);
-  vi.stubGlobal("BPS_TOTAL", 10000);
+  vi.stubGlobal("BPS_TOTAL", 10_000);
   vi.stubGlobal("alreadyMaterialized", alreadyMaterialized);
   vi.stubGlobal("planDraftForTemplate", planDraftForTemplate);
   const roomUtils = await import("../../server/utils/room");
@@ -160,24 +189,24 @@ beforeEach(async () => {
   await client.query("UPDATE invite_links SET token_hash = $1", [await hashToken("token")]);
 });
 
+function clear(...entryIds: Array<string>) {
+  return updateClearing(mockEvent({ body: { action: "clear", entryIds } }));
+}
+
+function requestUndo(entryId: string) {
+  return updateClearing(mockEvent({ body: { action: "request_undo", entryId } }));
+}
+
+function review(entryId: string, action: "approve_undo" | "decline_undo", requestedAt: Date) {
+  return updateClearing(mockEvent({ body: { action, entryId, requestedAt } }));
+}
+
+async function undoRequestedAt(entryId: string) {
+  const view = await overview(mockEvent({ query: { month: "2026-06" } }));
+  return responseData(view).entries.find((entry) => entry.id === entryId)!.clearUndoRequestedAt!;
+}
+
 describe("bill clearing", () => {
-  function clear(...entryIds: string[]) {
-    return updateClearing({ body: { action: "clear", entryIds } } as never);
-  }
-
-  function requestUndo(entryId: string) {
-    return updateClearing({ body: { action: "request_undo", entryId } } as never);
-  }
-
-  function review(entryId: string, action: "approve_undo" | "decline_undo", requestedAt: Date) {
-    return updateClearing({ body: { action, entryId, requestedAt } } as never);
-  }
-
-  async function undoRequestedAt(entryId: string) {
-    const view = await overview({ query: { month: "2026-06" } } as never);
-    return view.data.entries.find((entry) => entry.id === entryId)!.clearUndoRequestedAt!;
-  }
-
   beforeEach(async () => {
     actorMembershipId = "member-a";
     await client.exec(`
@@ -220,7 +249,7 @@ describe("bill clearing", () => {
           categoryName: null,
           paidBy: "Member",
           currency: "KHR",
-          amountMinor: 16000,
+          amountMinor: 16_000,
         },
       ]),
       plans: [
@@ -251,7 +280,7 @@ describe("bill clearing", () => {
               fromName: "Admin",
               toMembershipId: "member-a",
               toName: "Member",
-              amountMinor: 16000,
+              amountMinor: 16_000,
             },
           ],
         },
@@ -267,26 +296,28 @@ describe("bill clearing", () => {
         { currency: "KHR", suggestTransfer: [] },
       ]),
     });
-    const view = await overview({ query: { month: "2026-06" } } as never);
-    expect(view.data.entries).toEqual(
+    const view = await overview(mockEvent({ query: { month: "2026-06" } }));
+    expect(responseData(view).entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "bill-a", amountMinor: 9000, clearedAt: expect.any(Date) }),
         expect.objectContaining({
           id: "bill-khr",
-          amountMinor: 16000,
+          amountMinor: 16_000,
           clearedAt: expect.any(Date),
         }),
         expect.objectContaining({ id: "admin-bill", clearedAt: null }),
       ]),
     );
-    expect(view.data.settlement.usd.suggestTransfer).toMatchObject([{ amountMinor: 1000 }]);
-    const result = await settlement({} as never);
-    expect(result.data.usd.members).toContainEqual(
+    expect(responseData(view).settlement.usd.suggestTransfer).toMatchObject([
+      { amountMinor: 1000 },
+    ]);
+    const result = await settlement(mockEvent());
+    expect(responseData(result).usd.members).toContainEqual(
       expect.objectContaining({ membershipId: "member-a", paid: 9000, owed: 3000, balance: 0 }),
     );
-    expect(result.data.usd.suggestTransfer).toMatchObject([{ amountMinor: 1000 }]);
-    expect(result.data.khr.suggestTransfer).toEqual([]);
-    expect((await deleteBill({} as never)).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect(responseData(result).usd.suggestTransfer).toMatchObject([{ amountMinor: 1000 }]);
+    expect(responseData(result).khr.suggestTransfer).toEqual([]);
+    expect((await deleteBill(mockEvent())).status.code).toBe(ApiResponseCode.InvalidRequest);
   });
 
   it("rejects the entire batch if any bill belongs to another payer, is missing, or is a draft", async () => {
@@ -309,10 +340,10 @@ describe("bill clearing", () => {
     expect((await review("bill-a", "approve_undo", usdRequest)).status.code).toBe(
       ApiResponseCode.Forbidden,
     );
-    expect((await settlement({} as never)).data.khr.suggestTransfer).toEqual([]);
+    expect(responseData(await settlement(mockEvent())).khr.suggestTransfer).toEqual([]);
 
     actorMembershipId = "admin-member";
-    expect((await closeMonth({} as never)).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await closeMonth(mockEvent())).status.code).toBe(ApiResponseCode.InvalidRequest);
     expect((await review("bill-a", "approve_undo", new Date(0))).status.code).toBe(
       ApiResponseCode.InvalidRequest,
     );
@@ -322,12 +353,15 @@ describe("bill clearing", () => {
     expect((await review("bill-khr", "decline_undo", khrRequest)).status.code).toBe(
       ApiResponseCode.Success,
     );
-    const result = await settlement({} as never);
+    const result = await settlement(mockEvent());
     expect(
-      result.data.usd.suggestTransfer.reduce((sum, transfer) => sum + transfer.amountMinor, 0),
+      responseData(result).usd.suggestTransfer.reduce(
+        (sum, transfer) => sum + transfer.amountMinor,
+        0,
+      ),
     ).toBe(6000);
-    expect(result.data.khr.suggestTransfer).toEqual([]);
-    expect((await closeMonth({} as never)).status.code).toBe(ApiResponseCode.Success);
+    expect(responseData(result).khr.suggestTransfer).toEqual([]);
+    expect((await closeMonth(mockEvent())).status.code).toBe(ApiResponseCode.Success);
     actorMembershipId = "member-a";
     expect((await clear("bill-a")).status.code).toBe(ApiResponseCode.InvalidRequest);
     expect((await requestUndo("bill-khr")).status.code).toBe(ApiResponseCode.InvalidRequest);
@@ -336,9 +370,10 @@ describe("bill clearing", () => {
   it("protects a cleared bill from template updates", async () => {
     await clear("bill-a");
     const template = {
+      id: "template-a",
       roomId: "room-a",
       currency: "USD" as const,
-      amountMinor: 12000,
+      amountMinor: 12_000,
       paidByMembershipId: "member-a",
       splitEqually: true,
       memberSnapshot: [
@@ -353,19 +388,25 @@ describe("bill clearing", () => {
 
 describe("placeholder room members", () => {
   it("lets an admin update a placeholder inside a transaction", async () => {
-    const result = await updateMember({ body: { nickname: "Dara" } } as never);
+    const result = await updateMember(mockEvent({ body: { nickname: "Dara" } }));
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const members = await list({} as never);
-    expect(members.data.find((member) => member.id === "placeholder-a")?.nickname).toBe("Dara");
+    const members = await list(mockEvent());
+    expect(responseData(members).find((member) => member.id === "placeholder-a")?.nickname).toBe(
+      "Dara",
+    );
   });
 
   it("lets an admin add a member without an account", async () => {
-    const result = await createMember({
-      body: { name: "Dara", email: "Dara@Example.com", phone: "+855 12 345 999" },
-    } as never);
+    const result = await createMember(
+      mockEvent({
+        body: { name: "Dara", email: "Dara@Example.com", phone: "+855 12 345 999" },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const members = await list({} as never);
-    expect(members.data.find((member) => member.id === result.data.id)).toMatchObject({
+    const members = await list(mockEvent());
+    expect(
+      responseData(members).find((member) => member.id === responseData(result).id),
+    ).toMatchObject({
       nickname: "Dara",
       userId: null,
       email: "dara@example.com",
@@ -381,10 +422,10 @@ describe("leaving a room", () => {
       INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 500, '2026-06-10', 'admin-member', 'published', 'admin');
       INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'member-a', 10000);`);
 
-    expect((await leave({} as never)).data).toMatchObject({ ok: true, promotedMembershipId: null });
-    await expect(leave({} as never)).rejects.toMatchObject({ statusCode: 403 });
-    const result = await settlement({} as never);
-    expect(result.data.usd.members).toContainEqual(
+    expect((await leave(mockEvent())).data).toMatchObject({ ok: true, promotedMembershipId: null });
+    await expect(leave(mockEvent())).rejects.toMatchObject({ statusCode: 403 });
+    const result = await settlement(mockEvent());
+    expect(responseData(result).usd.members).toContainEqual(
       expect.objectContaining({ membershipId: "member-a", balance: -500 }),
     );
   });
@@ -394,7 +435,7 @@ describe("leaving a room", () => {
     await client.exec(`UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a';
       INSERT INTO room_memberships (id, room_id, user_id, joined_at) VALUES ('older-account', 'room-a', 'admin', '2026-01-04'), ('newer-account', 'room-a', 'user-b', '2026-01-05');`);
 
-    expect((await leave({} as never)).data).toMatchObject({
+    expect((await leave(mockEvent())).data).toMatchObject({
       promotedMembershipId: "older-account",
     });
     const { rows } = await client.query(
@@ -407,7 +448,7 @@ describe("leaving a room", () => {
     joiningUser.id = "user-a";
     await client.exec("UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a'");
 
-    expect((await leave({} as never)).status.code).toBe(ApiResponseCode.InvalidRequest);
+    expect((await leave(mockEvent())).status.code).toBe(ApiResponseCode.InvalidRequest);
     const { rows } = await client.query(
       "SELECT is_active, left_at FROM room_memberships WHERE id = 'member-a'",
     );
@@ -417,42 +458,48 @@ describe("leaving a room", () => {
 
 describe("joining with a placeholder", () => {
   it("links the existing member when verified email and phone match", async () => {
-    const result = await join({ body: { token: "token" } } as never);
-    expect(result.data.membershipId).toBe("placeholder-a");
-    const members = await list({} as never);
-    expect(members.data.find((member) => member.id === "placeholder-a")?.userId).toBe("user-b");
+    const result = await join(mockEvent({ body: { token: "token" } }));
+    expect(responseData(result).membershipId).toBe("placeholder-a");
+    const members = await list(mockEvent());
+    expect(responseData(members).find((member) => member.id === "placeholder-a")?.userId).toBe(
+      "user-b",
+    );
   });
 
   it("creates a separate member if the phone does not match", async () => {
     joiningUser.phone = "+85599888777";
-    const result = await join({ body: { token: "token" } } as never);
-    expect(result.data.membershipId).not.toBe("placeholder-a");
-    const members = await list({} as never);
-    expect(members.data.find((member) => member.id === "placeholder-a")?.userId).toBeNull();
+    const result = await join(mockEvent({ body: { token: "token" } }));
+    expect(responseData(result).membershipId).not.toBe("placeholder-a");
+    const members = await list(mockEvent());
+    expect(
+      responseData(members).find((member) => member.id === "placeholder-a")?.userId,
+    ).toBeNull();
   });
 
   it("claims a matching placeholder even when email is unverified", async () => {
     joiningUser.emailVerified = false;
-    const result = await join({ body: { token: "token" } } as never);
-    expect(result.data.membershipId).toBe("placeholder-a");
+    const result = await join(mockEvent({ body: { token: "token" } }));
+    expect(responseData(result).membershipId).toBe("placeholder-a");
   });
 
   it("does not claim a placeholder when multiple members match", async () => {
     await client.exec(
       `INSERT INTO room_memberships (id, room_id, nickname, contact_email, contact_phone) VALUES ('placeholder-b', 'room-a', 'Sokha', 'sokha@example.com', '+85512345678')`,
     );
-    const result = await join({ body: { token: "token" } } as never);
-    expect(result.data.membershipId).not.toBe("placeholder-a");
-    expect(result.data.membershipId).not.toBe("placeholder-b");
+    const result = await join(mockEvent({ body: { token: "token" } }));
+    expect(responseData(result).membershipId).not.toBe("placeholder-a");
+    expect(responseData(result).membershipId).not.toBe("placeholder-b");
   });
 
   it("does not merge a placeholder when the account is already a member", async () => {
     joiningUser.id = "user-a";
     try {
-      const result = await join({ body: { token: "token" } } as never);
+      const result = await join(mockEvent({ body: { token: "token" } }));
       expect(result.data).toMatchObject({ membershipId: "member-a", alreadyMember: true });
-      const members = await list({} as never);
-      expect(members.data.find((member) => member.id === "placeholder-a")?.userId).toBeNull();
+      const members = await list(mockEvent());
+      expect(
+        responseData(members).find((member) => member.id === "placeholder-a")?.userId,
+      ).toBeNull();
     } finally {
       joiningUser.id = "user-b";
     }
@@ -461,22 +508,22 @@ describe("joining with a placeholder", () => {
 
 describe("shared room invites", () => {
   it("lets multiple new members preview and join with the same invite", async () => {
-    const first = await join({ body: { token: "token" } } as never);
+    const first = await join(mockEvent({ body: { token: "token" } }));
     expect(first.status.code).toBe(ApiResponseCode.Success);
 
     joiningUser.id = "admin";
-    const preview = await previewInvite({} as never);
+    const preview = await previewInvite(mockEvent());
     expect(preview.status.code).toBe(ApiResponseCode.Success);
     expect(preview.data?.alreadyMember).toBe(false);
 
-    const second = await join({ body: { token: "token" } } as never);
+    const second = await join(mockEvent({ body: { token: "token" } }));
     expect(second.status.code).toBe(ApiResponseCode.Success);
     expect(second.data?.membershipId).not.toBe(first.data?.membershipId);
   });
 
   it("allows accepting the same invite again without duplicating membership", async () => {
-    const first = await join({ body: { token: "token" } } as never);
-    const second = await join({ body: { token: "token" } } as never);
+    const first = await join(mockEvent({ body: { token: "token" } }));
+    const second = await join(mockEvent({ body: { token: "token" } }));
     expect(second.data).toMatchObject({
       membershipId: first.data?.membershipId,
       alreadyMember: true,
@@ -484,9 +531,9 @@ describe("shared room invites", () => {
   });
 
   it("rejects an expired invite even after someone has joined", async () => {
-    await join({ body: { token: "token" } } as never);
+    await join(mockEvent({ body: { token: "token" } }));
     await client.exec("UPDATE invite_links SET expires_at = '2000-01-01'");
-    const result = await join({ body: { token: "token" } } as never);
+    const result = await join(mockEvent({ body: { token: "token" } }));
     expect(result.status).toMatchObject({
       code: ApiResponseCode.InvalidRequest,
       message: "This invite link has expired.",
@@ -494,7 +541,7 @@ describe("shared room invites", () => {
   });
 
   it("revokes used and unused invites when rotating the room link", async () => {
-    await join({ body: { token: "token" } } as never);
+    await join(mockEvent({ body: { token: "token" } }));
     const unused = await inviteUtils.createInviteLink("member-a", "room-a");
     const rotated = await inviteUtils.rotateInviteLink("member-a", "room-a");
 
@@ -510,21 +557,23 @@ describe("shared room invites", () => {
 
 describe("placeholder recurring bills", () => {
   it("materializes a recurring bill paid by a placeholder", async () => {
-    const result = await createCategory({
-      body: {
-        name: "Rent",
-        recurringType: "recurring",
-        currency: "USD",
-        amountMinor: 1200,
-        dayOfMonth: 1,
-        isActive: true,
-        paidByMembershipId: "placeholder-a",
-        memberSnapshot: [{ membershipId: "placeholder-a", weightBps: 10000 }],
-      },
-    } as never);
+    const result = await createCategory(
+      mockEvent({
+        body: {
+          name: "Rent",
+          recurringType: "recurring",
+          currency: "USD",
+          amountMinor: 1200,
+          dayOfMonth: 1,
+          isActive: true,
+          paidByMembershipId: "placeholder-a",
+          memberSnapshot: [{ membershipId: "placeholder-a", weightBps: 10_000 }],
+        },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const view = await overview({ query: { month: "2026-06" } } as never);
-    expect(view.data.entries[0]).toMatchObject({
+    const view = await overview(mockEvent({ query: { month: "2026-06" } }));
+    expect(responseData(view).entries[0]).toMatchObject({
       paidByMembershipId: "placeholder-a",
       amountMinor: 1200,
       status: "published",
@@ -534,12 +583,14 @@ describe("placeholder recurring bills", () => {
 
 describe("merge room members", () => {
   it("lets an admin merge a placeholder into an account-linked member", async () => {
-    const result = await merge({
-      body: { sourceId: "placeholder-a", targetId: "member-a" },
-    } as never);
+    const result = await merge(
+      mockEvent({
+        body: { sourceId: "placeholder-a", targetId: "member-a" },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const members = await list({} as never);
-    expect(members.data.map((member: { id: string }) => member.id)).toEqual(["member-a"]);
+    const members = await list(mockEvent());
+    expect(responseData(members).map((member: { id: string }) => member.id)).toEqual(["member-a"]);
   });
 
   it.each([
@@ -551,13 +602,15 @@ describe("merge room members", () => {
     ]);
     await client.exec(`INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 1000, '2026-06-10', 'placeholder-a', 'published', 'admin');
       INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'placeholder-a', 10000);`);
-    const result = await merge({
-      body: { sourceId: "placeholder-a", targetId: "member-a" },
-    } as never);
+    const result = await merge(
+      mockEvent({
+        body: { sourceId: "placeholder-a", targetId: "member-a" },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const view = await overview({ query: { month: "2026-06" } } as never);
-    const payer = view.data.members.find(
-      (member) => member.id === view.data.entries[0]?.paidByMembershipId,
+    const view = await overview(mockEvent({ query: { month: "2026-06" } }));
+    const payer = responseData(view).members.find(
+      (member) => member.id === responseData(view).entries[0]?.paidByMembershipId,
     );
     expect(payer?.nickname || payer?.userName).toBe(expected);
   });
@@ -569,17 +622,19 @@ describe("merge room members", () => {
     await client.exec(`INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 1000, '2026-06-10', 'placeholder-a', 'published', 'admin');
       INSERT INTO entry_weights (entry_id, membership_id, weight_bps, share_minor)
       VALUES ('bill-a', 'placeholder-a', 5000, ${source ?? "NULL"}), ('bill-a', 'member-a', 5000, ${target ?? "NULL"});`);
-    const result = await merge({
-      body: { sourceId: "placeholder-a", targetId: "member-a" },
-    } as never);
+    const result = await merge(
+      mockEvent({
+        body: { sourceId: "placeholder-a", targetId: "member-a" },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const view = await overview({ query: { month: "2026-06" } } as never);
-    expect(view.data.entries[0]).toMatchObject({
+    const view = await overview(mockEvent({ query: { month: "2026-06" } }));
+    expect(responseData(view).entries[0]).toMatchObject({
       paidByMembershipId: "member-a",
-      weights: [{ membershipId: "member-a", weightBps: 10000, shareMinor: combined }],
+      weights: [{ membershipId: "member-a", weightBps: 10_000, shareMinor: combined }],
     });
     expect(
-      view.data.settlement.usd.members.find((member) => member.membershipId === "member-a")
+      responseData(view).settlement.usd.members.find((member) => member.membershipId === "member-a")
         ?.balance,
     ).toBe(0);
   });
@@ -588,27 +643,30 @@ describe("merge room members", () => {
     await client.exec(`INSERT INTO room_memberships (id, room_id, user_id, nickname, joined_at, left_at, is_active) VALUES ('former-a', 'room-a', 'admin', 'Former', '2026-01-02', '2026-06-30', false);
       INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 600, '2026-06-10', 'former-a', 'published', 'admin');
       INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'member-a', 10000);`);
-    const merged = await merge({
-      body: { sourceId: "placeholder-a", targetId: "member-a" },
-    } as never);
+    const merged = await merge(
+      mockEvent({
+        body: { sourceId: "placeholder-a", targetId: "member-a" },
+      }),
+    );
     expect(merged.status.code).toBe(ApiResponseCode.Success);
-    const result = await settlement({} as never);
-    expect(result.data.usd.members.map((member) => member.membershipId)).toEqual([
+    const result = await settlement(mockEvent());
+    expect(responseData(result).usd.members.map((member) => member.membershipId)).toEqual([
       "former-a",
       "member-a",
     ]);
-    expect(result.data.usd.suggestTransfer).toMatchObject([
+    expect(responseData(result).usd.suggestTransfer).toMatchObject([
       { fromMembershipId: "member-a", toMembershipId: "former-a", amountMinor: 600 },
     ]);
   });
 
   it("retains a merged placeholder if it still has financial activity", async () => {
-    await merge({ body: { sourceId: "placeholder-a", targetId: "member-a" } } as never);
+    await merge(mockEvent({ body: { sourceId: "placeholder-a", targetId: "member-a" } }));
     await client.exec(`INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 100, '2026-06-10', 'placeholder-a', 'published', 'admin');
       INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'member-a', 10000);`);
-    const result = await settlement({} as never);
+    const result = await settlement(mockEvent());
     expect(
-      result.data.usd.members.find((member) => member.membershipId === "placeholder-a")?.balance,
+      responseData(result).usd.members.find((member) => member.membershipId === "placeholder-a")
+        ?.balance,
     ).toBe(100);
   });
 
@@ -616,25 +674,31 @@ describe("merge room members", () => {
     await client.exec(`INSERT INTO room_memberships (id, room_id, user_id, joined_at) VALUES ('admin-member', 'room-a', 'admin', '2026-01-02');
       INSERT INTO entries (id, room_id, currency, amount_minor, date, paid_by_membership_id, status, created_by_user_id) VALUES ('bill-a', 'room-a', 'USD', 100, '2026-06-10', 'placeholder-a', 'published', 'admin');
       INSERT INTO entry_weights (entry_id, membership_id, weight_bps) VALUES ('bill-a', 'placeholder-a', 3333), ('bill-a', 'member-a', 3333), ('bill-a', 'admin-member', 3334);`);
-    const result = await merge({
-      body: { sourceId: "placeholder-a", targetId: "member-a" },
-    } as never);
+    const result = await merge(
+      mockEvent({
+        body: { sourceId: "placeholder-a", targetId: "member-a" },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.InvalidRequest);
-    const members = await list({} as never);
-    expect(members.data.map((member: { id: string }) => member.id)).toContain("placeholder-a");
+    const members = await list(mockEvent());
+    expect(responseData(members).map((member: { id: string }) => member.id)).toContain(
+      "placeholder-a",
+    );
   });
 
   it("preserves recurring payers and combines duplicate template shares", async () => {
     await client.exec(`INSERT INTO categories (id, room_id, name, recurring_type) VALUES ('rent', 'room-a', 'Rent', 'recurring');
       INSERT INTO recurring_templates (id, room_id, category_id, currency, amount_minor, paid_by_membership_id, member_snapshot) VALUES ('template-a', 'room-a', 'rent', 'KHR', 120000, 'placeholder-a', '[{"membershipId":"placeholder-a","weightBps":5000},{"membershipId":"member-a","weightBps":5000}]');`);
-    const result = await merge({
-      body: { sourceId: "placeholder-a", targetId: "member-a" },
-    } as never);
+    const result = await merge(
+      mockEvent({
+        body: { sourceId: "placeholder-a", targetId: "member-a" },
+      }),
+    );
     expect(result.status.code).toBe(ApiResponseCode.Success);
-    const rows = await templates({} as never);
-    expect(rows.data[0]).toMatchObject({
+    const rows = await templates(mockEvent());
+    expect(responseData(rows)[0]).toMatchObject({
       paidByMembershipId: "member-a",
-      memberSnapshot: [{ membershipId: "member-a", weightBps: 10000 }],
+      memberSnapshot: [{ membershipId: "member-a", weightBps: 10_000 }],
     });
   });
 });

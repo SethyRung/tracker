@@ -9,7 +9,7 @@ import {
 describe("money", () => {
   describe("formatMoney", () => {
     it("formats USD with two decimals and thousands separator", () => {
-      expect(formatMoney({ amount_minor: 123456, currency: "USD" })).toBe("$1,234.56");
+      expect(formatMoney({ amount_minor: 123_456, currency: "USD" })).toBe("$1,234.56");
     });
 
     it("formats USD with leading zero cents", () => {
@@ -22,7 +22,7 @@ describe("money", () => {
     });
 
     it("formats KHR with thousands separator and no decimals", () => {
-      expect(formatMoney({ amount_minor: 1234567, currency: "KHR" })).toBe("៛1,234,567");
+      expect(formatMoney({ amount_minor: 1_234_567, currency: "KHR" })).toBe("៛1,234,567");
     });
 
     it("formats KHR zero", () => {
@@ -30,7 +30,7 @@ describe("money", () => {
     });
 
     it("formats negative USD with leading minus", () => {
-      expect(formatMoney({ amount_minor: -123456, currency: "USD" })).toBe("-$1,234.56");
+      expect(formatMoney({ amount_minor: -123_456, currency: "USD" })).toBe("-$1,234.56");
     });
 
     it("formats negative KHR with leading minus (consistent with USD)", () => {
@@ -39,7 +39,7 @@ describe("money", () => {
 
     it("handles very large KHR amounts without float drift", () => {
       // oxlint-disable-next-line no-loss-of-precision
-      const huge = 9007199254740993;
+      const huge = 9_007_199_254_740_993;
       expect(formatMoney({ amount_minor: huge, currency: "KHR" })).toBe(
         `៛${huge.toLocaleString("en-US")}`,
       );

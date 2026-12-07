@@ -54,7 +54,9 @@ export default defineNuxtConfig({
     blob: true,
     db: {
       dialect: "postgresql",
-      driver: process.env.DATABASE_DRIVER as any,
+      driver: (["postgres-js", "node-postgres", "pglite", "neon-http"] as const).find(
+        (driver) => driver === process.env.DATABASE_DRIVER,
+      ),
       casing: "snake_case",
     },
   },

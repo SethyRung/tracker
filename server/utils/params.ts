@@ -1,4 +1,5 @@
-import { getRouterParam, type H3Event } from "h3";
+import { getRouterParam } from "h3";
+import type { H3Event } from "h3";
 
 function requireParam(event: H3Event, name: string, label: string): string {
   const value = getRouterParam(event, name);
