@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
 import { CURRENCIES, type Currency } from "#shared/types/money";
-import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
+import { overviewCsv, summarizeOverviewEntries, type ClearingResult } from "#shared/utils/overview";
 import { splitAmount } from "#shared/utils/settle";
 import type RoomBillForm from "./RoomBillForm.vue";
 
@@ -69,14 +69,12 @@ function buildBreakdown(
     const name = member
       ? member.nickname || member.userName || t("common.member")
       : t("common.former_roommate");
+    const shareMinor = shares.get(weight.membershipId) ?? 0;
     return {
       membershipId: weight.membershipId,
       name,
       isYou: member?.userId != null && member.userId === user.value?.id,
-      formattedShare: formatMoney({
-        amount_minor: shares.get(weight.membershipId) ?? 0,
-        currency: entry.currency,
-      }),
+      formattedShare: formatMoney({ amount_minor: shareMinor, currency: entry.currency }),
     };
   });
 }
@@ -164,12 +162,15 @@ const ledger = computed(() => {
         shortDate: zonedDate.format("MMM D"),
         dateFormatted: zonedDate.format("MMM D, YYYY"),
         impact,
-        badge:
-          entry.status === "draft"
-            ? ({ label: t("common.draft"), color: "warning" } as const)
-            : recurring
-              ? ({ label: t("common.recurring"), color: "success" } as const)
-              : undefined,
+        badge: entry.clearUndoRequestedAt
+          ? ({ label: t("entries.clear_undo_pending"), color: "warning" } as const)
+          : entry.clearedAt
+            ? ({ label: t("entries.bill_cleared"), color: "success" } as const)
+            : entry.status === "draft"
+              ? ({ label: t("common.draft"), color: "warning" } as const)
+              : recurring
+                ? ({ label: t("common.recurring"), color: "success" } as const)
+                : undefined,
       };
     });
 
@@ -196,6 +197,7 @@ const ledger = computed(() => {
     members: result.members as InstanceType<typeof RoomBillForm>["$props"]["members"],
     formerAttendees: result.formerAttendees,
     categories: result.categories,
+    currentMembershipId,
     entries,
     currencies,
     currencyItems: [
@@ -239,9 +241,31 @@ const loadFailed = computed(
 const editing = shallowRef<LedgerEntry | null>(null);
 const formOpen = ref(false);
 const detailOpen = ref(false);
-const detailEntry = shallowRef<LedgerEntry | null>(null);
+const detailEntryId = ref<string | null>(null);
+const detailEntry = computed(() =>
+  ledger.value?.entries.find((entry) => entry.id === detailEntryId.value),
+);
 const entryToRemove = shallowRef<LedgerEntry | null>(null);
 const publishingId = ref<string | null>(null);
+const ledgerMode = ref<"all" | "select" | "review">("all");
+const selectedBillIds = ref<string[]>([]);
+const confirmingClearIds = ref<string[]>([]);
+const savingClear = ref(false);
+
+const selectingBills = computed({
+  get: () => ledgerMode.value === "select",
+  set: (active: boolean | null) => {
+    if (active) ledgerMode.value = "select";
+    else resetClearing();
+  },
+});
+
+const clearConfirmationOpen = computed({
+  get: () => confirmingClearIds.value.length > 0,
+  set: (open: boolean) => {
+    if (!open) confirmingClearIds.value = [];
+  },
+});
 
 const removeOpen = computed({
   get: () => entryToRemove.value !== null,
@@ -260,9 +284,37 @@ function canEdit(entry: LedgerEntry) {
   return (
     !!ledger.value &&
     !ledger.value.monthClosed &&
+    !entry.clearedAt &&
     (isAdmin.value || (entry.status === "published" && entry.createdByUserId === user.value?.id))
   );
 }
+
+function canClear(entry: LedgerEntry) {
+  return (
+    !ledger.value?.monthClosed &&
+    entry.status === "published" &&
+    !entry.clearedAt &&
+    entry.paidByMembershipId === ledger.value?.currentMembershipId
+  );
+}
+
+const canSelectBills = computed(() => ledger.value?.entries.some(canClear));
+const pendingUndoBills = computed(() =>
+  isAdmin.value ? (ledger.value?.entries ?? []).filter((entry) => entry.clearUndoRequestedAt) : [],
+);
+const listedEntries = computed(() => {
+  if (ledgerMode.value === "review") return pendingUndoBills.value;
+  return ledgerMode.value === "select"
+    ? visible.value.entries.filter(canClear)
+    : visible.value.entries;
+});
+const detailCanRequestUndo = computed(
+  () =>
+    !!detailEntry.value?.clearedAt &&
+    !detailEntry.value.clearUndoRequestedAt &&
+    !ledger.value?.monthClosed &&
+    detailEntry.value.paidByMembershipId === ledger.value?.currentMembershipId,
+);
 
 const detailCanPublish = computed(
   () =>
@@ -271,14 +323,18 @@ const detailCanPublish = computed(
     detailEntry.value.status === "draft" &&
     !ledger.value?.monthClosed,
 );
+const detailCanClear = computed(() => !!detailEntry.value && canClear(detailEntry.value));
 const detailCanEdit = computed(() => !!detailEntry.value && canEdit(detailEntry.value));
 const detailCanEditTemplate = computed(
   () => !!detailEntry.value && isAdmin.value && detailEntry.value.recurring,
 );
 const detailHasActions = computed(
-  () => detailCanPublish.value || detailCanEdit.value || detailCanEditTemplate.value,
+  () =>
+    detailCanClear.value ||
+    detailCanPublish.value ||
+    detailCanEdit.value ||
+    detailCanEditTemplate.value,
 );
-
 let pendingDetailAction: (() => void) | null = null;
 let detailActionTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -289,7 +345,7 @@ function flushDetailAction() {
   }
   const run = pendingDetailAction;
   pendingDetailAction = null;
-  if (!run && !detailOpen.value) detailEntry.value = null;
+  if (!run && !detailOpen.value) detailEntryId.value = null;
   run?.();
 }
 
@@ -300,8 +356,21 @@ function runAfterDetailCloses(action: () => void) {
 }
 
 function openDetail(entry: LedgerEntry) {
-  detailEntry.value = entry;
+  if (ledgerMode.value === "select") {
+    const selected = selectedBillIds.value;
+    selectedBillIds.value = selected.includes(entry.id)
+      ? selected.filter((id) => id !== entry.id)
+      : [...selected, entry.id];
+    return;
+  }
+  detailEntryId.value = entry.id;
   detailOpen.value = true;
+}
+
+function confirmSingleClear(entry: LedgerEntry) {
+  runAfterDetailCloses(() => {
+    confirmingClearIds.value = [entry.id];
+  });
 }
 
 function addBill() {
@@ -393,6 +462,54 @@ async function onMutated() {
   await refresh();
 }
 
+type ClearingAction =
+  | { action: "clear"; entryIds: string[] }
+  | { action: "request_undo"; entryId: string }
+  | { action: "approve_undo" | "decline_undo"; entryId: string; requestedAt: string };
+
+async function saveClearing(body: ClearingAction) {
+  if (savingClear.value) return;
+  savingClear.value = true;
+  try {
+    const res = await $fetch(`/api/rooms/${props.room.id}/entries/clearing`, {
+      method: "PATCH",
+      body,
+    });
+    if (!isSuccessResponse<boolean | ClearingResult>(res)) throw new Error(res.status.message);
+    const batch =
+      typeof res.data !== "boolean" &&
+      body.action === "clear" &&
+      confirmingClearIds.value === body.entryIds
+        ? res.data
+        : null;
+    if (batch) resetClearing();
+    await onMutated();
+    toast.add({
+      title: t(batch?.bills.length ? "settlement.cleared_bills" : "common.saved"),
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      title: t("common.could_not_save"),
+      description: getErrorMessage(error, t("common.try_again")),
+      color: "error",
+    });
+  } finally {
+    savingClear.value = false;
+  }
+}
+
+function reviewUndo(entry: LedgerEntry, action: "approve_undo" | "decline_undo") {
+  if (!entry.clearUndoRequestedAt) return;
+  return saveClearing({ action, entryId: entry.id, requestedAt: entry.clearUndoRequestedAt });
+}
+
+function resetClearing() {
+  ledgerMode.value = "all";
+  selectedBillIds.value = [];
+  confirmingClearIds.value = [];
+}
+
 function clearFilters() {
   Object.assign(filters, { currency: "all", categoryId: "all", search: "" });
 }
@@ -423,9 +540,10 @@ watch(
       return;
     }
     clearFilters();
+    resetClearing();
     formOpen.value = false;
     detailOpen.value = false;
-    detailEntry.value = null;
+    detailEntryId.value = null;
     entryToRemove.value = null;
     editing.value = null;
   },
@@ -434,9 +552,10 @@ watch(
 
 watch(selectedMonth, () => {
   clearFilters();
+  resetClearing();
   formOpen.value = false;
   detailOpen.value = false;
-  detailEntry.value = null;
+  detailEntryId.value = null;
   entryToRemove.value = null;
   if (open.value) void refresh();
 });
@@ -446,9 +565,10 @@ watch(
   () => {
     selectedMonth.value = monthKey();
     clearFilters();
+    resetClearing();
     formOpen.value = false;
     detailOpen.value = false;
-    detailEntry.value = null;
+    detailEntryId.value = null;
     entryToRemove.value = null;
     if (open.value) void refresh();
   },
@@ -556,6 +676,7 @@ onBeforeUnmount(() => {
         </div>
 
         <UInput
+          v-if="ledgerMode !== 'review'"
           v-model="filters.search"
           type="search"
           icon="i-lucide-search"
@@ -567,7 +688,7 @@ onBeforeUnmount(() => {
         />
 
         <UTabs
-          v-if="ledger && ledger.currencies.length > 1"
+          v-if="ledger && ledger.currencies.length > 1 && ledgerMode !== 'review'"
           v-model="filters.currency"
           :items="ledger.currencyItems"
           :content="false"
@@ -581,7 +702,10 @@ onBeforeUnmount(() => {
           }"
         />
 
-        <div v-if="ledger" class="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
+        <div
+          v-if="ledger && ledgerMode !== 'review'"
+          class="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
+        >
           <UButton
             v-for="item in ledger.categoryItems"
             :key="item.id"
@@ -591,6 +715,35 @@ onBeforeUnmount(() => {
             size="sm"
             class="min-h-9 shrink-0 rounded-full px-3"
             @click="filters.categoryId = item.id"
+          />
+        </div>
+
+        <div v-if="ledger && !ledger.monthClosed" class="flex flex-wrap items-center gap-2">
+          <UToggle
+            v-if="ledgerMode !== 'review' && (canSelectBills || selectingBills)"
+            v-model="selectingBills"
+            :label="$t('entries.select_bills_to_clear')"
+            icon="i-lucide-list-checks"
+            color="neutral"
+            variant="outline"
+            class="min-h-11"
+          />
+          <UButton
+            v-if="ledgerMode === 'all' && pendingUndoBills.length"
+            :label="$t('entries.clear_undo_requests', pendingUndoBills.length)"
+            color="neutral"
+            variant="outline"
+            class="min-h-11"
+            @click="ledgerMode = 'review'"
+          />
+          <UButton
+            v-if="ledgerMode === 'review'"
+            :label="$t('common.back')"
+            icon="i-lucide-chevron-left"
+            color="neutral"
+            variant="ghost"
+            class="min-h-11"
+            @click="resetClearing"
           />
         </div>
 
@@ -625,13 +778,16 @@ onBeforeUnmount(() => {
         </ul>
 
         <ul
-          v-else-if="visible.entries.length"
+          v-else-if="listedEntries.length"
           class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
         >
-          <li v-for="entry in visible.entries" :key="entry.id">
+          <li v-for="entry in listedEntries" :key="entry.id">
             <button
               type="button"
               class="flex min-h-18 w-full items-center gap-2.5 px-3 py-2.5 text-start hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-elevated sm:gap-3"
+              :aria-pressed="
+                ledgerMode === 'select' ? selectedBillIds.includes(entry.id) : undefined
+              "
               @click="openDetail(entry)"
             >
               <span
@@ -675,7 +831,17 @@ onBeforeUnmount(() => {
                 </span>
               </span>
 
-              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" />
+              <UIcon
+                v-if="ledgerMode === 'select'"
+                :name="
+                  selectedBillIds.includes(entry.id)
+                    ? 'i-lucide-square-check-big'
+                    : 'i-lucide-square'
+                "
+                class="size-5 shrink-0"
+                :class="selectedBillIds.includes(entry.id) ? 'text-primary' : 'text-muted'"
+              />
+              <UIcon v-else name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" />
             </button>
           </li>
         </ul>
@@ -686,9 +852,15 @@ onBeforeUnmount(() => {
           </div>
           <div class="space-y-1">
             <p class="text-sm font-semibold text-highlighted">
-              {{ $t(hasActiveFilter ? "common.no_results" : "common.no_bills_this_month") }}
+              {{
+                $t(
+                  hasActiveFilter || ledgerMode !== "all"
+                    ? "common.no_results"
+                    : "common.no_bills_this_month",
+                )
+              }}
             </p>
-            <p class="text-xs text-muted">
+            <p v-if="ledgerMode !== 'review'" class="text-xs text-muted">
               {{
                 $t(
                   hasActiveFilter
@@ -701,7 +873,7 @@ onBeforeUnmount(() => {
             </p>
           </div>
           <UButton
-            v-if="hasActiveFilter"
+            v-if="hasActiveFilter && ledgerMode !== 'review'"
             :label="$t('common.clear_filters')"
             color="neutral"
             variant="outline"
@@ -713,6 +885,7 @@ onBeforeUnmount(() => {
 
       <UDrawer
         v-model:open="detailOpen"
+        :dismissible="!savingClear"
         handle-only
         fixed
         :ui="{
@@ -757,19 +930,64 @@ onBeforeUnmount(() => {
                 :key="row.membershipId"
                 class="flex items-center justify-between gap-3 text-sm tabular-nums"
               >
-                <span class="min-w-0 truncate font-medium text-highlighted">
+                <span class="min-w-0 font-medium wrap-anywhere text-highlighted">
                   {{ row.name }}
                   <span v-if="row.isYou" class="font-normal text-muted">{{
                     $t("common.you_2")
                   }}</span>
                 </span>
-                <span class="shrink-0 font-medium text-toned">
-                  {{ row.formattedShare }}
-                </span>
+                <span class="shrink-0 font-medium text-toned">{{ row.formattedShare }}</span>
               </div>
             </div>
 
+            <div
+              v-if="
+                !ledger?.monthClosed && (detailEntry.clearUndoRequestedAt || detailCanRequestUndo)
+              "
+              class="space-y-2"
+            >
+              <template v-if="detailEntry.clearUndoRequestedAt">
+                <p class="text-sm text-muted">{{ $t("entries.clear_undo_waiting") }}</p>
+                <div v-if="isAdmin" class="flex flex-wrap justify-end gap-2">
+                  <UButton
+                    :label="$t('entries.decline_undo')"
+                    color="neutral"
+                    variant="outline"
+                    class="min-h-11"
+                    :disabled="savingClear"
+                    @click="reviewUndo(detailEntry, 'decline_undo')"
+                  />
+                  <UButton
+                    :label="$t('entries.approve_undo')"
+                    class="min-h-11"
+                    :disabled="savingClear"
+                    @click="reviewUndo(detailEntry, 'approve_undo')"
+                  />
+                </div>
+              </template>
+              <UButton
+                v-else
+                :label="$t('entries.request_clear_undo')"
+                color="neutral"
+                variant="outline"
+                block
+                class="min-h-11"
+                :loading="savingClear"
+                @click="saveClearing({ action: 'request_undo', entryId: detailEntry.id })"
+              />
+            </div>
+
             <div v-if="detailHasActions" class="divide-y divide-default border-t border-default">
+              <button
+                v-if="detailCanClear"
+                type="button"
+                class="flex min-h-12 w-full items-center gap-3 text-start text-sm font-medium text-highlighted hover:bg-muted"
+                @click="confirmSingleClear(detailEntry)"
+              >
+                <UIcon name="i-lucide-circle-check" class="size-4.5 shrink-0 text-toned" />
+                <span>{{ $t("entries.clear_bill") }}</span>
+              </button>
+
               <button
                 v-if="detailCanPublish"
                 type="button"
@@ -821,6 +1039,14 @@ onBeforeUnmount(() => {
         </template>
       </UDrawer>
 
+      <RemoveModal
+        v-model:open="clearConfirmationOpen"
+        :title="$t('entries.clear_bill_count', confirmingClearIds.length)"
+        :description="$t('entries.clear_bill_description')"
+        :confirm-label="$t('entries.clear_bill_count', confirmingClearIds.length)"
+        :on-delete="() => saveClearing({ action: 'clear', entryIds: confirmingClearIds })"
+      />
+
       <RoomBillForm
         v-model:open="formOpen"
         :room-id="room.id"
@@ -847,8 +1073,18 @@ onBeforeUnmount(() => {
       />
     </template>
 
-    <template v-if="!ledger?.monthClosed" #footer>
+    <template v-if="!ledger?.monthClosed && ledgerMode !== 'review'" #footer>
       <UButton
+        v-if="selectingBills"
+        :label="$t('entries.clear_bill_count', selectedBillIds.length)"
+        size="lg"
+        block
+        class="mx-auto min-h-12 max-w-xl"
+        :disabled="!selectedBillIds.length"
+        @click="confirmingClearIds = selectedBillIds"
+      />
+      <UButton
+        v-else
         icon="i-lucide-plus"
         :label="$t('common.add_bill')"
         size="lg"

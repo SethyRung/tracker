@@ -44,31 +44,37 @@ async function onConfirm() {
     </template>
 
     <template #body>
-      <p class="text-toned">
-        {{ props.description ?? $t("common.this_data_will_be_permanently_removed_from_the_room") }}
-      </p>
+      <slot name="body">
+        <p class="text-toned">
+          {{
+            props.description ?? $t("common.this_data_will_be_permanently_removed_from_the_room")
+          }}
+        </p>
+      </slot>
     </template>
 
     <template #footer>
-      <UButton
-        :label="props.confirmLabel ?? $t('common.delete')"
-        block
-        size="lg"
-        :loading="busy"
-        class="min-h-11"
-        @click="onConfirm"
-      />
+      <slot name="footer">
+        <UButton
+          :label="props.confirmLabel ?? $t('common.delete')"
+          block
+          size="lg"
+          :loading="busy"
+          class="min-h-11"
+          @click="onConfirm"
+        />
 
-      <UButton
-        :label="$t('common.cancel')"
-        color="neutral"
-        variant="ghost"
-        block
-        size="lg"
-        :disabled="busy"
-        class="min-h-11"
-        @click="open = false"
-      />
+        <UButton
+          :label="$t('common.cancel')"
+          color="neutral"
+          variant="ghost"
+          block
+          size="lg"
+          :disabled="busy"
+          class="min-h-11"
+          @click="open = false"
+        />
+      </slot>
     </template>
   </UDrawer>
 </template>
