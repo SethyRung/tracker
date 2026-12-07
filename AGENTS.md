@@ -28,7 +28,7 @@ Tracker is a multi-room household bill tracker built with Nuxt 4, Nuxt UI, Bette
 - Use `Asia/Phnom_Penh` for display dates, day keys, and `YYYY-MM` month keys.
 - Only the payer can clear a published bill or request an undo. A room admin reviews undo requests. Cleared bills stay in spending history and stop contributing to outstanding balances. Closed months block bill writes.
 - Category types are `unlimited`, `once` (one bill per month), and `recurring` (one template per category). New bills and materialized recurring bills are published even though the schema defaults to draft.
-- The scheduled recurring task runs at 00:00 Cambodia time and materializes bills on the first day of the month. Creating an active recurring template also materializes the current month.
+- The scheduled recurring task runs at 07:00 Cambodia time on the first day of each month. Creating an active recurring template also materializes the current month.
 
 ## Authentication and email
 

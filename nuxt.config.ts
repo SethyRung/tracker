@@ -66,7 +66,7 @@ export default defineNuxtConfig({
       tasks: true,
     },
     scheduledTasks: {
-      "0 17 * * *": ["recurring:materialize"],
+      "0 0 1 * *": ["recurring:materialize"],
       "0 18 * * *": ["rooms:purge"],
     },
   },
