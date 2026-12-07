@@ -1,66 +1,59 @@
 # Tracker
 
-Multi-tenant household bill tracker. Each "room" is an independent household with its own members, categories, bills, payments, and ledger. Sign up, create or join a room, invite roommates, log bills and ad-hoc payments, split by per-entry attendees and shares, settle up at month-end with minimum-transfer suggestions.
+Tracker helps households split bills and settle up. One account can join several rooms, each with its own members, categories, and ledger. The app is mobile-first, uses a light theme, and is available in English and Khmer.
 
-USD and KHR tracked separately — two parallel ledgers, never converted.
+## What you can do
 
-Agent notes: [AGENTS.md](./AGENTS.md). Theme: [DESIGN.md](./DESIGN.md).
+- Create or join a room and invite roommates with a link.
+- Record one payer per bill, choose the attendees, and split the total equally or enter custom amounts.
+- Set up recurring bills that post automatically at the start of the month.
+- Clear one or more bills you paid during an open month. The ledger keeps the bills in spending history and shows suggested transfers for the cleared batch. Room admins review undo requests.
+- Download the ledger as CSV, or share or download a PNG of the cleared bills and suggested transfers.
+- Close a month as a room admin to save a settlement snapshot. USD and KHR have separate balances and transfers. Dates and month boundaries use Cambodia time.
+- Use Food Pick to watch the room's spin and see the latest pick. Room admins manage the dish list and spin the wheel.
 
-## Stack
+## Run locally
 
-- [Nuxt 4](https://nuxt.com) + [Nuxt UI](https://ui.nuxt.com) + Tailwind CSS v4
-- [Better-Auth](https://better-auth.com) — email + password, sessions, email verification, password reset
-- [Neon](https://neon.tech) serverless Postgres
-- [NuxtHub](https://hub.nuxt.com) hosting
-- [Zod](https://zod.dev) for validation
-- [Vitest](https://vitest.dev) with [Nuxt test utils](https://nuxt.com/docs/getting-started/testing) (`unit` and `nuxt` projects)
-- [oxlint](https://oxlint.rs) + [oxfmt](https://oxc.rs/docs/guide/format.html) for lint + format
-- [Bun](https://bun.sh) package manager
-
-## Quick Facts
-
-- **Multi-tenant**: one user belongs to one room at a time. Each room is an independent household.
-- **Money**: stored as `amount_minor` integer (BIGINT in Postgres). No floats. USD in cents, KHR no subunit.
-- **Currencies**: USD `$1,234.56` · KHR `៛1,234,567`. Never converted; settled in two parallel ledgers.
-- **Time**: stored UTC, displayed in `Asia/Phnom_Penh`.
-- **Entry dates**: any historical date allowed.
-- **Unified split model**: every entry uses the same split logic — pick attendees (default all) → set shares (default `100/N` equal). User-editable per entry.
-- **Categories**: pure labels for filtering/reporting (Rent, Utilities, Food, Supplies pre-seeded). They do **not** carry split rules.
-- **Month lifecycle**: open → admin-closes. Closed months lock edits and snapshot settlement.
-- **Recurring bills**: templates auto-materialize as published entries on the 1st of each month (and immediately when a template is created mid-month).
-- **Settlement**: minimum-transfer algorithm per (room, month, currency). Two side-by-side panels (USD + KHR).
-- **Roles**: Admin + Member. Admin auto-succeeds to oldest active member on departure.
-- **Splits**: an entry is split purely by the per-entry attendee weights. No tenure pro-rating.
-- **Auth**: email + password with email verification (sent on sign-up but does not block login), password reset, 30-day sliding session cookies.
-- **Out of scope (v1)**: audit log, notifications, data export, account deletion, receipts, multi-admin, currency conversion.
-
-## Development
+Install Bun and Docker with Compose. Copy the sample environment file for a fresh checkout.
 
 ```bash
-bun install
-bun run dev          # http://localhost:3000
-bun run test         # vitest (all projects)
-bun run test:unit    # unit tests only
-bun run test:nuxt    # nuxt-env tests
-bun run typecheck    # nuxt typecheck
-bun run lint         # oxlint
-bun run fmt:check    # oxfmt --check
+cp .env.example .env
 ```
 
-Requires Bun and a `DATABASE_URL` env var pointing at Neon.
+Set `NUXT_BETTER_AUTH_SECRET` to a random secret of at least 32 characters. The sample database URL matches the Docker Compose Postgres service. Leave `BLOB_STORE_ID` and `BLOB_READ_WRITE_TOKEN` unset to use local file storage. Set `NUXT_RESEND_API_KEY` and `NUXT_RESEND_FROM_EMAIL` to enable invite and password reset emails, or remove the sample values to skip delivery.
 
-With `DATABASE_DRIVER=neon-http`, ordinary queries use HTTP. Room joins, member updates, and
-member merges use `withDbTransaction`, which opens a Neon WebSocket connection for the transaction
-and closes it when the operation finishes. Local Postgres uses its configured transaction driver.
-
-## Repository Layout
-
-```
-app/         Nuxt 4 client (pages, layouts, components, composables)
-server/      Nitro server (api routes, middleware, utils)
-DESIGN.md    Theme spec (olive-green primary, Geist type, pixel-letter details)
-AGENTS.md    Repo notes for AI agents
-.agents/     Project-local Pi skills
+```bash
+docker compose up -d postgres
+bun install --frozen-lockfile
+bun run db:migrate
+bun run dev
 ```
 
-See [AGENTS.md](./AGENTS.md) for gotchas and conventions (money as integer, Nuxt 4 compat flags, the build-time `hub:db` virtual-module gotcha, etc.).
+Open [http://localhost:3000](http://localhost:3000) and create an account. Set `NUXT_PUBLIC_SITE_URL` to your app's origin if you use a different address.
+
+## Development commands
+
+| Command                                | Purpose                               |
+| -------------------------------------- | ------------------------------------- |
+| `bun run lint`                         | Run Oxlint                            |
+| `bun run typecheck`                    | Check Nuxt and TypeScript types       |
+| `bunx vitest run`                      | Run the test suite once               |
+| `bunx vitest run --project unit money` | Run the money unit tests              |
+| `bun run test`                         | Watch tests during development        |
+| `bun run fmt:check`                    | Check formatting with Oxfmt           |
+| `bun run db:generate`                  | Generate a NuxtHub migration          |
+| `bun run db:migrate`                   | Apply migrations to the configured DB |
+
+Local development uses `DATABASE_DRIVER=postgres-js`. With Neon, `DATABASE_DRIVER=neon-http` uses HTTP for regular queries and a WebSocket connection for transactions through `withDbTransaction`.
+
+## Project layout
+
+| Path         | Contents                                                       |
+| ------------ | -------------------------------------------------------------- |
+| `app/`       | Nuxt pages, Nuxt UI components, composables, and styling       |
+| `server/`    | Nitro APIs, database schema and migrations, scheduled tasks    |
+| `shared/`    | Money, splitting, settlement, and other shared types and logic |
+| `i18n/`      | English and Khmer translations                                 |
+| `test/unit/` | Vitest unit and API tests                                      |
+
+Repository conventions are in [AGENTS.md](./AGENTS.md). UI guidance is in [DESIGN.md](./DESIGN.md).

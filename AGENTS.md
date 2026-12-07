@@ -1,78 +1,53 @@
-# AGENTS.md — Tracker
+# AGENTS.md
 
-Multi-tenant household bill tracker. Nuxt 4 (`app/` client, `server/` Nitro) + @nuxt/ui, Postgres (local Docker / Neon prod), Better-Auth, Drizzle via NuxtHub.
+Tracker is a multi-room household bill tracker built with Nuxt 4, Nuxt UI, Better Auth, and Drizzle on Postgres. For local setup, see [README.md](./README.md).
 
-Theme: `DESIGN.md`. Do not change `future.compatibilityVersion: 4` or `compatibilityDate` in `nuxt.config.ts`.
+## Working in this repo
 
-## UI priorities
+- Build mobile-first for users coming from mobile apps. Support light mode only. Screen reader support is out of scope for now.
+- Keep the room dashboard at `app/pages/rooms/[id].vue`. Use Nuxt UI fullscreen modals and drawers for actions within a room.
+- Check the active theme in `app/app.config.ts` and `app/assets/css/main.css`. Use `color: "success"` for success toasts. Follow the UI guidance in [DESIGN.md](./DESIGN.md).
+- Update English and Khmer together in `i18n/locales/`. Reuse existing `common` keys for shared copy.
+- Preserve existing worktree edits. Keep changes focused, reuse existing code, and comment only when the reason is hard to infer.
+- Ask before adding dependencies or introducing pages, APIs, or tables outside the task scope. Omit author trailers from commit messages.
+- Keep `future.compatibilityVersion` and `compatibilityDate` in `nuxt.config.ts` unchanged.
 
-- Design mobile-first because our target users come from mobile apps.
-- Support light mode only.
-- Screen reader support is out of scope for now.
+## Routes and data access
 
-## Setup
+- Both the dashboard route and room APIs use the `id` param. Server handlers under `server/api/rooms/[id]/` use `getRoomId(event)` with `requireRoomContext` or `requireRoomAdmin`. Return `createResponse` with an `ApiResponseCode`.
+- One account can belong to several rooms. `app/middleware/02.room.global.ts` uses `resolveRoomLanding` to route signed-in users from `/` to onboarding, their only room, or the room list. It also sends members with zero active rooms from `/rooms` to onboarding.
+- Put isomorphic helpers in `shared/` and database-backed code in `server/utils/`. Define Zod schemas in the API route or form that uses them.
+- Import `db` and `schema` from `@nuxthub/db`. Older code also uses `hub:db` aliases. Import Better Auth tables from `#auth/schema`.
+- Keep SQL columns in snake_case and TypeScript properties in camelCase. Generate and apply migrations from `server/db/schema.ts` through NuxtHub. Migration files live in `server/db/migrations/postgresql/`.
+- Use `withDbTransaction` for atomic room writes. For writes that can race month closure, follow the existing `lockRoomForMonthWrites` and `closedMonthResponse` pattern.
+
+## Billing invariants
+
+- Store and settle integer minor units. USD uses cents and KHR uses whole riel. Settle each currency separately. Drizzle and API payloads use `amountMinor`, while `shared/types/money.ts` uses `amount_minor`.
+- Each bill has one payer and its own attendee snapshot in `entry_weights`. Equal splits distribute remainder units deterministically. Custom `shareMinor` values must sum to the bill total. Keep `weightBps` totals at 10,000 and support older snapshots that store weights alone.
+- Use `Asia/Phnom_Penh` for display dates, day keys, and `YYYY-MM` month keys.
+- Only the payer can clear a published bill or request an undo. A room admin reviews undo requests. Cleared bills stay in spending history and stop contributing to outstanding balances. Closed months block bill writes.
+- Category types are `unlimited`, `once` (one bill per month), and `recurring` (one template per category). New bills and materialized recurring bills are published even though the schema defaults to draft.
+- The scheduled recurring task runs at 00:00 Cambodia time and materializes bills on the first day of the month. Creating an active recurring template also materializes the current month.
+
+## Authentication and email
+
+- Use `routeRules` for guest and signed-in routes. Leave `app/middleware/01.auth.global.ts` as the ordering shim.
+- Better Auth uses email and password. Email verification is disabled. Configuration lives in `server/auth.config.ts` and `app/auth.config.ts`. Keep request-time database access in server auth configuration dynamic where practical.
+- `server/utils/email.ts` logs a warning and skips delivery when `NUXT_RESEND_API_KEY` is unset.
+
+## Checks
 
 ```bash
-bun install
-docker compose up -d postgres     # :5432
-cp .env.example .env              # DATABASE_URL, NUXT_BETTER_AUTH_SECRET, Resend
-bun run dev                       # http://localhost:3000
+bun run lint
+bun run typecheck
+bunx vitest run
+bunx vitest run --project unit money
+bun run fmt:check
 ```
 
-Bun required. `DATABASE_URL` + `DATABASE_DRIVER` feed `hub.db` in `nuxt.config.ts`. Local: `DATABASE_DRIVER=postgres-js`. Neon: `serverless`.
+Use Oxlint and Oxfmt. Formatting uses two spaces, double quotes, semicolons, trailing commas, and a 100-column print width.
 
-## Commands
+Keep tests in the globs defined in `vitest.config.ts`. Unit tests go directly in `test/unit/`. The Nuxt test project stubs `bun:test`. Use Vitest imports in unit and E2E tests. The `bun run test` scripts start the watch runner.
 
-```bash
-bun run lint && bun run typecheck && bunx vitest run   # before push
-bunx vitest run --project unit money                   # one file
-bun run db:generate | db:migrate | db:drop             # NuxtHub CLI, not drizzle-kit directly
-```
-
-`bun run test` / `test:unit` / `test:nuxt` are **watch**. No `test:e2e` script. No CI.
-
-Lint is oxlint (`typescript` + `vue`; `@typescript-eslint/no-explicit-any` is **off**). Format is oxfmt (2-space, semicolons, double quotes, trailing commas, printWidth 100).
-
-## Layout agents get wrong
-
-- Pages: `/rooms/[roomId]/...` (param **`roomId`**). API: `/api/rooms/[id]/...` (param **`id`**, use `getRoomId(event)`).
-- Users can belong to **many** rooms. `app/middleware/02.room.global.ts` uses `resolveRoomLanding` to send signed-in users from `/` to onboarding for zero active rooms, the dashboard for one, or `/rooms` for several. It also redirects signed-in users from `/rooms` to onboarding when they have zero active rooms.
-- `shared/` = isomorphic pure helpers. `server/utils/` = db-backed. **No `shared/schemas/`** — Zod is inline in each API route and form.
-- Room-scoped APIs: `requireRoomContext` / `requireRoomAdmin`. Return `createResponse` + `ApiResponseCode`, not raw bodies.
-
-## Database
-
-- No `drizzle.config.ts`. Schema: `server/db/schema.ts`. Migrations: `server/db/migrations/postgresql/` via `nuxt-hub db generate/migrate`.
-- Prefer `import { db, schema } from "@nuxthub/db"`. Aliases `hub:db` / `hub:db:schema` exist; some older utils still use them.
-- `hub.db.casing` and `auth.schema.casing` are `snake_case`. JS fields camelCase (`amountMinor`); SQL columns snake_case (`amount_minor`).
-- Auth tables: `import { user } from "#auth/schema"`.
-- `server/auth.config.ts` is jiti-loaded during module setup. Static `hub:db` imports work as of `@nuxtjs/better-auth` 0.3.3 (Nuxt aliases are passed through), but keep request-time db access dynamic where practical.
-
-## Domain
-
-- **Money**: integer minor units. Never floats. Never convert USD↔KHR — two parallel ledgers. Drizzle/API: `amountMinor`. `shared/types/money.ts` uses `amount_minor`.
-- **Weights**: integer bps, 10000 = 100%, must sum to 10000. Splits are per-entry `entry_weights` only — not membership `sharePercentBps`.
-- **Time**: month keys and display in `Asia/Phnom_Penh`. Month key `YYYY-MM`.
-- **Entries** are the unified bill/payment model (no payments table). Schema default is `draft`; create + materialize force `published`. Closed months reject writes (`assertMonthOpenForDate`).
-- **Categories** `recurringType`: `unlimited` | `once` (one entry/month) | `recurring` (templates only on these; one template per category).
-- **Recurring**: cron `0 17 * * *` = 00:00 ICT. Task no-ops unless ICT day-of-month is 1. Inserts **published** entries — helpers are named `*Draft*` but `status` is `"published"`. Creating an active template also materializes the current month.
-
-## Auth & email
-
-- Better-Auth via `@nuxtjs/better-auth`. Email+password; email verification is disabled (`requireEmailVerification: false`, no verification emails sent, and no `emailVerified` gates on invites or room deletion). Config: `server/auth.config.ts` + `app/auth.config.ts`.
-- Protect with `routeRules` (`auth: "guest"` vs `"user"`). `app/middleware/01.auth.global.ts` is a no-op ordering shim — don't add new auth middleware files.
-- Redirects: login → `/sign-in`; logout, authenticated, and guest → `/`.
-- Resend: if `NUXT_RESEND_API_KEY` is unset, `server/utils/email.ts` **warns and skips**. Do not assume send throws.
-
-## Testing
-
-- `unit`: `test/unit/*.{test,spec}.ts` (**not recursive**). `e2e`: `test/e2e/*` (no dir). `nuxt`: `test/nuxt/**` (no dir, 0 tests).
-- The `nuxt` project aliases `bun:test` → `test/stubs/bun-test.ts`. Don't import `bun:test` in `unit`/`e2e`.
-
-## Don't
-
-- Float money or convert USD↔KHR.
-- Add a dependency, or scaffold pages/API/tables outside existing scope, without asking.
-- Write tests outside the vitest globs above.
-
-Project skills: `.agents/skills/` (`nuxt-ui`, `nuxt-better-auth`, `agent-browser`).
+When changing authentication, load the checked-in [Better Auth skill](./.agents/skills/nuxt-better-auth/SKILL.md).
