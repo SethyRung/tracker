@@ -133,7 +133,7 @@ const recentActivities = computed(() => {
 
   const categories = new Map(result.categories.map((item) => [item.id, item.name]));
   const members = new Map(result.members.map((item) => [item.id, item]));
-  const settlementMembers = result.members.map((item) => ({
+  const settlementMembers = [...result.members, ...result.formerAttendees].map((item) => ({
     id: item.id,
     joinedAt: new Date(item.joinedAt),
     leftAt: item.leftAt ? new Date(item.leftAt) : null,
@@ -161,9 +161,9 @@ const recentActivities = computed(() => {
     let impact: { text: string; positive: boolean } | null = null;
     if (userBalance && userBalance.net > 0) {
       impact = { text: `+ ${formatCurrency(userBalance.net, entry.currency)}`, positive: true };
-    } else if (userBalance && userBalance.owed > 0) {
+    } else if (userBalance && userBalance.net < 0) {
       impact = {
-        text: `${t("common.your_share")} ${formatCurrency(userBalance.owed, entry.currency)}`,
+        text: `${t("common.your_share")} ${formatCurrency(-userBalance.net, entry.currency)}`,
         positive: false,
       };
     }

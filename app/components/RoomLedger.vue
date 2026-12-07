@@ -141,9 +141,9 @@ const ledger = computed(() => {
           text: `+${formatMoney({ amount_minor: userBalance.net, currency: entry.currency })}`,
           positive: true,
         };
-      } else if (userBalance && userBalance.owed > 0) {
+      } else if (userBalance && userBalance.net < 0) {
         impact = {
-          text: `${t("common.your_share")} ${formatMoney({ amount_minor: userBalance.owed, currency: entry.currency })}`,
+          text: `${t("common.your_share")} ${formatMoney({ amount_minor: -userBalance.net, currency: entry.currency })}`,
           positive: false,
         };
       }
@@ -365,9 +365,12 @@ async function onRemoveEntry(close: () => void) {
   const entry = entryToRemove.value;
   if (!entry || !canEdit(entry)) return;
   try {
-    const res = await $fetch(`/api/rooms/${props.room.id}/entries/${entry.id}`, {
-      method: "DELETE",
-    });
+    const res = await $fetch<ApiResponse<boolean>>(
+      `/api/rooms/${props.room.id}/entries/${entry.id}`,
+      {
+        method: "DELETE",
+      },
+    );
     if (!isSuccessResponse(res)) throw new Error(res.status.message);
     close();
     await onMutated();

@@ -5,6 +5,7 @@ export interface SettlementEntry {
   amountMinor: number;
   paidByMembershipId: string;
   splitEqually?: boolean;
+  clearedAt?: Date | string | null;
   weights: ReadonlyArray<SnapshotEntry>;
 }
 
@@ -71,6 +72,7 @@ export function settle(
 ): SettlementResult {
   const paidByMember = new Map<string, number>();
   const owedByMember = new Map<string, number>();
+  const clearedNetByMember = new Map<string, number>();
   const joinedAtByMember = new Map(members.map((member) => [member.id, member.joinedAt.getTime()]));
   for (const m of members) {
     paidByMember.set(m.id, 0);
@@ -88,11 +90,19 @@ export function settle(
       (paidByMember.get(entry.paidByMembershipId) ?? 0) + entry.amountMinor,
     );
 
+    if (entry.clearedAt) {
+      const payer = entry.paidByMembershipId;
+      clearedNetByMember.set(payer, (clearedNetByMember.get(payer) ?? 0) + entry.amountMinor);
+    }
+
     for (const [membershipId, owed] of splitAmount(
       entry,
       (id) => joinedAtByMember.get(id) ?? Number.NaN,
     )) {
       owedByMember.set(membershipId, (owedByMember.get(membershipId) ?? 0) + owed);
+      if (entry.clearedAt) {
+        clearedNetByMember.set(membershipId, (clearedNetByMember.get(membershipId) ?? 0) - owed);
+      }
     }
   }
 
@@ -103,7 +113,7 @@ export function settle(
       membershipId: m.id,
       paid,
       owed,
-      net: paid - owed,
+      net: paid - owed - (clearedNetByMember.get(m.id) ?? 0),
     };
   });
 

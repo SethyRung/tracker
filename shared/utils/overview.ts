@@ -59,6 +59,20 @@ export function buildOverviewSettlement(
   return { usd: plan("USD"), khr: plan("KHR") };
 }
 
+export interface ClearingResult {
+  clearedAt: string | null;
+  bills: Array<{
+    id: string;
+    date: string;
+    notes: string | null;
+    categoryName: string | null;
+    paidBy: string;
+    currency: Currency;
+    amountMinor: number;
+  }>;
+  plans: Pick<ReturnType<typeof buildOverviewSettlement>["usd"], "currency" | "suggestTransfer">[];
+}
+
 interface OverviewExportEntry extends OverviewEntry {
   date: string;
   description: string;

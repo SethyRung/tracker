@@ -450,7 +450,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   try {
     const category = props.category;
     const editing = !!category && isEdit.value;
-    const res = await $fetch<ApiResponse<unknown>>(
+    const res = await $fetch<ApiResponse<{ currentEntryCleared?: boolean }>>(
       editing
         ? `/api/rooms/${props.roomId}/categories/${category.id}`
         : `/api/rooms/${props.roomId}/categories`,
@@ -468,6 +468,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     toast.add({
       icon: "i-lucide-circle-check",
       title: t("common.saved"),
+      description: res.data.currentEntryCleared
+        ? t("entries.template_saved_bill_cleared")
+        : undefined,
       color: "success",
     });
     emit("refresh");

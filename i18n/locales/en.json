@@ -369,6 +369,7 @@
     "no_split": "No split",
     "publish_bill": "Publish bill",
     "split_breakdown": "Split breakdown",
+    "template_saved_bill_cleared": "This month’s bill is cleared. Template changes apply to future bills.",
     "description_must_be_at_most_500_characters": "Description must be at most 500 characters",
     "auto_posted_from_a_recurring_template": "Auto-posted from a recurring template",
     "your_edits_apply_to_this_entry_only_and_won_t_change_the_template_futu": "Your edits apply to this entry only and won't change the template. Future months keep using the template.",
