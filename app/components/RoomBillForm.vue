@@ -237,6 +237,19 @@ const {
   () => state.amountMajor,
 );
 
+const splitModeItems = computed(() => [
+  { label: t("common.equal"), value: "equal" },
+  { label: t("common.custom"), value: "custom" },
+]);
+
+function setSplitMode(mode: unknown) {
+  if (mode === "equal") {
+    resetShares();
+  } else if (mode === "custom") {
+    enableCustomSplit();
+  }
+}
+
 watch(activeCurrency, () => {
   if (!hydrating.value) {
     resetShares();
@@ -654,22 +667,21 @@ async function resetToTemplate() {
             </div>
           </UFormField>
 
-          <UFormField name="attendees">
-            <div class="space-y-2.5 border-t border-default pt-4">
-              <div class="flex items-center justify-between gap-2">
-                <p class="font-sans text-sm font-semibold text-highlighted">
-                  {{ $t("common.split_with_roommates") }}
-                </p>
-                <UButton
-                  :label="$t(splitEqually ? 'common.custom_split' : 'common.split_equally')"
-                  size="sm"
-                  color="primary"
-                  variant="ghost"
-                  :disabled="!state.attendees?.length"
-                  @click="splitEqually ? enableCustomSplit() : resetShares()"
-                />
-              </div>
+          <div class="space-y-2.5 border-t border-default pt-4">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-sans text-sm font-semibold text-highlighted">
+                {{ $t("common.split_with_roommates") }}
+              </p>
+              <UToggleGroup
+                :model-value="splitEqually ? 'equal' : 'custom'"
+                :items="splitModeItems"
+                :disabled="!state.attendees?.length"
+                size="xs"
+                @update:model-value="setSplitMode"
+              />
+            </div>
 
+            <UFormField name="attendees">
               <p v-if="splitMembers.length === 0" class="text-sm text-muted">
                 {{ $t("common.no_members_yet") }}
               </p>
@@ -724,15 +736,15 @@ async function resetToTemplate() {
               </ul>
 
               <p
-                class="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-medium"
+                class="mt-2.5 flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-medium"
                 :class="shareState.valid ? 'text-success' : 'text-error'"
               >
                 <UIcon :name="shareState.icon" class="size-4" />
                 {{ shareState.label }}
                 <span v-if="!shareState.valid">{{ $t("common.shares_must_match_bill") }}</span>
               </p>
-            </div>
-          </UFormField>
+            </UFormField>
+          </div>
         </UForm>
       </UTheme>
     </template>
