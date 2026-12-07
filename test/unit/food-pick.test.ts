@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { dayKey, msUntilNextPhnomPenhMidnight } from "../../shared/utils/date";
 import {
+  FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+  FOOD_PICK_DECEL_POWER,
+  FOOD_PICK_MIN_DECEL_MS,
+  FOOD_PICK_SLICE_MARGIN,
   FOOD_PICK_SPIN_DURATION_MS,
+  computeDecelerationPlan,
+  computeNextWheelTargetAngle,
   computeWheelTargetAngle,
   getEligibleDishes,
   getPickedDishIdsInCycle,
@@ -50,6 +56,52 @@ describe("food pick wheel helpers", () => {
     expect(computeWheelTargetAngle(4, 0, 6)).toBe(6 * 360 + 315);
     expect(computeWheelTargetAngle(4, 2, 6)).toBe(6 * 360 + 135);
     expect(computeWheelTargetAngle(1, 0, 6)).toBe(6 * 360 + 180);
+  });
+
+  test("computeWheelTargetAngle keeps custom slice positions safely inside slice bounds", () => {
+    // 4 slices -> 90 deg each; slice 0 covers [0, 90], margin 0.18 -> [16.2, 73.8]
+    const lowAngle = computeWheelTargetAngle(4, 0, 0, 0);
+    const highAngle = computeWheelTargetAngle(4, 0, 0, 1);
+    const wheelDegLow = (360 - (lowAngle % 360)) % 360;
+    const wheelDegHigh = (360 - (highAngle % 360)) % 360;
+    expect(wheelDegLow).toBeCloseTo(FOOD_PICK_SLICE_MARGIN * 90, 5);
+    expect(wheelDegHigh).toBeCloseTo((1 - FOOD_PICK_SLICE_MARGIN) * 90, 5);
+  });
+
+  test("computeNextWheelTargetAngle advances forward from currentAngle into the winning slice", () => {
+    const target = computeNextWheelTargetAngle(1420, 10, 3, 2, 0.25);
+    expect(target).toBeGreaterThanOrEqual(1420 + 2 * 360);
+    expect(target).toBeLessThan(1420 + 3 * 360);
+    // Slice 3 of 10 covers [108, 144]; 0.25 within slice = 108 + 9 = 117
+    const wheelDegUnderNeedle = (360 - (target % 360)) % 360;
+    expect(wheelDegUnderNeedle).toBeCloseTo(117, 5);
+  });
+
+  test("computeDecelerationPlan matches initial velocity and decelerates smoothly even when remainingMs is 0", () => {
+    const slowPlan = computeDecelerationPlan({
+      currentAngle: 2500,
+      velocityDegPerMs: FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+      dishCount: 10,
+      winningIndex: 4,
+      remainingMs: 0,
+      slicePosition: 0.7,
+    });
+    expect(slowPlan.startAngle).toBe(2500);
+    expect(slowPlan.targetAngle).toBeGreaterThanOrEqual(2500 + 2 * 360);
+    expect(slowPlan.durationMs).toBeGreaterThanOrEqual(FOOD_PICK_MIN_DECEL_MS);
+    const initialSpeed =
+      (FOOD_PICK_DECEL_POWER * (slowPlan.targetAngle - slowPlan.startAngle)) / slowPlan.durationMs;
+    expect(initialSpeed).toBeCloseTo(FOOD_PICK_CRUISE_SPEED_DEG_PER_MS, 6);
+
+    const fastPlan = computeDecelerationPlan({
+      currentAngle: 120,
+      velocityDegPerMs: FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+      dishCount: 10,
+      winningIndex: 4,
+      remainingMs: 4300,
+      slicePosition: 0.3,
+    });
+    expect(fastPlan.durationMs).toBeGreaterThan(slowPlan.durationMs);
   });
 
   test("only eligible dishes can win before and after a cycle resets", () => {

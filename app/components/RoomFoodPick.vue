@@ -45,6 +45,8 @@ const editingDishName = ref("");
 const savingDish = ref(false);
 const deletingDishId = ref<string | null>(null);
 const spinningRequest = ref(false);
+const spinVisualActive = ref(false);
+const settledSpinId = ref<string | null>(null);
 
 const serverOffsetMs = ref(0);
 const clockNowMs = ref(Date.now());
@@ -66,7 +68,7 @@ const dishes = computed(() => state.value?.dishes ?? []);
 const spin = computed(() => state.value?.spin ?? null);
 const pickedDishIdSet = computed(() => {
   const set = new Set(state.value?.pickedDishIds ?? []);
-  if (uiPhase.value === "spinning" && spin.value?.winningDishId) {
+  if (!spinningRequest.value && uiPhase.value === "spinning" && spin.value?.winningDishId) {
     set.delete(spin.value.winningDishId);
   }
   return set;
@@ -81,19 +83,37 @@ const spinStatus = computed(() => {
   return resolveSpinPhase(startedAtMs, spin.value.durationMs, clockNowMs.value);
 });
 
+const isSpinVisuallyRunning = computed(() => {
+  if (spinningRequest.value) return true;
+  if (!spin.value) return false;
+  if (spinVisualActive.value) return true;
+  return spinStatus.value?.phase === "spinning" && settledSpinId.value !== spin.value.id;
+});
+
 const uiPhase = computed<"loading" | "empty" | "idle" | "spinning" | "completed">(() => {
   if (!state.value) return "loading";
-  if (spin.value && spinStatus.value) {
-    return spinStatus.value.phase;
-  }
+  if (isSpinVisuallyRunning.value) return "spinning";
   if (dishes.value.length === 0) return "empty";
+  if (spin.value) return "completed";
   return "idle";
 });
 
-const wheelPhase = computed(() => spinStatus.value?.phase ?? "idle");
+const wheelPhase = computed<"idle" | "pre-spinning" | "spinning" | "completed">(() => {
+  if (spinningRequest.value) return "pre-spinning";
+  if (!spin.value) return "idle";
+  if (isSpinVisuallyRunning.value) return "spinning";
+  return "completed";
+});
 
 const wheelDishes = computed<FoodPickDishSnapshot[]>(() => {
   const result = spin.value;
+  if (wheelPhase.value === "pre-spinning") {
+    return dishes.value.map(({ id, name }) => ({
+      id,
+      name,
+      disabled: pickedDishIdSet.value.has(id),
+    }));
+  }
   if (result && wheelPhase.value === "spinning") return result.dishesSnapshot;
 
   const snapshot = result?.dishesSnapshot;
@@ -109,6 +129,7 @@ const wheelDishes = computed<FoodPickDishSnapshot[]>(() => {
 });
 
 const wheelWinningIndex = computed(() => {
+  if (wheelPhase.value === "pre-spinning") return null;
   const result = spin.value;
   if (!result) return null;
   if (wheelPhase.value === "spinning") return result.winningIndex;
@@ -116,6 +137,23 @@ const wheelWinningIndex = computed(() => {
   const index = wheelDishes.value.findIndex((dish) => dish.id === result.winningDishId);
   return index === -1 ? null : index;
 });
+
+watch(
+  () => [spin.value?.id, spinStatus.value?.phase] as const,
+  ([spinId, phase]) => {
+    if (phase === "spinning" && spinId && settledSpinId.value !== spinId) {
+      spinVisualActive.value = true;
+    }
+  },
+  { immediate: true },
+);
+
+function handleWheelSettled() {
+  spinVisualActive.value = false;
+  if (!spinningRequest.value && spin.value) {
+    settledSpinId.value = spin.value.id;
+  }
+}
 
 function clearTimers() {
   if (phaseTimer) {
@@ -215,6 +253,9 @@ watch(open, (isOpen) => {
     disconnectEvents();
     clearTimers();
     editingDishId.value = null;
+    spinningRequest.value = false;
+    spinVisualActive.value = false;
+    settledSpinId.value = null;
     if (import.meta.client) {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     }
@@ -333,6 +374,8 @@ async function removeDish(dishId: string) {
 async function spinWheel() {
   if (spinningRequest.value || !props.isAdmin) return;
   spinningRequest.value = true;
+  spinVisualActive.value = true;
+  settledSpinId.value = null;
   try {
     const res = await $fetch<
       ApiResponse<{ dateKey: string; serverTime: string; spin: FoodPickSpin | null }>
@@ -340,11 +383,30 @@ async function spinWheel() {
       method: "POST",
     });
     if (isSuccessResponse(res)) {
-      await loadState();
+      if (res.data.serverTime) {
+        const serverMs = new Date(res.data.serverTime).getTime();
+        serverOffsetMs.value = serverMs - Date.now();
+      }
+      clockNowMs.value = Date.now() + serverOffsetMs.value;
+      if (data.value && isSuccessResponse(data.value) && res.data.spin) {
+        data.value = {
+          ...data.value,
+          data: {
+            ...data.value.data,
+            dateKey: res.data.dateKey,
+            serverTime: res.data.serverTime,
+            spin: res.data.spin,
+          },
+        };
+      }
+      schedulePhaseTimer();
+      void loadState();
     } else {
+      if (wheelDishes.value.length === 0) spinVisualActive.value = false;
       toast.add({ color: "error", title: res.status.message || t("food_pick.could_not_spin") });
     }
   } catch (error) {
+    if (wheelDishes.value.length === 0) spinVisualActive.value = false;
     toast.add({
       color: "error",
       title: getErrorMessage(error, t("food_pick.could_not_spin")),
@@ -412,11 +474,12 @@ async function spinWheel() {
           <div v-else class="space-y-5">
             <FoodPickWheel
               v-if="wheelDishes.length"
-              :key="spin?.id ?? 'idle'"
               :dishes="wheelDishes"
+              :spin-id="spin?.id ?? null"
               :winning-index="wheelWinningIndex"
               :phase="wheelPhase"
               :remaining-ms="spinStatus?.remainingMs ?? 0"
+              @settled="handleWheelSettled"
             />
 
             <div v-if="uiPhase === 'idle'" class="space-y-2 text-center">

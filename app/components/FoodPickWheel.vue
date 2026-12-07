@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import {
-  FOOD_PICK_SPIN_DURATION_MS,
+  FOOD_PICK_ACCEL_MS,
+  FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+  FOOD_PICK_DECEL_POWER,
+  FOOD_PICK_SLICE_MARGIN,
+  computeDecelerationPlan,
   computeWheelTargetAngle,
   type FoodPickDishSnapshot,
 } from "#shared/utils/food-pick";
@@ -8,15 +12,21 @@ import {
 const props = withDefaults(
   defineProps<{
     dishes: FoodPickDishSnapshot[];
+    spinId?: string | null;
     winningIndex?: number | null;
-    phase: "idle" | "spinning" | "completed";
+    phase: "idle" | "pre-spinning" | "spinning" | "completed";
     remainingMs?: number;
   }>(),
   {
+    spinId: null,
     winningIndex: null,
     remainingMs: 0,
   },
 );
+
+const emit = defineEmits<{
+  settled: [];
+}>();
 
 const WHEEL_RADIUS = 400;
 const SLICE_PAINTS = [
@@ -38,15 +48,50 @@ const BEZEL_DOTS = Array.from({ length: 12 }, (_, index) => {
   return polarToCartesian(index * 30, 429);
 });
 
-const rotationDeg = ref(0);
-const transitionDurationMs = ref(0);
-let rafIds: number[] = [];
+type WheelMode =
+  | "idle"
+  | "pre-spinning"
+  | "accelerating-to-target"
+  | "decelerating"
+  | "coasting-stop"
+  | "settled";
 
-function clearPendingFrames() {
-  for (const id of rafIds) {
-    cancelAnimationFrame(id);
+interface PendingTarget {
+  spinKey: string;
+  winningIndex: number;
+  dishCount: number;
+  remainingMs: number;
+}
+
+const ACCEL_DEG_PER_MS2 = FOOD_PICK_CRUISE_SPEED_DEG_PER_MS / FOOD_PICK_ACCEL_MS;
+
+const rotationDeg = ref(0);
+let mode: WheelMode = "idle";
+let velocityDegPerMs = 0;
+let rafId: number | null = null;
+let lastTickMs = 0;
+let activeSpinKey: string | null = null;
+let settledSpinKey: string | null = null;
+let pendingTarget: PendingTarget | null = null;
+let decelStartAngle = 0;
+let decelTargetAngle = 0;
+let decelDurationMs = 0;
+let decelStartTimeMs = 0;
+
+function stopLoop() {
+  if (rafId !== null && typeof cancelAnimationFrame !== "undefined") {
+    cancelAnimationFrame(rafId);
   }
-  rafIds = [];
+  rafId = null;
+  lastTickMs = 0;
+}
+
+function normalizeDeg(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
+function randomSlicePosition(): number {
+  return FOOD_PICK_SLICE_MARGIN + Math.random() * (1 - 2 * FOOD_PICK_SLICE_MARGIN);
 }
 
 function wheelUrl(name: string) {
@@ -75,14 +120,15 @@ const labelSize = computed(() => Math.min(32, 384 / Math.max(1, props.dishes.len
 
 const slices = computed(() => {
   const total = props.dishes.length;
-  const winner = props.phase === "idle" ? null : props.winningIndex;
+  const winner =
+    props.phase === "idle" || props.phase === "pre-spinning" ? null : props.winningIndex;
 
   return props.dishes.map((dish, index) => {
     const midAngle = total === 1 && winner === null ? 0 : ((index + 0.5) * 360) / total;
     const relativeIndex = (index - (winner ?? 0) + total) % total;
     const landsOnLeft = (winner === null ? index + 0.5 : relativeIndex) >= total / 2;
     const labelAngle = total === 1 ? 90 : landsOnLeft ? 180 : 0;
-    const paint = SLICE_PAINTS[relativeIndex % SLICE_PAINTS.length] ?? "white";
+    const paint = SLICE_PAINTS[index % SLICE_PAINTS.length] ?? "white";
     const isWinner = index === winner;
     const selected = props.phase === "completed" && isWinner;
     const labelRadius = isWinner ? 237 : 273;
@@ -100,49 +146,220 @@ const slices = computed(() => {
   });
 });
 
+function beginDeceleration(nowMs: number) {
+  if (!pendingTarget) return;
+  const plan = computeDecelerationPlan({
+    currentAngle: rotationDeg.value,
+    velocityDegPerMs: velocityDegPerMs || FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+    dishCount: pendingTarget.dishCount,
+    winningIndex: pendingTarget.winningIndex,
+    remainingMs: pendingTarget.remainingMs,
+    slicePosition: randomSlicePosition(),
+  });
+  decelStartAngle = plan.startAngle;
+  decelTargetAngle = plan.targetAngle;
+  decelDurationMs = plan.durationMs;
+  decelStartTimeMs = nowMs;
+  mode = "decelerating";
+}
+
+function beginCoastStop(nowMs: number) {
+  const speed = Math.max(0.05, velocityDegPerMs);
+  const durationMs = 900;
+  const delta = (speed * durationMs) / FOOD_PICK_DECEL_POWER;
+  decelStartAngle = rotationDeg.value;
+  decelTargetAngle = decelStartAngle + Math.max(15, delta);
+  decelDurationMs = (FOOD_PICK_DECEL_POWER * (decelTargetAngle - decelStartAngle)) / speed;
+  decelStartTimeMs = nowMs;
+  mode = "coasting-stop";
+}
+
+function tick(nowMs: number) {
+  rafId = null;
+  const dt = lastTickMs > 0 ? Math.min(50, Math.max(0, nowMs - lastTickMs)) : 16;
+  lastTickMs = nowMs;
+
+  if (mode === "pre-spinning") {
+    velocityDegPerMs = Math.min(
+      FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+      velocityDegPerMs + ACCEL_DEG_PER_MS2 * dt,
+    );
+    rotationDeg.value += velocityDegPerMs * dt;
+    ensureLoopRunning();
+    return;
+  }
+
+  if (mode === "accelerating-to-target") {
+    velocityDegPerMs = Math.min(
+      FOOD_PICK_CRUISE_SPEED_DEG_PER_MS,
+      velocityDegPerMs + ACCEL_DEG_PER_MS2 * dt,
+    );
+    rotationDeg.value += velocityDegPerMs * dt;
+    if (velocityDegPerMs >= FOOD_PICK_CRUISE_SPEED_DEG_PER_MS) {
+      beginDeceleration(nowMs);
+    }
+    ensureLoopRunning();
+    return;
+  }
+
+  if (mode === "decelerating" || mode === "coasting-stop") {
+    const elapsed = Math.max(0, nowMs - decelStartTimeMs);
+    const u = Math.min(1, elapsed / Math.max(1, decelDurationMs));
+    const eased = 1 - (1 - u) ** FOOD_PICK_DECEL_POWER;
+    rotationDeg.value = decelStartAngle + (decelTargetAngle - decelStartAngle) * eased;
+    const decelInitialSpeed =
+      (FOOD_PICK_DECEL_POWER * (decelTargetAngle - decelStartAngle)) / Math.max(1, decelDurationMs);
+    velocityDegPerMs = decelInitialSpeed * (1 - u) ** (FOOD_PICK_DECEL_POWER - 1);
+
+    if (u >= 1) {
+      rotationDeg.value = normalizeDeg(decelTargetAngle);
+      velocityDegPerMs = 0;
+      const wasTargetSpin = mode === "decelerating";
+      settledSpinKey = wasTargetSpin ? activeSpinKey : null;
+      pendingTarget = null;
+      mode = wasTargetSpin ? "settled" : "idle";
+      lastTickMs = 0;
+      emit("settled");
+      return;
+    }
+    ensureLoopRunning();
+  }
+}
+
+function ensureLoopRunning() {
+  if (rafId !== null || typeof requestAnimationFrame === "undefined") return;
+  rafId = requestAnimationFrame(tick);
+}
+
 function syncRotation() {
-  clearPendingFrames();
   const total = props.dishes.length;
   if (total === 0) {
-    transitionDurationMs.value = 0;
+    stopLoop();
+    mode = "idle";
+    velocityDegPerMs = 0;
     rotationDeg.value = 0;
+    activeSpinKey = null;
+    settledSpinKey = null;
+    pendingTarget = null;
     return;
   }
 
-  if (props.phase === "idle" || props.winningIndex === null) {
-    transitionDurationMs.value = 0;
-    rotationDeg.value = 0;
+  const spinKey =
+    props.winningIndex !== null ? `${props.spinId ?? "spin"}:${props.winningIndex}:${total}` : null;
+
+  if (props.phase === "pre-spinning") {
+    settledSpinKey = null;
+    pendingTarget = null;
+    activeSpinKey = null;
+    if (mode !== "pre-spinning") {
+      mode = "pre-spinning";
+      ensureLoopRunning();
+    }
     return;
   }
 
-  const targetAngle = computeWheelTargetAngle(total, props.winningIndex, 6);
+  if (props.phase === "spinning" && props.winningIndex !== null && spinKey) {
+    if (
+      activeSpinKey === spinKey &&
+      (mode === "accelerating-to-target" || mode === "decelerating")
+    ) {
+      return;
+    }
+    if (settledSpinKey === spinKey && mode === "settled") {
+      return;
+    }
 
-  if (props.phase === "completed" || props.remainingMs <= 0) {
-    transitionDurationMs.value = 0;
-    rotationDeg.value = targetAngle;
+    pendingTarget = {
+      spinKey,
+      winningIndex: props.winningIndex,
+      dishCount: total,
+      remainingMs: props.remainingMs,
+    };
+    activeSpinKey = spinKey;
+    settledSpinKey = null;
+
+    if (typeof requestAnimationFrame === "undefined") {
+      rotationDeg.value = computeWheelTargetAngle(total, props.winningIndex, 6, 0.5);
+      mode = "settled";
+      settledSpinKey = spinKey;
+      return;
+    }
+
+    if (velocityDegPerMs >= FOOD_PICK_CRUISE_SPEED_DEG_PER_MS) {
+      beginDeceleration(performance.now());
+    } else {
+      mode = "accelerating-to-target";
+    }
+    ensureLoopRunning();
     return;
   }
 
-  const duration = Math.max(100, props.remainingMs);
-  const elapsedRatio = Math.max(0, 1 - duration / FOOD_PICK_SPIN_DURATION_MS);
-  const startAngle = Math.round(targetAngle * elapsedRatio * 0.75);
+  if (props.phase === "completed" && props.winningIndex !== null && spinKey) {
+    if (settledSpinKey === spinKey && mode === "settled") {
+      return;
+    }
 
-  transitionDurationMs.value = 0;
-  rotationDeg.value = startAngle;
+    if (
+      activeSpinKey === spinKey &&
+      (mode === "accelerating-to-target" || mode === "decelerating")
+    ) {
+      return;
+    }
 
-  const first = requestAnimationFrame(() => {
-    const second = requestAnimationFrame(() => {
-      if (props.phase !== "spinning") return;
-      transitionDurationMs.value = duration;
-      rotationDeg.value = targetAngle;
-    });
-    rafIds.push(second);
-  });
-  rafIds.push(first);
+    if (
+      (mode === "pre-spinning" || mode === "accelerating-to-target" || mode === "decelerating") &&
+      typeof requestAnimationFrame !== "undefined"
+    ) {
+      pendingTarget = {
+        spinKey,
+        winningIndex: props.winningIndex,
+        dishCount: total,
+        remainingMs: 0,
+      };
+      activeSpinKey = spinKey;
+      settledSpinKey = null;
+      if (velocityDegPerMs >= FOOD_PICK_CRUISE_SPEED_DEG_PER_MS) {
+        beginDeceleration(performance.now());
+      } else {
+        mode = "accelerating-to-target";
+      }
+      ensureLoopRunning();
+      return;
+    }
+
+    stopLoop();
+    velocityDegPerMs = 0;
+    pendingTarget = null;
+    activeSpinKey = spinKey;
+    settledSpinKey = spinKey;
+    mode = "settled";
+    rotationDeg.value = normalizeDeg(computeWheelTargetAngle(total, props.winningIndex, 0, 0.5));
+    return;
+  }
+
+  if (
+    (mode === "pre-spinning" || velocityDegPerMs > 0.02) &&
+    typeof requestAnimationFrame !== "undefined"
+  ) {
+    pendingTarget = null;
+    activeSpinKey = null;
+    settledSpinKey = null;
+    beginCoastStop(performance.now());
+    ensureLoopRunning();
+    return;
+  }
+
+  stopLoop();
+  velocityDegPerMs = 0;
+  mode = "idle";
+  rotationDeg.value = 0;
+  activeSpinKey = null;
+  settledSpinKey = null;
+  pendingTarget = null;
 }
 
 watch(
-  () => [props.phase, props.winningIndex, props.dishes.length] as const,
+  () => [props.phase, props.spinId, props.winningIndex, props.dishes.length] as const,
   () => {
     syncRotation();
   },
@@ -150,7 +367,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  clearPendingFrames();
+  stopLoop();
 });
 </script>
 
@@ -215,15 +432,7 @@ onBeforeUnmount(() => {
     />
 
     <circle :r="WHEEL_RADIUS" fill="white" />
-    <g
-      :style="{
-        transform: `rotate(${rotationDeg}deg)`,
-        transition:
-          transitionDurationMs > 0
-            ? `transform ${transitionDurationMs}ms cubic-bezier(0.12, 0.8, 0.18, 1)`
-            : 'none',
-      }"
-    >
+    <g :style="{ transform: `rotate(${rotationDeg}deg)` }">
       <g v-for="slice in slices" :key="slice.id">
         <path
           v-if="slice.path"
