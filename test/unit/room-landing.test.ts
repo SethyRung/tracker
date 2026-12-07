@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveRoomLanding } from "../../shared/utils/room-landing";
+import { resolveRoomLanding } from "../../shared/utils/room";
 
 const ms = (id: string) => ({ id });
 

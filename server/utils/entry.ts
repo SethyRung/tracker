@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import type { Transaction } from "./db-transaction";
-import type { SnapshotEntry } from "../../shared/utils/recurring";
 
 export async function findRoomEntry(roomId: string, entryId: string) {
   return db.query.entries.findFirst({
@@ -72,7 +71,7 @@ export async function areActiveAttendees(
 
 export async function replaceEntryWeights(
   entryId: string,
-  weights: Array<SnapshotEntry>,
+  weights: Array<BillShare>,
   tx: Transaction,
 ) {
   await tx.delete(schema.entryWeights).where(eq(schema.entryWeights.entryId, entryId));

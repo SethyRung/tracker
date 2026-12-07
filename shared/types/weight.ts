@@ -5,6 +5,12 @@
 // contradicted the spec and couldn't be stored in an integer column.)
 export const BPS_TOTAL = 10_000;
 
+export interface BillShare {
+  membershipId: string;
+  weightBps: number;
+  shareMinor?: number | null;
+}
+
 function round(n: number): number {
   return Math.round(n);
 }

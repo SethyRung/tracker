@@ -35,3 +35,40 @@ export function isPurgeEligible(
   }
   return now.getTime() - room.deletedAt.getTime() > days * MS_PER_DAY;
 }
+
+export interface ActiveMember {
+  id: string;
+  joinedAt: Date;
+}
+
+export function pickNextAdmin(members: ReadonlyArray<ActiveMember>): ActiveMember | null {
+  const [first, ...rest] = members;
+  if (!first) {
+    return null;
+  }
+  let oldest = first;
+  for (const m of rest) {
+    if (m.joinedAt.getTime() < oldest.joinedAt.getTime()) {
+      oldest = m;
+    }
+  }
+  return oldest;
+}
+
+export function resolveRoomLanding(memberships: Array<{ id: string }>): string {
+  if (memberships.length === 0) {
+    return "/rooms/onboarding";
+  }
+  const only = memberships[0];
+  if (memberships.length === 1 && only) {
+    return `/rooms/${only.id}`;
+  }
+  return "/rooms";
+}
+
+export function getMemberDisplayName(
+  member: { nickname: string | null; userName: string | null } | undefined,
+  fallback = "—",
+): string {
+  return member?.nickname ?? member?.userName ?? fallback;
+}

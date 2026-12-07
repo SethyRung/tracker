@@ -13,7 +13,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "#auth/schema";
-import type { SnapshotEntry } from "../../shared/utils/recurring";
+import { CATEGORY_RECURRING_TYPES } from "../../shared/types/room";
+import type { BillShare } from "../../shared/types/weight";
 import type { FoodPickDishSnapshot } from "../../shared/utils/food-pick";
 
 export const rooms = pgTable(
@@ -87,7 +88,7 @@ export const categories = pgTable("categories", {
     .references(() => rooms.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
-  recurringType: text("recurring_type", { enum: ["unlimited", "once", "recurring"] })
+  recurringType: text("recurring_type", { enum: CATEGORY_RECURRING_TYPES })
     .notNull()
     .default("unlimited"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -171,7 +172,7 @@ export const recurringTemplates = pgTable("recurring_templates", {
   paidByMembershipId: text("paid_by_membership_id").references(() => roomMemberships.id, {
     onDelete: "set null",
   }),
-  memberSnapshot: jsonb("member_snapshot").$type<Array<SnapshotEntry>>().notNull(),
+  memberSnapshot: jsonb("member_snapshot").$type<Array<BillShare>>().notNull(),
   splitEqually: boolean("split_equally").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

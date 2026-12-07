@@ -1,12 +1,12 @@
 import { BPS_TOTAL } from "../types/weight";
-import type { SnapshotEntry } from "./recurring";
+import type { BillShare } from "../types/weight";
 
 export interface SettlementEntry {
   amountMinor: number;
   paidByMembershipId: string;
   splitEqually?: boolean;
   clearedAt?: Date | string | null;
-  weights: ReadonlyArray<SnapshotEntry>;
+  weights: ReadonlyArray<BillShare>;
 }
 
 export interface SettlementMember {

@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import type { Currency } from "#shared/types/money";
-import { MEMBER_COLORS } from "#shared/types/member-color";
-import { ApiResponseCode } from "#shared/types/response";
-import type { ApiResponse } from "#shared/types/response";
 
 const props = defineProps<{
   room: {

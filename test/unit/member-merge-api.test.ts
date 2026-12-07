@@ -26,8 +26,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { ApiResponseCode } from "../../shared/types/response";
 import { isValidMonthKey, monthRange, now } from "../../shared/utils/date";
 import { hashToken, INVITE_TOKEN_LENGTH, randomBase62 } from "../../shared/utils/invite-token";
-import { alreadyMaterialized, planDraftForTemplate } from "../../shared/utils/recurring";
+import {
+  alreadyMaterialized,
+  isValidAmountSplit,
+  planDraftForTemplate,
+} from "../../shared/utils/recurring";
 import { formatMoney } from "../../shared/types/money";
+import { CATEGORY_RECURRING_TYPES } from "../../shared/types/room";
+import { pickNextAdmin } from "../../shared/utils/room";
+import { settle } from "../../shared/utils/settle";
 
 interface DatabaseMocks {
   db: unknown;
@@ -133,6 +140,10 @@ beforeAll(async () => {
   vi.stubGlobal("monthKey", () => "2026-06");
   vi.stubGlobal("getMonthKeyParam", () => "2026-06");
   vi.stubGlobal("formatMoney", formatMoney);
+  vi.stubGlobal("CATEGORY_RECURRING_TYPES", CATEGORY_RECURRING_TYPES);
+  vi.stubGlobal("isValidAmountSplit", isValidAmountSplit);
+  vi.stubGlobal("pickNextAdmin", pickNextAdmin);
+  vi.stubGlobal("settle", settle);
   vi.stubGlobal("getMonthSnapshot", async () => null);
   vi.stubGlobal("BPS_TOTAL", 10_000);
   vi.stubGlobal("alreadyMaterialized", alreadyMaterialized);

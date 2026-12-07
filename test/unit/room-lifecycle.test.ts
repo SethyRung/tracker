@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   canDeleteRoom,
+  getMemberDisplayName,
   isPurgeEligible,
   isRoomActive,
   wasArchivedByRoomDelete,
-} from "../../shared/utils/room-lifecycle";
+} from "../../shared/utils/room";
+
+describe("getMemberDisplayName", () => {
+  it("prefers the room nickname and falls back to the account name", () => {
+    expect(getMemberDisplayName({ nickname: "Alex", userName: "Alex Lee" })).toBe("Alex");
+    expect(getMemberDisplayName({ nickname: null, userName: "Alex Lee" })).toBe("Alex Lee");
+  });
+
+  it("uses the caller's fallback when no name is available", () => {
+    expect(getMemberDisplayName({ nickname: null, userName: null })).toBe("—");
+    expect(getMemberDisplayName(undefined, "Removed member")).toBe("Removed member");
+  });
+});
 
 describe("isRoomActive", () => {
   it("treats a room with a null deletedAt as live", () => {

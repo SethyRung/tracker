@@ -1,7 +1,6 @@
 import type { H3Event } from "h3";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
-import { pickNextAdmin } from "../../shared/utils/admin-succession";
 import { withDbTransaction } from "./db-transaction";
 
 export function newId(): string {

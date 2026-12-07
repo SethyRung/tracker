@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickNextAdmin } from "../../shared/utils/admin-succession";
+import { pickNextAdmin } from "../../shared/utils/room";
 
 const member = (id: string, joinedAt: Date) => ({ id, joinedAt });
 

@@ -1,18 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { schema } from "@nuxthub/db";
 import { z } from "zod";
-import { settle } from "../../../../../shared/utils/settle";
-import type { SnapshotEntry } from "../../../../../shared/utils/recurring";
 import { withDbTransaction } from "../../../../utils/db-transaction";
 
 const bodySchema = z.object({ sourceId: z.string().min(1), targetId: z.string().min(1) });
 
 function mergeWeights(
-  weights: ReadonlyArray<SnapshotEntry>,
+  weights: ReadonlyArray<BillShare>,
   sourceId: string,
   targetId: string,
-): Array<SnapshotEntry> {
-  const merged = new Map<string, SnapshotEntry>();
+): Array<BillShare> {
+  const merged = new Map<string, BillShare>();
   for (const weight of weights) {
     const membershipId = weight.membershipId === sourceId ? targetId : weight.membershipId;
     const previous = merged.get(membershipId);
@@ -81,7 +79,7 @@ export default defineEventHandler(async (event) => {
       : [];
     const changed: Array<{
       entryId: string;
-      weights: Array<SnapshotEntry>;
+      weights: Array<BillShare>;
       clearEqualSplit: boolean;
     }> = [];
     for (const entry of entries) {

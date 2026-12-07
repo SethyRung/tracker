@@ -2,7 +2,6 @@ import { consola } from "consola/basic";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
-import { isValidAmountSplit } from "../../../../../shared/utils/recurring";
 
 const memberSnapshotSchema = z
   .array(
@@ -68,9 +67,7 @@ const createCategorySchema = z
       .max(40, "Category name must be at most 40 characters")
       .transform((s) => s.trim())
       .refine((s) => s.length > 0, { message: "Name is required" }),
-    recurringType: z
-      .enum(["unlimited", "once", "recurring"], "Choose a posting rule")
-      .default("unlimited"),
+    recurringType: z.enum(CATEGORY_RECURRING_TYPES, "Choose a posting rule").default("unlimited"),
     currency: z.enum(["USD", "KHR"], "Choose USD or KHR").optional(),
     amountMinor: z
       .number("Enter a valid amount")

@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import { CURRENCIES } from "#shared/types/money";
-import type { Currency } from "#shared/types/money";
-import type CategoryForm from "./CategoryForm.vue";
-
 interface Entry {
   id: string;
   categoryId: string | null;
@@ -17,7 +13,7 @@ const props = defineProps<{
   roomId: string;
   monthLabel: string;
   entries?: Array<Entry>;
-  members?: InstanceType<typeof CategoryForm>["$props"]["members"];
+  members?: Array<RoomFormMember>;
   isAdmin: boolean;
 }>();
 const emit = defineEmits<{ refresh: [] }>();

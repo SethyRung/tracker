@@ -1,10 +1,5 @@
 import { BPS_TOTAL, equalSplitBps, splitRemainderBps } from "../types/weight";
-
-export interface SnapshotEntry {
-  membershipId: string;
-  weightBps: number;
-  shareMinor?: number | null;
-}
+import type { BillShare } from "../types/weight";
 
 export interface TemplateSnapshotInput {
   id: string;
@@ -12,7 +7,7 @@ export interface TemplateSnapshotInput {
   currency: "USD" | "KHR";
   amountMinor: number;
   splitEqually?: boolean;
-  memberSnapshot: Array<SnapshotEntry>;
+  memberSnapshot: Array<BillShare>;
 }
 
 export interface DraftRow {
@@ -31,7 +26,7 @@ export interface DraftRow {
 
 export interface PlannedDraft {
   draft: DraftRow;
-  weights: Array<SnapshotEntry>;
+  weights: Array<BillShare>;
 }
 
 export interface PlanDraftOptions {
@@ -43,10 +38,10 @@ export interface PlanDraftOptions {
 }
 
 export function pruneSnapshot(
-  snapshot: Array<SnapshotEntry>,
+  snapshot: Array<BillShare>,
   activeMemberIds: ReadonlySet<string>,
   splitEqually = false,
-): Array<SnapshotEntry> | null {
+): Array<BillShare> | null {
   const kept = snapshot.filter((s) => activeMemberIds.has(s.membershipId));
   if (kept.length === 0) {
     return null;
@@ -145,7 +140,7 @@ export function alreadyMaterialized(
   return false;
 }
 
-export function equalSplitSnapshot(memberIds: Array<string>): Array<SnapshotEntry> {
+export function equalSplitSnapshot(memberIds: Array<string>): Array<BillShare> {
   const base = equalSplitBps(memberIds.length);
   const remainder = splitRemainderBps(memberIds.length);
   return memberIds.map((membershipId, index) => ({
@@ -154,7 +149,7 @@ export function equalSplitSnapshot(memberIds: Array<string>): Array<SnapshotEntr
   }));
 }
 
-export function amountSplitSnapshot(shares: ReadonlyMap<string, number>): Array<SnapshotEntry> {
+export function amountSplitSnapshot(shares: ReadonlyMap<string, number>): Array<BillShare> {
   const ids = [...shares.keys()];
   const amounts = [...shares.values()];
   const weights = amounts.some((amount) => amount > 0)
@@ -188,12 +183,12 @@ function allocateProportionally(total: number, shares: Array<number>): Array<num
   return parts.map(({ amount }) => amount);
 }
 
-function hasShareAmount(entry: SnapshotEntry): entry is SnapshotEntry & { shareMinor: number } {
+function hasShareAmount(entry: BillShare): entry is BillShare & { shareMinor: number } {
   return entry.shareMinor !== null && entry.shareMinor !== undefined;
 }
 
 export function isValidAmountSplit(
-  weights: ReadonlyArray<SnapshotEntry>,
+  weights: ReadonlyArray<BillShare>,
   amountMinor: number,
   splitEqually?: boolean,
 ): boolean {

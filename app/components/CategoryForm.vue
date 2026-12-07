@@ -2,19 +2,8 @@
 import { CalendarDate } from "@internationalized/date";
 import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { pruneSnapshot } from "#shared/utils/recurring";
-import type { SnapshotEntry } from "#shared/utils/recurring";
 
 const { t, locale } = useI18n();
-
-interface Member {
-  id: string;
-  userId: string | null;
-  nickname: string | null;
-  userName: string;
-  avatarUrl?: string | null;
-  joinedAt?: string | Date | null;
-}
 
 interface CategoryTemplate {
   currency: "USD" | "KHR";
@@ -23,20 +12,20 @@ interface CategoryTemplate {
   isActive: boolean;
   paidByMembershipId?: string | null;
   splitEqually?: boolean;
-  memberSnapshot: Array<SnapshotEntry>;
+  memberSnapshot: Array<BillShare>;
 }
 
 interface Category {
   id: string;
   name: string;
-  recurringType: "unlimited" | "once" | "recurring";
+  recurringType: CategoryRecurringType;
   template?: CategoryTemplate | null;
   currentEntryId?: string | null;
 }
 
 interface CategoryFormProps {
   roomId: string;
-  members: Array<Member>;
+  members: Array<RoomFormMember>;
   category?: Category | null;
   fullscreen?: boolean;
   readonly?: boolean;
@@ -73,10 +62,7 @@ const schema = computed(() =>
         .trim()
         .min(1, t("common.required"))
         .max(40, t("common.max_characters", { max: 40 })),
-      recurringType: z.enum(
-        ["unlimited", "once", "recurring"],
-        t("categories.posting_rule_is_required"),
-      ),
+      recurringType: z.enum(CATEGORY_RECURRING_TYPES, t("categories.posting_rule_is_required")),
       currency: z.enum(["USD", "KHR"], t("common.choose_usd_or_khr")).optional(),
       amountMajor: z.number(t("common.enter_a_valid_amount")).optional(),
       dayOfMonth: z
@@ -196,16 +182,14 @@ const description = computed(() => {
   return `Update this category for ${roomName.value}.`;
 });
 
-function memberName(member: Member) {
-  return member.nickname ?? member.userName ?? "—";
-}
-
-function isYou(member: Member) {
+function isYou(member: RoomFormMember) {
   return member.userId === user.value?.id;
 }
 
-function memberTitle(member: Member) {
-  return isYou(member) ? `${memberName(member)} ${t("common.you_2")}` : memberName(member);
+function memberTitle(member: RoomFormMember) {
+  return isYou(member)
+    ? `${getMemberDisplayName(member)} ${t("common.you_2")}`
+    : getMemberDisplayName(member);
 }
 
 function avatarTheme(isCurrentUser: boolean) {
@@ -219,7 +203,7 @@ const memberItems = computed(() =>
   props.members.map((member) => ({
     label: memberTitle(member),
     value: member.id,
-    avatar: { text: payerInitials(memberName(member)), size: "2xs" as const },
+    avatar: { text: payerInitials(getMemberDisplayName(member)), size: "2xs" as const },
   })),
 );
 
@@ -742,7 +726,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                       ? undefined
                       : {
                           src: selectedPayer?.avatarUrl || undefined,
-                          text: selectedPayer ? payerInitials(memberName(selectedPayer)) : '',
+                          text: selectedPayer
+                            ? payerInitials(getMemberDisplayName(selectedPayer))
+                            : '',
                           loading: 'lazy',
                           size: '2xs',
                         }
@@ -822,7 +808,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   >
                     <div class="flex min-w-0 items-center gap-2.5">
                       <UCheckbox
-                        :aria-label="memberName(member)"
+                        :aria-label="getMemberDisplayName(member)"
                         :model-value="isAttendee(member.id)"
                         :disabled="readonly"
                         @update:model-value="setIncluded(member.id, $event)"
@@ -830,13 +816,13 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                       <UAvatar
                         v-if="!fullscreen"
                         :src="member.avatarUrl || undefined"
-                        :text="payerInitials(memberName(member))"
+                        :text="payerInitials(getMemberDisplayName(member))"
                         size="xs"
                         :ui="avatarTheme(isYou(member))"
                       />
                       <div class="min-w-0">
                         <p class="truncate text-sm font-semibold text-highlighted">
-                          {{ memberName(member) }}
+                          {{ getMemberDisplayName(member) }}
                           <span v-if="isYou(member)" class="font-sans font-normal text-dimmed">
                             {{ $t("common.you_2") }}
                           </span>
@@ -860,7 +846,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                         min="0"
                         :step="activeCurrency === 'KHR' ? 1 : 0.01"
                         :inputmode="activeCurrency === 'KHR' ? 'numeric' : 'decimal'"
-                        :aria-label="memberName(member)"
+                        :aria-label="getMemberDisplayName(member)"
                         :model-value="shareValue(member.id)"
                         :disabled="readonly"
                         :ui="{

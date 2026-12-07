@@ -2,23 +2,13 @@
 import { CalendarDate, parseAbsolute, today } from "@internationalized/date";
 import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import type { SnapshotEntry } from "#shared/utils/recurring";
 
 const { t, locale } = useI18n();
-
-interface Member {
-  id: string;
-  userId: string | null;
-  nickname: string | null;
-  userName: string;
-  avatarUrl?: string | null;
-  joinedAt?: string | Date | null;
-}
 
 interface Category {
   id: string;
   name: string;
-  recurringType?: "unlimited" | "once" | "recurring";
+  recurringType?: CategoryRecurringType;
 }
 
 interface Entry {
@@ -31,12 +21,12 @@ interface Entry {
   categoryId: string | null;
   templateId?: string | null;
   splitEqually?: boolean;
-  weights: Array<SnapshotEntry>;
+  weights: Array<BillShare>;
 }
 
 interface RoomBillFormProps {
   roomId: string;
-  members: Array<Member>;
+  members: Array<RoomFormMember>;
   formerAttendees?: Array<{ id: string; joinedAt: string }>;
   categories: Array<Category>;
   blockedCategoryIds?: Array<string>;
@@ -139,23 +129,21 @@ function formatDateLabel(iso?: string) {
   return iso ? toDayJS(iso).locale(locale.value).format("MMM D, YYYY") : t("entries.pick_a_date");
 }
 
-function memberName(member: Member) {
-  return member.nickname ?? member.userName ?? "—";
-}
-
-function isYou(member: Member) {
+function isYou(member: RoomFormMember) {
   return member.userId === user.value?.id;
 }
 
-function memberTitle(member: Member) {
-  return isYou(member) ? `${memberName(member)} ${t("common.you_2")}` : memberName(member);
+function memberTitle(member: RoomFormMember) {
+  return isYou(member)
+    ? `${getMemberDisplayName(member)} ${t("common.you_2")}`
+    : getMemberDisplayName(member);
 }
 
 const memberItems = computed(() =>
   props.members.map((member) => ({
     label: memberTitle(member),
     value: member.id,
-    avatar: { text: payerInitials(memberName(member)), size: "2xs" as const },
+    avatar: { text: payerInitials(getMemberDisplayName(member)), size: "2xs" as const },
   })),
 );
 
@@ -633,7 +621,7 @@ async function resetToTemplate() {
                 :items="memberItems"
                 :avatar="{
                   src: selectedPayer?.avatarUrl || undefined,
-                  text: selectedPayer ? payerInitials(memberName(selectedPayer)) : '',
+                  text: selectedPayer ? payerInitials(getMemberDisplayName(selectedPayer)) : '',
                   loading: 'lazy',
                   size: '2xs',
                 }"
@@ -699,7 +687,7 @@ async function resetToTemplate() {
 
                     <div class="min-w-0">
                       <p class="truncate text-sm font-semibold text-highlighted">
-                        {{ memberName(member) }}
+                        {{ getMemberDisplayName(member) }}
                         <span v-if="isYou(member)" class="font-sans font-normal text-dimmed">
                           {{ $t("common.you_2") }}
                         </span>
@@ -723,7 +711,7 @@ async function resetToTemplate() {
                       min="0"
                       :step="amountStep"
                       :inputmode="activeCurrency === 'KHR' ? 'numeric' : 'decimal'"
-                      :aria-label="memberName(member)"
+                      :aria-label="getMemberDisplayName(member)"
                       :model-value="shareValue(member.id)"
                       :ui="{
                         root: 'w-24',

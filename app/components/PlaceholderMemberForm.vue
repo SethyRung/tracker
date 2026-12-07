@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
-import type { ApiResponse } from "#shared/types/response";
-import { MEMBER_COLORS } from "#shared/types/member-color";
-import { normalizePhone } from "#shared/utils/contact";
 
 const { t } = useI18n();
 

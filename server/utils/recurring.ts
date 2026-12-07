@@ -1,7 +1,6 @@
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { withDbTransaction } from "./db-transaction";
-import type { SnapshotEntry } from "../../shared/utils/recurring";
 
 type TemplateSplit = Pick<TemplateRef, "amountMinor" | "memberSnapshot" | "splitEqually">;
 
@@ -187,7 +186,7 @@ export interface TemplateRef {
   currency: "USD" | "KHR";
   amountMinor: number;
   paidByMembershipId: string | null;
-  memberSnapshot: Array<SnapshotEntry>;
+  memberSnapshot: Array<BillShare>;
   splitEqually: boolean;
 }
 
@@ -215,7 +214,7 @@ export async function syncEntryToTemplate(
 ): Promise<
   | {
       entry: NonNullable<Awaited<ReturnType<typeof db.query.entries.findFirst>>>;
-      weights: Array<SnapshotEntry>;
+      weights: Array<BillShare>;
     }
   | "cleared"
   | null

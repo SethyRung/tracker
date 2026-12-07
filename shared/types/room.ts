@@ -1,3 +1,15 @@
+export const CATEGORY_RECURRING_TYPES = ["unlimited", "once", "recurring"] as const;
+export type CategoryRecurringType = (typeof CATEGORY_RECURRING_TYPES)[number];
+
+export interface RoomFormMember {
+  id: string;
+  userId: string | null;
+  nickname: string | null;
+  userName: string;
+  avatarUrl?: string | null;
+  joinedAt?: string | Date | null;
+}
+
 export const MEMBER_COLORS = [
   "#10b981",
   "#a855f7",

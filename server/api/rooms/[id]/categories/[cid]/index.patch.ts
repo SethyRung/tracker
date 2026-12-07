@@ -2,7 +2,6 @@ import { consola } from "consola/basic";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
-import { isValidAmountSplit } from "../../../../../../shared/utils/recurring";
 import { resolveTemplateSplit } from "../../../../../utils/recurring";
 
 const memberSnapshotSchema = z
@@ -74,7 +73,7 @@ const updateCategorySchema = z.object({
     .int("Sort order must be a whole number")
     .min(0, "Sort order cannot be negative")
     .optional(),
-  recurringType: z.enum(["unlimited", "once", "recurring"], "Choose a posting rule").optional(),
+  recurringType: z.enum(CATEGORY_RECURRING_TYPES, "Choose a posting rule").optional(),
   currency: z.enum(["USD", "KHR"], "Choose USD or KHR").optional(),
   amountMinor: z
     .number("Enter a valid amount")
