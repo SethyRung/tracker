@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import type { Currency } from "#shared/types/money";
-import type { SettlementTransfer } from "#shared/utils/settle";
-
 const props = defineProps<{
   currency: Currency;
-  transfers: ReadonlyArray<SettlementTransfer & { fromName: string; toName: string }>;
+  transfers: ReadonlyArray<SuggestedTransfer>;
   members: ReadonlyMap<string, { avatarUrl?: string | null; color?: string | null }>;
   heading?: string;
 }>();

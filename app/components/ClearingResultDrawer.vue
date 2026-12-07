@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ButtonProps, NavigationMenuItem, TableColumn } from "@nuxt/ui";
-import type { ClearingResult } from "#shared/utils/overview";
 
 const props = defineProps<{
   result: ClearingResult | null;

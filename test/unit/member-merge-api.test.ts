@@ -31,9 +31,10 @@ import {
   isValidAmountSplit,
   planDraftForTemplate,
 } from "../../shared/utils/recurring";
-import { formatMoney } from "../../shared/types/money";
+import { formatMoney, roundDisplayMinor } from "../../shared/types/money";
 import { CATEGORY_RECURRING_TYPES } from "../../shared/types/room";
-import { pickNextAdmin } from "../../shared/utils/room";
+import { buildOverviewSettlement } from "../../shared/utils/overview";
+import { getMemberDisplayName, pickNextAdmin } from "../../shared/utils/room";
 import { settle } from "../../shared/utils/settle";
 
 interface DatabaseMocks {
@@ -67,7 +68,6 @@ vi.mock("#auth/schema", async () => {
   };
 });
 vi.mock("#shared/utils/overview", async () => import("../../shared/utils/overview"));
-vi.mock("~~/shared/utils/settle", async () => import("../../shared/utils/settle"));
 
 let merge: typeof MergeHandler;
 let list: typeof ListHandler;
@@ -140,8 +140,11 @@ beforeAll(async () => {
   vi.stubGlobal("monthKey", () => "2026-06");
   vi.stubGlobal("getMonthKeyParam", () => "2026-06");
   vi.stubGlobal("formatMoney", formatMoney);
+  vi.stubGlobal("roundDisplayMinor", roundDisplayMinor);
   vi.stubGlobal("CATEGORY_RECURRING_TYPES", CATEGORY_RECURRING_TYPES);
   vi.stubGlobal("isValidAmountSplit", isValidAmountSplit);
+  vi.stubGlobal("buildOverviewSettlement", buildOverviewSettlement);
+  vi.stubGlobal("getMemberDisplayName", getMemberDisplayName);
   vi.stubGlobal("pickNextAdmin", pickNextAdmin);
   vi.stubGlobal("settle", settle);
   vi.stubGlobal("getMonthSnapshot", async () => null);

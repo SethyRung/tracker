@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { TabsItem } from "@nuxt/ui";
 
-type Currency = "USD" | "KHR";
-
 const currency = ref<Currency>("USD");
 
 const ledgers = {

@@ -1,12 +1,6 @@
-import { toDayJS } from "#shared/utils/date";
-
 export function entryTitle(notes: string | null | undefined, categoryName: string) {
   const trimmed = notes?.trim();
   return trimmed || categoryName || "Untitled";
-}
-
-export function entryDateLabel(iso: string) {
-  return toDayJS(iso).locale("km").format("MMM DD");
 }
 
 export function categoryIcon(name: string) {

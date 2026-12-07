@@ -126,47 +126,6 @@ export function daysInMonth(value: string): number {
 }
 
 /**
- * Whole calendar days a member was active within a month.
- *
- * The membership window `[joinedAt, leftAt]` is clamped to the month bounds
- * `[monthStart, monthEnd)` and counted as inclusive whole days. A `leftAt` of
- * `null` means the member is still active and is clamped to the month end.
- *
- * Example: a member who joined on the 1st and never left in a 31-day month
- * returns `31`; a member who joined on the 10th and left on the 15th returns
- * `6`.
- *
- * @param value - Month key in `YYYY-MM`.
- * @param joinedAt - When the member joined the room.
- * @param leftAt - When the member left, or `null` if still active.
- * @returns The inclusive active day count in this month (`>= 0`).
- * @throws {Error} When `value` is not a valid `YYYY-MM` month key.
- */
-export function activeDaysInMonth(value: string, joinedAt: Date, leftAt: Date | null): number {
-  const { start: monthStart, end: monthEnd } = monthRange(value);
-
-  // Clamp the membership window to the month. leftAt=null means still active,
-  // so the upper bound is the (exclusive) month end.
-  const effectiveStart = dayjs(joinedAt).isAfter(monthStart) ? dayjs(joinedAt) : monthStart;
-  const effectiveEnd = leftAt && dayjs(leftAt).isBefore(monthEnd) ? dayjs(leftAt) : monthEnd;
-
-  if (!effectiveEnd.isAfter(effectiveStart)) {
-    return 0;
-  }
-
-  // Normalise to whole calendar days, then clamp the end to the month's last
-  // day (monthEnd is the 1st of the next month).
-  const startDate = effectiveStart.format("YYYY-MM-DD");
-  const lastDate = toDayJS(value, "YYYY-MM").endOf("month").format("YYYY-MM-DD");
-  let endDate = effectiveEnd.format("YYYY-MM-DD");
-  if (endDate > lastDate) {
-    endDate = lastDate;
-  }
-
-  return dayjs(endDate).diff(dayjs(startDate), "day") + 1;
-}
-
-/**
  * Get the ordinal suffix for a day of the month (1–31).
  */
 export function dayOrdinal(day: number) {

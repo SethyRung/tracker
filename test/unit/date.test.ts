@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   PHNOM_PENH_TZ,
-  activeDaysInMonth,
   daysInMonth,
   isValidMonthKey,
   monthKey,
@@ -78,50 +77,6 @@ describe("date", () => {
 
     it("returns 31 for December", () => {
       expect(daysInMonth("2026-12")).toBe(31);
-    });
-  });
-
-  describe("activeDaysInMonth", () => {
-    it("returns full month for member who joined on the 1st", () => {
-      const joined = new Date(Date.UTC(2026, 6, 31, 17, 0));
-      expect(activeDaysInMonth("2026-08", joined, null)).toBe(31);
-    });
-
-    it("returns 17 for a member who joined Aug 15 and was active all month", () => {
-      const joined = new Date(Date.UTC(2026, 7, 14, 17, 0));
-      expect(activeDaysInMonth("2026-08", joined, null)).toBe(17);
-    });
-
-    it("returns 1 for a member who joined at the very end of the month", () => {
-      const joined = new Date(Date.UTC(2026, 7, 31, 12, 0));
-      expect(activeDaysInMonth("2026-08", joined, null)).toBe(1);
-    });
-
-    it("counts days from joinedAt to leftAt inclusive", () => {
-      const joined = new Date(Date.UTC(2026, 7, 14, 17, 0));
-      const left = new Date(Date.UTC(2026, 7, 19, 17, 0));
-      expect(activeDaysInMonth("2026-08", joined, left)).toBe(6);
-    });
-
-    it("returns 0 when joinedAt is after leftAt", () => {
-      const joined = new Date(Date.UTC(2026, 8, 5, 0, 0));
-      const left = new Date(Date.UTC(2026, 7, 20, 0, 0));
-      expect(activeDaysInMonth("2026-08", joined, left)).toBe(0);
-    });
-
-    it("returns 0 when joinedAt is after month end", () => {
-      const joined = new Date(Date.UTC(2026, 9, 1, 0, 0));
-      expect(activeDaysInMonth("2026-08", joined, null)).toBe(0);
-    });
-
-    it("returns full month for member who joined in a previous month", () => {
-      const joined = new Date(Date.UTC(2026, 0, 1, 0, 0));
-      expect(activeDaysInMonth("2026-08", joined, null)).toBe(31);
-    });
-
-    it("caps end to the last day of the month when leftAt is missing", () => {
-      const joined = new Date(Date.UTC(2026, 7, 14, 17, 0));
-      expect(activeDaysInMonth("2026-08", joined, null)).toBe(17);
     });
   });
 

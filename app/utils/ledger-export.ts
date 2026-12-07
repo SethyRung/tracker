@@ -1,8 +1,3 @@
-import { formatMoney } from "#shared/types/money";
-import { PHNOM_PENH_TZ } from "#shared/utils/date";
-import type { ClearingResult } from "#shared/utils/overview";
-import { entryTitle, payerInitials } from "./entry-display";
-
 interface ClearingImageOptions {
   roomName: string;
   locale: string;
@@ -338,4 +333,13 @@ export async function createClearingImages(result: ClearingResult, options: Clea
         type: "image/png",
       }),
   );
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

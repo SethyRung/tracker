@@ -1,39 +1,11 @@
 import { BPS_TOTAL } from "../types/weight";
-import type { BillShare } from "../types/weight";
-
-export interface SettlementEntry {
-  amountMinor: number;
-  paidByMembershipId: string;
-  splitEqually?: boolean;
-  clearedAt?: Date | string | null;
-  weights: ReadonlyArray<BillShare>;
-}
-
-export interface SettlementMember {
-  id: string;
-  joinedAt: Date;
-  leftAt: Date | null;
-}
-
-export interface SettlementBalance {
-  membershipId: string;
-  paid: number;
-  owed: number;
-  net: number;
-}
-
-export interface SettlementTransfer {
-  fromMembershipId: string;
-  toMembershipId: string;
-  amountMinor: number;
-}
-
-export interface SettlementResult {
-  balances: Array<SettlementBalance>;
-  transfers: Array<SettlementTransfer>;
-
-  totalImbalance: number;
-}
+import type {
+  SettlementBalance,
+  SettlementEntry,
+  SettlementMember,
+  SettlementResult,
+  SettlementTransfer,
+} from "../types/settlement";
 
 export function splitAmount(
   { amountMinor, weights, splitEqually }: Omit<SettlementEntry, "paidByMembershipId">,

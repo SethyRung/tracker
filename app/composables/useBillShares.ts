@@ -1,8 +1,3 @@
-import type { Currency } from "#shared/types/money";
-import { amountSplitSnapshot, equalSplitSnapshot } from "#shared/utils/recurring";
-import { splitAmount } from "#shared/utils/settle";
-import type { SettlementEntry } from "#shared/utils/settle";
-
 export function useBillShares(
   attendees: () => Array<string>,
   currency: () => Currency,
@@ -31,13 +26,12 @@ export function useBillShares(
     return String(toAmountMajor(currency(), equalShares.value.get(id) ?? 0));
   }
 
-  function setShare(id: string, value: string | number | null) {
-    custom.value ??= new Map(attendees().map((id) => [id, shareValue(id)]));
-    custom.value.set(id, String(value ?? ""));
+  function enableCustomSplit() {
+    return (custom.value ??= new Map(attendees().map((id) => [id, shareValue(id)])));
   }
 
-  function enableCustomSplit() {
-    custom.value ??= new Map(attendees().map((id) => [id, shareValue(id)]));
+  function setShare(id: string, value: string | number | null) {
+    enableCustomSplit().set(id, String(value ?? ""));
   }
 
   function resetShares() {

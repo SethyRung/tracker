@@ -1,11 +1,5 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
-import { CURRENCIES } from "#shared/types/money";
-import type { Currency } from "#shared/types/money";
-import { overviewCsv, summarizeOverviewEntries } from "#shared/utils/overview";
-import type { ClearingResult } from "#shared/utils/overview";
-import { splitAmount } from "#shared/utils/settle";
-import type RoomBillForm from "./RoomBillForm.vue";
 
 const props = defineProps<{
   room: { id: string; name: string; role: string; usdEnabled: boolean; khrEnabled: boolean };
@@ -209,7 +203,7 @@ const ledger = computed(() => {
   }
 
   return {
-    members: result.members as InstanceType<typeof RoomBillForm>["$props"]["members"],
+    members: result.members,
     formerAttendees: result.formerAttendees,
     categories: result.categories,
     currentMembershipId,

@@ -1,7 +1,8 @@
 import type { Currency } from "../types/money";
+import type { SettlementEntry, SettlementMember, SuggestedTransfer } from "../types/settlement";
 import { PHNOM_PENH_TZ } from "./date";
+import { getMemberDisplayName } from "./room";
 import { settle } from "./settle";
-import type { SettlementEntry, SettlementMember } from "./settle";
 
 interface OverviewEntry {
   status: "draft" | "published";
@@ -34,10 +35,7 @@ export function buildOverviewSettlement(
   members: ReadonlyArray<OverviewSettlementMember>,
 ) {
   const memberById = new Map(members.map((member) => [member.id, member]));
-  const memberName = (id: string) => {
-    const member = memberById.get(id);
-    return member ? (member.nickname ?? member.userName) : "Removed member";
-  };
+  const memberName = (id: string) => getMemberDisplayName(memberById.get(id), "Removed member");
   const published = entries.filter((entry) => entry.status === "published");
 
   function plan(currency: Currency) {
@@ -51,7 +49,7 @@ export function buildOverviewSettlement(
         membershipId: balance.membershipId,
         balance: balance.net,
       })),
-      suggestTransfer: result.transfers.map((transfer) => ({
+      suggestTransfer: result.transfers.map((transfer): SuggestedTransfer => ({
         ...transfer,
         fromName: memberName(transfer.fromMembershipId),
         toName: memberName(transfer.toMembershipId),
@@ -60,22 +58,6 @@ export function buildOverviewSettlement(
   }
 
   return { usd: plan("USD"), khr: plan("KHR") };
-}
-
-export interface ClearingResult {
-  clearedAt: string | null;
-  bills: Array<{
-    id: string;
-    date: string;
-    notes: string | null;
-    categoryName: string | null;
-    paidBy: string;
-    currency: Currency;
-    amountMinor: number;
-  }>;
-  plans: Array<
-    Pick<ReturnType<typeof buildOverviewSettlement>["usd"], "currency" | "suggestTransfer">
-  >;
 }
 
 interface OverviewExportEntry extends OverviewEntry {

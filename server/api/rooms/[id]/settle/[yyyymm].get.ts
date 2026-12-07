@@ -1,7 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { user } from "#auth/schema";
-import { roundDisplayMinor } from "../../../../../shared/types/money";
 
 export interface SettleMemberView {
   membershipId: string;
@@ -17,12 +16,7 @@ export interface SettleMemberView {
   newBalanceFormatted: string;
 }
 
-export interface SettleTransferView {
-  fromMembershipId: string;
-  fromName: string;
-  toMembershipId: string;
-  toName: string;
-  amountMinor: number;
+interface SettleTransferView extends SuggestedTransfer {
   amountFormatted: string;
 }
 
@@ -66,10 +60,8 @@ export default defineEventHandler(async (event) => {
 
   const memberById = new Map(memberRows.map((m) => [m.id, m]));
   const mergedMemberIds = new Set(mergedMembers.map((member) => member.sourceMembershipId));
-  const nameOf = (membershipId: string) => {
-    const m = memberById.get(membershipId);
-    return m ? (m.nickname ?? m.userName ?? "Removed member") : "Removed member";
-  };
+  const nameOf = (membershipId: string) =>
+    getMemberDisplayName(memberById.get(membershipId), "Removed member");
   const colorOf = (membershipId: string) => memberById.get(membershipId)?.color ?? null;
 
   const toView = (currency: Currency, result: SettlementResult): SettleCurrencyView => {

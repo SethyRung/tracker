@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { greedyMinTransfers, settle } from "../../shared/utils/settle";
-import type { SettlementEntry, SettlementMember } from "../../shared/utils/settle";
+import type { SettlementEntry, SettlementMember } from "../../shared/types/settlement";
 import { BPS_TOTAL } from "../../shared/types/weight";
 import { amountSplitSnapshot } from "../../shared/utils/recurring";
 

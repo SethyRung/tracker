@@ -2,8 +2,6 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { schema } from "@nuxthub/db";
 import { user } from "#auth/schema";
 import { z } from "zod";
-import { buildOverviewSettlement } from "../../../../../shared/utils/overview";
-import type { ClearingResult } from "../../../../../shared/utils/overview";
 import { withDbTransaction } from "../../../../utils/db-transaction";
 
 const entryId = z.string().min(1);
