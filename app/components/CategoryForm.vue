@@ -282,12 +282,21 @@ function joinedTime(membershipId: string) {
   return raw ? new Date(raw).getTime() : Number.NaN;
 }
 
-const { shareState, shareValue, setShare, loadShares, resetShares, splitEqually, splitWeights } =
-  useBillShares(
-    () => state.attendees ?? [],
-    () => activeCurrency.value,
-    () => state.amountMajor,
-  );
+const {
+  shareState,
+  shareValue,
+  setShare,
+  enableCustomSplit,
+  loadShares,
+  resetShares,
+  splitEqually,
+  equalShareLabel,
+  splitWeights,
+} = useBillShares(
+  () => state.attendees ?? [],
+  () => activeCurrency.value,
+  () => state.amountMajor,
+);
 
 watch(activeCurrency, () => {
   if (!hydrating.value) resetShares();
@@ -738,12 +747,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   </p>
                   <UButton
                     v-if="!readonly"
-                    :label="$t('common.split_equally')"
+                    :label="$t(splitEqually ? 'common.custom_split' : 'common.split_equally')"
                     :size="fullscreen ? 'sm' : 'xs'"
                     :color="fullscreen ? 'primary' : 'neutral'"
                     variant="ghost"
                     :disabled="!state.attendees?.length"
-                    @click="resetShares"
+                    @click="splitEqually ? enableCustomSplit() : resetShares()"
                   />
                 </div>
 
@@ -792,6 +801,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
                     <span v-if="!isAttendee(member.id)" class="text-xs text-dimmed">
                       {{ $t("entries.excluded") }}
+                    </span>
+                    <span
+                      v-else-if="splitEqually"
+                      class="shrink-0 text-sm font-semibold text-highlighted tabular-nums"
+                    >
+                      {{ equalShareLabel }}
                     </span>
                     <div v-else class="flex shrink-0 items-center gap-1.5">
                       <span class="font-sans text-xs text-dimmed">{{ currencySymbol }}</span>

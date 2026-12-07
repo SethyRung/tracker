@@ -66,7 +66,7 @@ const directory = computed(() => {
             formatted:
               balance === null
                 ? "—"
-                : `${balance > 0 ? "+" : ""}${formatMoney({ amount_minor: balance, currency })}`,
+                : `${balance > 0 ? "+" : ""}${formatMoney({ amount_minor: roundDisplayMinor(balance, currency), currency })}`,
           };
         }),
       };

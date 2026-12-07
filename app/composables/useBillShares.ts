@@ -33,9 +33,17 @@ export function useBillShares(
     custom.value.set(id, String(value ?? ""));
   }
 
+  function enableCustomSplit() {
+    custom.value ??= new Map(attendees().map((id) => [id, shareValue(id)]));
+  }
+
   function resetShares() {
     custom.value = null;
   }
+
+  const equalShareLabel = computed(() =>
+    formatEqualShare(Math.max(0, billMinor.value), attendees().length, currency()),
+  );
 
   function loadShares(
     entry: Omit<SettlementEntry, "paidByMembershipId">,
@@ -91,5 +99,15 @@ export function useBillShares(
     return splitEqually.value ? equalWeights.value : amountSplitSnapshot(amounts.value.shares);
   }
 
-  return { shareState, shareValue, setShare, loadShares, resetShares, splitEqually, splitWeights };
+  return {
+    shareState,
+    shareValue,
+    setShare,
+    enableCustomSplit,
+    loadShares,
+    resetShares,
+    splitEqually,
+    equalShareLabel,
+    splitWeights,
+  };
 }

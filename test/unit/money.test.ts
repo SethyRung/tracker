@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, isValidCurrency } from "../../shared/types/money";
+import {
+  formatEqualShare,
+  formatMoney,
+  isValidCurrency,
+  roundDisplayMinor,
+} from "../../shared/types/money";
 
 describe("money", () => {
   describe("formatMoney", () => {
@@ -38,6 +43,48 @@ describe("money", () => {
       expect(formatMoney({ amount_minor: huge, currency: "KHR" })).toBe(
         `៛${huge.toLocaleString("en-US")}`,
       );
+    });
+  });
+
+  describe("roundDisplayMinor", () => {
+    it("leaves USD amounts unchanged", () => {
+      expect(roundDisplayMinor(167, "USD")).toBe(167);
+      expect(roundDisplayMinor(-167, "USD")).toBe(-167);
+    });
+
+    it("rounds non-zero KHR amounts to 100-riel increments with minimum 100", () => {
+      expect(roundDisplayMinor(0, "KHR")).toBe(0);
+      expect(roundDisplayMinor(1667, "KHR")).toBe(1700);
+      expect(roundDisplayMinor(1666, "KHR")).toBe(1700);
+      expect(roundDisplayMinor(40, "KHR")).toBe(100);
+      expect(roundDisplayMinor(-1667, "KHR")).toBe(-1700);
+      expect(roundDisplayMinor(-40, "KHR")).toBe(-100);
+    });
+  });
+
+  describe("formatEqualShare", () => {
+    it("uses 2 decimals when exact in cents", () => {
+      expect(formatEqualShare(600, 6, "USD")).toBe("$1.00");
+    });
+
+    it("expands dynamically to 3 or 4 decimals when exact", () => {
+      expect(formatEqualShare(100, 8, "USD")).toBe("$0.125");
+      expect(formatEqualShare(100, 16, "USD")).toBe("$0.0625");
+    });
+
+    it("rounds non-exact USD shares beyond 4 decimals to 2 decimals with ~ prefix", () => {
+      expect(formatEqualShare(700, 6, "USD")).toBe("~$1.17");
+    });
+
+    it("formats exact and 100-riel rounded KHR shares", () => {
+      expect(formatEqualShare(0, 6, "KHR")).toBe("៛0");
+      expect(formatEqualShare(6000, 6, "KHR")).toBe("៛1,000");
+      expect(formatEqualShare(7000, 6, "KHR")).toBe("~៛1,200");
+      expect(formatEqualShare(100, 6, "KHR")).toBe("~៛100");
+    });
+
+    it("returns empty string for zero attendees", () => {
+      expect(formatEqualShare(700, 0, "USD")).toBe("");
     });
   });
 

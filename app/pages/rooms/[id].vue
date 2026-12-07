@@ -160,10 +160,13 @@ const recentActivities = computed(() => {
 
     let impact: { text: string; positive: boolean } | null = null;
     if (userBalance && userBalance.net > 0) {
-      impact = { text: `+ ${formatCurrency(userBalance.net, entry.currency)}`, positive: true };
+      impact = {
+        text: `+ ${formatCurrency(roundDisplayMinor(userBalance.net, entry.currency), entry.currency)}`,
+        positive: true,
+      };
     } else if (userBalance && userBalance.net < 0) {
       impact = {
-        text: `${t("common.your_share")} ${formatCurrency(-userBalance.net, entry.currency)}`,
+        text: `${t("common.your_share")} ${formatCurrency(roundDisplayMinor(-userBalance.net, entry.currency), entry.currency)}`,
         positive: false,
       };
     }
@@ -208,7 +211,7 @@ function openMembersFromSettings() {
 
 function balanceLabel(amount: number, currency: Currency) {
   const sign = amount > 0 ? "+ " : amount < 0 ? "- " : "";
-  return `${sign}${formatCurrency(amount, currency)}`;
+  return `${sign}${formatCurrency(roundDisplayMinor(amount, currency), currency)}`;
 }
 </script>
 

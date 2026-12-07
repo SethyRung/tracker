@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { user } from "#auth/schema";
+import { roundDisplayMinor } from "../../../../../shared/types/money";
 
 export interface SettleMemberView {
   membershipId: string;
@@ -97,11 +98,11 @@ export default defineEventHandler(async (event) => {
           paid: b.paid,
           paidFormatted: fmt(b.paid),
           owed: b.owed,
-          owedFormatted: fmt(b.owed),
+          owedFormatted: fmt(roundDisplayMinor(b.owed, currency)),
           balance: b.net,
-          balanceFormatted: fmt(b.net),
+          balanceFormatted: fmt(roundDisplayMinor(b.net, currency)),
           newBalance,
-          newBalanceFormatted: fmt(newBalance),
+          newBalanceFormatted: fmt(roundDisplayMinor(newBalance, currency)),
         };
       })
       .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
@@ -112,7 +113,7 @@ export default defineEventHandler(async (event) => {
       toMembershipId: t.toMembershipId,
       toName: nameOf(t.toMembershipId),
       amountMinor: t.amountMinor,
-      amountFormatted: fmt(t.amountMinor),
+      amountFormatted: fmt(roundDisplayMinor(t.amountMinor, currency)),
     }));
 
     return {
@@ -120,7 +121,7 @@ export default defineEventHandler(async (event) => {
       members,
       suggestTransfer,
       totalImbalance: result.totalImbalance,
-      totalImbalanceFormatted: fmt(result.totalImbalance),
+      totalImbalanceFormatted: fmt(roundDisplayMinor(result.totalImbalance, currency)),
       isSettled: members.every((m) => m.balance === 0),
       hasActivity: members.some((m) => m.paid !== 0 || m.owed !== 0),
     };

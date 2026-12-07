@@ -66,6 +66,9 @@ function buildBreakdown(
   joinedAtByMember: Map<string, number>,
 ) {
   const shares = splitAmount(entry, (id) => joinedAtByMember.get(id) ?? Number.NaN);
+  const equalShare = entry.splitEqually
+    ? formatEqualShare(entry.amountMinor, entry.weights.length, entry.currency)
+    : null;
 
   return entry.weights.map((weight) => {
     const member = memberById.get(weight.membershipId);
@@ -77,7 +80,8 @@ function buildBreakdown(
       membershipId: weight.membershipId,
       name,
       isYou: member?.userId != null && member.userId === user.value?.id,
-      formattedShare: formatMoney({ amount_minor: shareMinor, currency: entry.currency }),
+      formattedShare:
+        equalShare ?? formatMoney({ amount_minor: shareMinor, currency: entry.currency }),
     };
   });
 }
@@ -139,12 +143,12 @@ const ledger = computed(() => {
       let impact: { text: string; positive: boolean } | null = null;
       if (userBalance && userBalance.net > 0) {
         impact = {
-          text: `+${formatMoney({ amount_minor: userBalance.net, currency: entry.currency })}`,
+          text: `+${formatMoney({ amount_minor: roundDisplayMinor(userBalance.net, entry.currency), currency: entry.currency })}`,
           positive: true,
         };
       } else if (userBalance && userBalance.net < 0) {
         impact = {
-          text: `${t("common.your_share")} ${formatMoney({ amount_minor: -userBalance.net, currency: entry.currency })}`,
+          text: `${t("common.your_share")} ${formatMoney({ amount_minor: roundDisplayMinor(-userBalance.net, entry.currency), currency: entry.currency })}`,
           positive: false,
         };
       }
