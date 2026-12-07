@@ -1,3 +1,5 @@
+import { MAX_AVATAR_SIZE_MB } from "#shared/utils/avatar-upload";
+
 export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const form = await readFormData(event);
@@ -11,11 +13,11 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    ensureBlob(file, { maxSize: "1MB", types: ["image"] });
+    ensureBlob(file, { maxSize: `${MAX_AVATAR_SIZE_MB}MB`, types: ["image"] });
   } catch (error) {
     return createResponse({
       code: ApiResponseCode.InvalidRequest,
-      message: getErrorMessage(error, "Upload an image under 1 MB."),
+      message: getErrorMessage(error, `Upload an image up to ${MAX_AVATAR_SIZE_MB} MB.`),
     });
   }
 

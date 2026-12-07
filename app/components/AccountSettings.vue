@@ -2,6 +2,7 @@
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
+import { MAX_AVATAR_BYTES, MAX_AVATAR_SIZE_MB } from "#shared/utils/avatar-upload";
 import { normalizePhone } from "#shared/utils/contact";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -14,7 +15,6 @@ const toast = useToast();
 const profileFormId = useId();
 const fileInput = useTemplateRef("fileInput");
 
-const MAX_AVATAR_BYTES = 1024 * 1024;
 const activeTab = ref<"profile" | "security">("profile");
 
 const { data, status, refresh } = useLazyFetch("/api/account", {
@@ -172,7 +172,7 @@ function onPickAvatar(event: Event) {
       icon: "i-lucide-circle-x",
       title: t("account.image_too_large"),
       color: "error",
-      description: t("account.avatar_file_size_hint"),
+      description: t("account.avatar_file_size_hint", { size: MAX_AVATAR_SIZE_MB }),
     });
     return;
   }

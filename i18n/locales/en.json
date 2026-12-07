@@ -113,7 +113,7 @@
     "sessions": "Sessions",
     "active_rooms_count": "{count} active room | {count} active rooms",
     "avatar_file_type_hint": "Avatars must be an image such as JPG, PNG, or WebP.",
-    "avatar_file_size_hint": "Avatars must be 1 MB or smaller.",
+    "avatar_file_size_hint": "Avatars must be {size} MB or smaller.",
     "could_not_upload_photo": "Could not upload your photo.",
     "your_room_profile": "Your room profile",
     "how_you_appear_in_this_room": "How your name and color appear to roommates here."
