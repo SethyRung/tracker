@@ -50,6 +50,13 @@
       "when": 1796612899999,
       "tag": "0006_cute_anthem",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796660529798,
+      "tag": "0007_crazy_gideon",
+      "breakpoints": true
     }
   ]
 }

@@ -41,30 +41,29 @@ export default defineEventHandler(async (event) => {
   const ctx = await requireRoomContext(event, roomId);
   const body = await readValidatedBody(event, (value) => updateMemberSchema.parse(value));
 
-  const isSelf = ctx.membership.id === mid;
-  const isAdmin = ctx.role === "admin";
-  if (!isSelf && !isAdmin) {
-    return createResponse({
-      code: ApiResponseCode.Forbidden,
-      message: "Cannot update other members",
-    });
-  }
-
   return withDbTransaction(async (tx) => {
-    await tx
-      .select({ id: schema.rooms.id })
-      .from(schema.rooms)
-      .where(eq(schema.rooms.id, roomId))
-      .for("update");
-    const target = await tx.query.roomMemberships.findFirst({
-      where: (member, { and, eq }) =>
-        and(eq(member.id, mid), eq(member.roomId, roomId), eq(member.isActive, true)),
-    });
+    if (!(await lockActiveRoom(tx, roomId))) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
+    }
+    const activeMember = (id: string) =>
+      tx.query.roomMemberships.findFirst({
+        where: (member, { and, eq }) =>
+          and(eq(member.id, id), eq(member.roomId, roomId), eq(member.isActive, true)),
+      });
+    const target = await activeMember(mid);
     if (!target) {
       return createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" });
     }
+    const isSelf = ctx.membership.id === mid;
+    const actor = isSelf ? target : await activeMember(ctx.membership.id);
+    if (!actor || (!isSelf && !canManageRoomMember(actor.role, target.role))) {
+      return createResponse({
+        code: ApiResponseCode.Forbidden,
+        message: "Cannot update this room member.",
+      });
+    }
     if (body.contactEmail !== undefined || body.contactPhone !== undefined) {
-      if (!isAdmin || target.userId) {
+      if (!canAdministerRoom(actor.role) || target.userId) {
         return createResponse({
           code: ApiResponseCode.Forbidden,
           message: "Only admins can edit placeholder contact details",

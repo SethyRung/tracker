@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
     }
     const review = body.action === "approve_undo" || body.action === "decline_undo";
     const allowed = review
-      ? caller.role === "admin"
+      ? canAdministerRoom(caller.role)
       : entries.every((entry) => entry.paidByMembershipId === ctx.membership.id);
     if (!allowed) {
       return createResponse({

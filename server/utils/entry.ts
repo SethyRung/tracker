@@ -32,9 +32,9 @@ export function clearedEntryResponse() {
 
 export function canMutateEntry(
   entry: { status: "draft" | "published"; createdByUserId: string },
-  ctx: { role: string; userId: string },
+  ctx: { role: RoomRole; userId: string },
 ): boolean {
-  if (ctx.role === "admin") {
+  if (canAdministerRoom(ctx.role)) {
     return true;
   }
   if (entry.status === "published") {

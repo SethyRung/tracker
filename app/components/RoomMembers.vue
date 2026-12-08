@@ -4,7 +4,7 @@ import type { ApiResponse } from "#shared/types/response";
 import type { buildOverviewSettlement } from "#shared/utils/overview";
 
 const props = defineProps<{
-  room: { id: string; name: string; role: string; usdEnabled: boolean; khrEnabled: boolean };
+  room: { id: string; name: string; role: RoomRole; usdEnabled: boolean; khrEnabled: boolean };
   monthLabel: string;
   settlement?: ReturnType<typeof buildOverviewSettlement>;
 }>();
@@ -23,7 +23,7 @@ const mergeOpen = ref(false);
 const removeOpen = ref(false);
 const selected = shallowRef<MemberRow | null>(null);
 
-const isAdmin = computed(() => props.room.role === "admin");
+const isAdmin = computed(() => canAdministerRoom(props.room.role));
 const {
   data,
   status,
@@ -54,14 +54,12 @@ const directory = computed(() => {
     .map((member) => {
       const name = member.nickname || member.userName || t("common.member");
       const isYou = member.userId !== null && member.userId === user.value?.id;
-      const roleLabel = !member.userId
-        ? t("members.not_joined")
-        : t(member.role === "admin" ? "rooms.admin" : "common.member");
       return {
         ...member,
         name,
         isYou,
-        roleLabel,
+        canManage: canManageRoomMember(props.room.role, member.role),
+        roleLabel: t(roomRoleLabel(member.userId ? member.role : null)),
         positions: balanceColumns.value.map(({ currency, balances }) => {
           const balance = balances ? (balances.get(member.id) ?? 0) : null;
           return {
@@ -96,7 +94,7 @@ const actionDescription = computed(() =>
 
 const actions = computed<Array<DropdownMenuItem>>(() => {
   const member = selected.value;
-  if (!member || (!isAdmin.value && !member.isYou)) {
+  if (!member || (!member.canManage && !member.isYou)) {
     return [];
   }
   const items: Array<DropdownMenuItem> = [
@@ -112,14 +110,14 @@ const actions = computed<Array<DropdownMenuItem>>(() => {
       },
     },
   ];
-  if (isAdmin.value && !member.userId) {
+  if (member.canManage && !member.userId) {
     items.push({
       label: t("members.merge_with_roommate"),
       icon: "i-lucide-merge",
       onSelect: () => (mergeOpen.value = true),
     });
   }
-  if (isAdmin.value && !member.isYou) {
+  if (member.canManage && !member.isYou) {
     items.push({
       label: t("common.remove"),
       icon: "i-lucide-trash",
@@ -131,7 +129,7 @@ const actions = computed<Array<DropdownMenuItem>>(() => {
 });
 
 function showActions(member: MemberRow) {
-  if (!isAdmin.value && !member.isYou) {
+  if (!member.canManage && !member.isYou) {
     return;
   }
   selected.value = member;
@@ -150,7 +148,7 @@ function refresh() {
 
 async function removeMember(close: () => void) {
   const member = selected.value;
-  if (!member || !isAdmin.value || member.isYou) {
+  if (!member?.canManage || member.isYou) {
     return;
   }
   try {
@@ -255,12 +253,12 @@ watch(
         >
           <li v-for="member in visible" :key="member.id">
             <component
-              :is="isAdmin || member.isYou ? 'button' : 'div'"
-              :type="isAdmin || member.isYou ? 'button' : undefined"
+              :is="member.canManage || member.isYou ? 'button' : 'div'"
+              :type="member.canManage || member.isYou ? 'button' : undefined"
               class="flex min-h-18 w-full items-center gap-2.5 px-3 py-2.5 text-start sm:gap-3"
               :class="{
                 'hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-elevated':
-                  isAdmin || member.isYou,
+                  member.canManage || member.isYou,
               }"
               @click="showActions(member)"
             >
@@ -308,7 +306,7 @@ watch(
                 >
               </span>
               <UIcon
-                v-if="isAdmin || member.isYou"
+                v-if="member.canManage || member.isYou"
                 name="i-lucide-chevron-right"
                 class="size-4 shrink-0 text-muted"
               />

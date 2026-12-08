@@ -12,6 +12,9 @@ import type {
 import type { default as TemplatesHandler } from "../../server/api/rooms/[id]/templates/index.get";
 import type { default as CreateCategoryHandler } from "../../server/api/rooms/[id]/categories/index.post";
 import type { default as CreateMemberHandler } from "../../server/api/rooms/[id]/members/index.post";
+import type { default as CreateRoomHandler } from "../../server/api/rooms/index.post";
+import type { default as DeleteRoomHandler } from "../../server/api/rooms/[id]/index.delete";
+import type { default as RestoreRoomHandler } from "../../server/api/rooms/[id]/restore.post";
 import type { default as UpdateMemberHandler } from "../../server/api/rooms/[id]/members/[mid]/index.patch";
 import type { default as LeaveHandler } from "../../server/api/rooms/[id]/membership.delete";
 import type { default as SettlementHandler } from "../../server/api/rooms/[id]/settle/[yyyymm].get";
@@ -28,13 +31,25 @@ import { isValidMonthKey, monthRange, now } from "../../shared/utils/date";
 import { hashToken, INVITE_TOKEN_LENGTH, randomBase62 } from "../../shared/utils/invite-token";
 import {
   alreadyMaterialized,
+  equalSplitSnapshot,
   isValidAmountSplit,
   planDraftForTemplate,
 } from "../../shared/utils/recurring";
 import { formatMoney, roundDisplayMinor } from "../../shared/types/money";
 import { CATEGORY_RECURRING_TYPES } from "../../shared/types/room";
 import { buildOverviewSettlement } from "../../shared/utils/overview";
-import { getMemberDisplayName, pickNextAdmin } from "../../shared/utils/room";
+import {
+  canAdministerRoom,
+  canDeleteRoom,
+  canManageRoomMember,
+  getMemberDisplayName,
+  isPurgeEligible,
+  isRoomActive,
+  pickOldestMember,
+  ROOM_DELETE_ARCHIVE_TOLERANCE_MS,
+  ROOM_PURGE_AFTER_DAYS,
+  wasArchivedByRoomDelete,
+} from "../../shared/utils/room";
 import {
   formatSuggestedTransfer,
   settle,
@@ -86,6 +101,9 @@ let inviteUtils: {
 let templates: typeof TemplatesHandler;
 let createCategory: typeof CreateCategoryHandler;
 let createMember: typeof CreateMemberHandler;
+let createRoom: typeof CreateRoomHandler;
+let deleteRoom: typeof DeleteRoomHandler;
+let restoreRoom: typeof RestoreRoomHandler;
 let updateMember: typeof UpdateMemberHandler;
 let leave: typeof LeaveHandler;
 let settlement: typeof SettlementHandler;
@@ -101,10 +119,23 @@ beforeAll(async () => {
   const migrationDir = "server/db/migrations/postgresql";
   const migrations = (await readdir(migrationDir)).filter((file) => file.endsWith(".sql")).sort();
   for (const migration of migrations) {
+    if (migration === "0007_crazy_gideon.sql") {
+      await client.exec(`INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at) VALUES ('admin', 'Admin', 'admin@example.com', true, now(), now()), ('user-a', 'Member', 'member@example.com', true, now(), now()), ('user-b', 'Sokha', 'sokha@example.com', true, now(), now());
+        INSERT INTO rooms (id, name, created_by_user_id, deleted_at, deleted_by_user_id) VALUES
+          ('legacy-active', 'Legacy', 'admin', NULL, NULL),
+          ('legacy-archived', 'Archived', 'admin', '2026-06-01', 'user-a'),
+          ('legacy-empty', 'Empty', 'admin', NULL, NULL);
+        INSERT INTO room_memberships (id, room_id, user_id, role, joined_at, is_active, left_at) VALUES
+          ('legacy-creator', 'legacy-active', 'admin', 'admin', '2026-01-02', true, NULL),
+          ('legacy-admin', 'legacy-active', 'user-a', 'admin', '2026-01-01', true, NULL),
+          ('legacy-former', 'legacy-archived', 'admin', 'admin', '2026-01-01', false, '2026-05-01'),
+          ('legacy-deleter', 'legacy-archived', 'user-a', 'admin', '2026-05-01', false, '2026-06-01');`);
+    }
     await client.exec(await readFile(`${migrationDir}/${migration}`, "utf8"));
   }
-  await client.exec(`INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at) VALUES ('admin', 'Admin', 'admin@example.com', true, now(), now()), ('user-a', 'Member', 'member@example.com', true, now(), now()), ('user-b', 'Sokha', 'sokha@example.com', true, now(), now());
-    INSERT INTO rooms (id, name, created_by_user_id) VALUES ('room-a', 'Home', 'admin');`);
+  await client.exec(
+    "INSERT INTO rooms (id, name, created_by_user_id) VALUES ('room-a', 'Home', 'admin')",
+  );
   const schema = await import("../../server/db/schema");
   context.schema = schema;
   context.db = drizzle(client, { schema, casing: "snake_case" });
@@ -150,7 +181,16 @@ beforeAll(async () => {
   vi.stubGlobal("isValidAmountSplit", isValidAmountSplit);
   vi.stubGlobal("buildOverviewSettlement", buildOverviewSettlement);
   vi.stubGlobal("getMemberDisplayName", getMemberDisplayName);
-  vi.stubGlobal("pickNextAdmin", pickNextAdmin);
+  vi.stubGlobal("canAdministerRoom", canAdministerRoom);
+  vi.stubGlobal("canManageRoomMember", canManageRoomMember);
+  vi.stubGlobal("pickOldestMember", pickOldestMember);
+  vi.stubGlobal("canDeleteRoom", canDeleteRoom);
+  vi.stubGlobal("isRoomActive", isRoomActive);
+  vi.stubGlobal("isPurgeEligible", isPurgeEligible);
+  vi.stubGlobal("ROOM_PURGE_AFTER_DAYS", ROOM_PURGE_AFTER_DAYS);
+  vi.stubGlobal("ROOM_DELETE_ARCHIVE_TOLERANCE_MS", ROOM_DELETE_ARCHIVE_TOLERANCE_MS);
+  vi.stubGlobal("wasArchivedByRoomDelete", wasArchivedByRoomDelete);
+  vi.stubGlobal("equalSplitSnapshot", equalSplitSnapshot);
   vi.stubGlobal("settle", settle);
   vi.stubGlobal("suggestSettlementTransfers", suggestSettlementTransfers);
   vi.stubGlobal("getMonthSnapshot", async () => null);
@@ -163,6 +203,7 @@ beforeAll(async () => {
   const entryUtils = await import("../../server/utils/entry");
   const monthUtils = await import("../../server/utils/month");
   vi.stubGlobal("isRoomActiveCondition", roomUtils.isRoomActiveCondition);
+  vi.stubGlobal("lockActiveRoom", roomUtils.lockActiveRoom);
   vi.stubGlobal("findActiveRoomMember", roomUtils.findActiveRoomMember);
   vi.stubGlobal("materializeRecurringDrafts", recurringUtils.materializeRecurringDrafts);
   syncEntryToTemplate = recurringUtils.syncEntryToTemplate;
@@ -187,6 +228,9 @@ beforeAll(async () => {
   templates = (await import("../../server/api/rooms/[id]/templates/index.get")).default;
   createCategory = (await import("../../server/api/rooms/[id]/categories/index.post")).default;
   createMember = (await import("../../server/api/rooms/[id]/members/index.post")).default;
+  createRoom = (await import("../../server/api/rooms/index.post")).default;
+  deleteRoom = (await import("../../server/api/rooms/[id]/index.delete")).default;
+  restoreRoom = (await import("../../server/api/rooms/[id]/restore.post")).default;
   updateMember = (await import("../../server/api/rooms/[id]/members/[mid]/index.patch")).default;
   leave = (await import("../../server/api/rooms/[id]/membership.delete")).default;
   settlement = (await import("../../server/api/rooms/[id]/settle/[yyyymm].get")).default;
@@ -203,7 +247,8 @@ beforeEach(async () => {
   joiningUser.id = "user-b";
   joiningUser.emailVerified = true;
   joiningUser.phone = "+85512345678";
-  await client.exec(`DELETE FROM invite_links; DELETE FROM member_merges; DELETE FROM entry_weights; DELETE FROM entries; DELETE FROM recurring_templates; DELETE FROM categories; DELETE FROM month_snapshots; DELETE FROM room_memberships;
+  await client.exec(`DELETE FROM invite_links; DELETE FROM member_merges; DELETE FROM entry_weights; DELETE FROM entries; DELETE FROM recurring_templates; DELETE FROM categories; DELETE FROM month_snapshots; DELETE FROM room_memberships WHERE room_id = 'room-a';
+    UPDATE rooms SET deleted_at = NULL, deleted_by_user_id = NULL WHERE id = 'room-a';
     INSERT INTO room_memberships (id, room_id, user_id, nickname, joined_at, contact_email, contact_phone) VALUES ('placeholder-a', 'room-a', NULL, 'Sokha', '2026-01-01', 'sokha@example.com', '+85512345678'), ('member-a', 'room-a', 'user-a', NULL, '2026-01-03', NULL, NULL);
     INSERT INTO invite_links (token_hash, room_id, created_by_membership_id, expires_at) VALUES ('token', 'room-a', 'member-a', '2099-01-01');`);
   await client.query("UPDATE invite_links SET token_hash = $1", [await hashToken("token")]);
@@ -408,6 +453,9 @@ describe("bill clearing", () => {
 
 describe("placeholder room members", () => {
   it("lets an admin update a placeholder inside a transaction", async () => {
+    await client.exec(
+      "INSERT INTO room_memberships (id, room_id, user_id, role) VALUES ('admin-member', 'room-a', 'admin', 'admin')",
+    );
     const result = await updateMember(mockEvent({ body: { nickname: "Dara" } }));
     expect(result.status.code).toBe(ApiResponseCode.Success);
     const members = await list(mockEvent());
@@ -435,6 +483,50 @@ describe("placeholder room members", () => {
   });
 });
 
+describe("room ownership", () => {
+  it("backfills an owner for active, archived, and empty legacy rooms", async () => {
+    const { rows } = await client.query(`SELECT room_id, user_id, is_active
+      FROM room_memberships WHERE room_id LIKE 'legacy-%' AND role = 'owner' ORDER BY room_id`);
+    expect(rows).toEqual([
+      { room_id: "legacy-active", user_id: "admin", is_active: true },
+      { room_id: "legacy-archived", user_id: "user-a", is_active: false },
+      { room_id: "legacy-empty", user_id: "admin", is_active: true },
+    ]);
+    await expect(
+      client.exec("UPDATE room_memberships SET role = 'owner' WHERE id = 'legacy-admin'"),
+    ).rejects.toMatchObject({ code: "23505" });
+  });
+
+  it("makes the creator the owner and grants admin access", async () => {
+    const room = responseData(await createRoom(mockEvent({ body: { name: "New room" } })));
+    const { requireRoomAdmin } = await import("../../server/utils/room");
+    await expect(requireRoomAdmin(mockEvent(), room.id)).resolves.toMatchObject({ role: "owner" });
+    await client.query("DELETE FROM rooms WHERE id = $1", [room.id]);
+  });
+
+  it("lets only the owner archive and restore the room", async () => {
+    await client.exec(`INSERT INTO room_memberships (id, room_id, user_id, role) VALUES ('admin-member', 'room-a', 'admin', 'owner');
+      UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a';`);
+    actorMembershipId = "member-a";
+    expect((await deleteRoom(mockEvent())).status.code).toBe(ApiResponseCode.Forbidden);
+
+    await client.exec(
+      "UPDATE room_memberships SET is_active = false WHERE room_id = 'room-a' AND role <> 'owner'",
+    );
+    actorMembershipId = "admin-member";
+    expect((await deleteRoom(mockEvent())).status.code).toBe(ApiResponseCode.Success);
+
+    joiningUser.id = "user-a";
+    await expect(restoreRoom(mockEvent())).rejects.toMatchObject({ statusCode: 403 });
+    joiningUser.id = "admin";
+    expect((await restoreRoom(mockEvent())).status.code).toBe(ApiResponseCode.Success);
+    const { rows } = await client.query(
+      "SELECT id, role FROM room_memberships WHERE room_id = 'room-a' AND is_active",
+    );
+    expect(rows).toEqual([{ id: "admin-member", role: "owner" }]);
+  });
+});
+
 describe("leaving a room", () => {
   it("revokes the member’s access and preserves their existing share", async () => {
     joiningUser.id = "user-a";
@@ -450,23 +542,29 @@ describe("leaving a room", () => {
     );
   });
 
-  it("promotes the oldest active account when the last admin leaves", async () => {
-    joiningUser.id = "user-a";
-    await client.exec(`UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a';
-      INSERT INTO room_memberships (id, room_id, user_id, joined_at) VALUES ('older-account', 'room-a', 'admin', '2026-01-04'), ('newer-account', 'room-a', 'user-b', '2026-01-05');`);
+  it.each([
+    ["member", "older-account"],
+    ["admin", "newer-account"],
+  ])(
+    "gives ownership to the longest-standing eligible account with a %s present",
+    async (newerRole, nextOwner) => {
+      joiningUser.id = "user-a";
+      await client.exec(`UPDATE room_memberships SET role = 'owner' WHERE id = 'member-a';
+      INSERT INTO room_memberships (id, room_id, user_id, role, joined_at) VALUES ('older-account', 'room-a', 'admin', 'member', '2026-01-04'), ('newer-account', 'room-a', 'user-b', '${newerRole}', '2026-01-05');`);
 
-    expect((await leave(mockEvent())).data).toMatchObject({
-      promotedMembershipId: "older-account",
-    });
-    const { rows } = await client.query(
-      "SELECT id FROM room_memberships WHERE is_active AND role = 'admin'",
-    );
-    expect(rows).toEqual([{ id: "older-account" }]);
-  });
+      expect((await leave(mockEvent())).data).toMatchObject({
+        promotedMembershipId: nextOwner,
+      });
+      const { rows } = await client.query(
+        "SELECT id FROM room_memberships WHERE room_id = 'room-a' AND role = 'owner'",
+      );
+      expect(rows).toEqual([{ id: nextOwner }]);
+    },
+  );
 
-  it("keeps the last admin in the room when only placeholders remain", async () => {
+  it("keeps the owner in the room when only placeholders remain", async () => {
     joiningUser.id = "user-a";
-    await client.exec("UPDATE room_memberships SET role = 'admin' WHERE id = 'member-a'");
+    await client.exec("UPDATE room_memberships SET role = 'owner' WHERE id = 'member-a'");
 
     expect((await leave(mockEvent())).status.code).toBe(ApiResponseCode.InvalidRequest);
     const { rows } = await client.query(
@@ -481,9 +579,10 @@ describe("joining with a placeholder", () => {
     const result = await join(mockEvent({ body: { token: "token" } }));
     expect(responseData(result).membershipId).toBe("placeholder-a");
     const members = await list(mockEvent());
-    expect(responseData(members).find((member) => member.id === "placeholder-a")?.userId).toBe(
-      "user-b",
-    );
+    expect(responseData(members).find((member) => member.id === "placeholder-a")).toMatchObject({
+      userId: "user-b",
+      role: "member",
+    });
   });
 
   it("creates a separate member if the phone does not match", async () => {

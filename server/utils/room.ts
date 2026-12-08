@@ -2,6 +2,7 @@ import type { H3Event } from "h3";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { withDbTransaction } from "./db-transaction";
+import type { Transaction } from "./db-transaction";
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -9,6 +10,15 @@ export function newId(): string {
 
 export function isRoomActiveCondition() {
   return isNull(schema.rooms.deletedAt);
+}
+
+export async function lockActiveRoom(tx: Transaction, roomId: string) {
+  const [room] = await tx
+    .select({ id: schema.rooms.id })
+    .from(schema.rooms)
+    .where(and(eq(schema.rooms.id, roomId), isRoomActiveCondition()))
+    .for("update");
+  return room;
 }
 
 export async function requireRoomContext(event: H3Event, roomId: string) {
@@ -61,7 +71,7 @@ export async function findActiveRoomMember(roomId: string, membershipId: string)
 
 export async function requireRoomAdmin(event: H3Event, roomId: string) {
   const ctx = await requireRoomContext(event, roomId);
-  if (ctx.role !== "admin") {
+  if (!canAdministerRoom(ctx.role)) {
     throw createError({ statusCode: 403, statusMessage: "Admin access required" });
   }
   return ctx;
@@ -73,12 +83,7 @@ export async function departRoomMember(
   actorMembershipId: string,
 ) {
   return withDbTransaction(async (tx) => {
-    const [room] = await tx
-      .select({ id: schema.rooms.id })
-      .from(schema.rooms)
-      .where(and(eq(schema.rooms.id, roomId), isRoomActiveCondition()))
-      .for("update");
-    if (!room) {
+    if (!(await lockActiveRoom(tx, roomId))) {
       return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
     }
 
@@ -87,42 +92,53 @@ export async function departRoomMember(
       where: (member, { and, eq }) => and(eq(member.roomId, roomId), eq(member.isActive, true)),
       orderBy: (member, { asc }) => [asc(member.joinedAt), asc(member.id)],
     });
+    const departing = active.find((member) => member.id === membershipId);
+    if (!departing) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" });
+    }
     const actor = active.find((member) => member.id === actorMembershipId);
-    if (!actor || (actorMembershipId !== membershipId && actor.role !== "admin")) {
+    if (!actor || (actor.id !== membershipId && !canManageRoomMember(actor.role, departing.role))) {
       return createResponse({
         code: ApiResponseCode.Forbidden,
         message: "You cannot remove this room membership.",
       });
     }
-    const departing = active.find((member) => member.id === membershipId);
-    if (!departing) {
-      return createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" });
-    }
-
-    let promotedMembershipId: string | null = null;
-    if (departing.role === "admin") {
+    let nextOwner = null;
+    if (departing.role === "owner") {
       const remaining = active.filter((member) => member.id !== membershipId && member.userId);
-      if (!remaining.some((member) => member.role === "admin")) {
-        const next = pickNextAdmin(remaining);
-        if (!next) {
-          return createResponse({
-            code: ApiResponseCode.InvalidRequest,
-            message: "Invite a roommate to join before the last admin leaves.",
-          });
-        }
-        await tx
-          .update(schema.roomMemberships)
-          .set({ role: "admin" })
-          .where(eq(schema.roomMemberships.id, next.id));
-        promotedMembershipId = next.id;
+      nextOwner =
+        pickOldestMember(remaining.filter((member) => member.role === "admin")) ??
+        pickOldestMember(remaining);
+      if (!nextOwner) {
+        return createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Invite a roommate to join before the owner leaves.",
+        });
       }
     }
 
     await tx
       .update(schema.roomMemberships)
-      .set({ isActive: false, leftAt: new Date() })
+      .set({
+        isActive: false,
+        leftAt: new Date(),
+        ...(nextOwner && { role: "member" }),
+      })
       .where(eq(schema.roomMemberships.id, membershipId));
 
-    return createResponse({ code: ApiResponseCode.Success }, { ok: true, promotedMembershipId });
+    if (nextOwner) {
+      await tx
+        .update(schema.roomMemberships)
+        .set({ role: "owner" })
+        .where(eq(schema.roomMemberships.id, nextOwner.id));
+    }
+
+    return createResponse(
+      { code: ApiResponseCode.Success },
+      {
+        ok: true,
+        promotedMembershipId: nextOwner?.id ?? null,
+      },
+    );
   });
 }

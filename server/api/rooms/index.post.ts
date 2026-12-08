@@ -1,7 +1,7 @@
 import { consola } from "consola/basic";
-import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { withDbTransaction } from "../../utils/db-transaction";
 
 const bodySchema = z.object({
   name: z
@@ -27,66 +27,42 @@ export default defineEventHandler(async (event) => {
     { id: newId(), name: "Supplies", sortOrder: 3, recurringType: "unlimited" as const },
   ];
 
-  await db.insert(schema.rooms).values({
-    id: roomId,
-    name: body.name,
-    createdByUserId: session.user.id,
-    usdEnabled: body.usdEnabled,
-    khrEnabled: body.khrEnabled,
-  });
-
-  await Promise.all([
-    db.insert(schema.roomMemberships).values({
+  await withDbTransaction(async (tx) => {
+    await tx.insert(schema.rooms).values({
+      id: roomId,
+      name: body.name,
+      createdByUserId: session.user.id,
+      usdEnabled: body.usdEnabled,
+      khrEnabled: body.khrEnabled,
+    });
+    await tx.insert(schema.roomMemberships).values({
       id: membershipId,
       roomId,
       userId: session.user.id,
-      role: "admin",
+      role: "owner",
       sharePercentBps: 10_000,
-    }),
-    ...categoryRows.map((cat) =>
-      db.insert(schema.categories).values({
-        id: cat.id,
-        roomId,
-        name: cat.name,
-        sortOrder: cat.sortOrder,
-        recurringType: cat.recurringType,
-      }),
-    ),
-  ]);
-
-  // Seed the Rent recurring template: attendees = every active member split
-  // equally, amount left at 0 for the user to fill in. Active so it behaves
-  // like a user-created recurring category (materializes the current month).
-  const members = await db
-    .select({ id: schema.roomMemberships.id })
-    .from(schema.roomMemberships)
-    .where(
-      and(eq(schema.roomMemberships.roomId, roomId), eq(schema.roomMemberships.isActive, true)),
-    )
-    .orderBy(schema.roomMemberships.joinedAt);
-
-  const memberSnapshot = equalSplitSnapshot(members.map((m) => m.id));
-  const rentCurrency = body.usdEnabled ? "USD" : "KHR";
-
-  if (memberSnapshot.length > 0) {
-    await db.insert(schema.recurringTemplates).values({
+    });
+    await tx
+      .insert(schema.categories)
+      .values(categoryRows.map((category) => ({ ...category, roomId })));
+    await tx.insert(schema.recurringTemplates).values({
       id: newId(),
       roomId,
       categoryId: rentCategoryId,
-      currency: rentCurrency,
+      currency: body.usdEnabled ? "USD" : "KHR",
       amountMinor: 0,
       dayOfMonth: 1,
       isActive: true,
       paidByMembershipId: membershipId,
-      memberSnapshot,
+      memberSnapshot: equalSplitSnapshot([membershipId]),
       splitEqually: true,
     });
+  });
 
-    try {
-      await materializeRecurringDrafts({ roomId, monthKey: monthKey() });
-    } catch (error) {
-      consola.error("[rooms.post] recurring materialization failed", error);
-    }
+  try {
+    await materializeRecurringDrafts({ roomId, monthKey: monthKey() });
+  } catch (error) {
+    consola.error("[rooms.post] recurring materialization failed", error);
   }
 
   const room = await db.query.rooms.findFirst({

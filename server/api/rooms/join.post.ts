@@ -26,11 +26,9 @@ export default defineEventHandler(async (event) => {
   const { link } = found;
 
   return withDbTransaction(async (tx) => {
-    await tx
-      .select({ id: schema.rooms.id })
-      .from(schema.rooms)
-      .where(eq(schema.rooms.id, link.roomId))
-      .for("update");
+    if (!(await lockActiveRoom(tx, link.roomId))) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
+    }
     const existing = await tx.query.roomMemberships.findFirst({
       where: (m, { eq, and }) =>
         and(eq(m.roomId, link.roomId), eq(m.userId, session.user.id), eq(m.isActive, true)),

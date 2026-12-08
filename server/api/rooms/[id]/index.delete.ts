@@ -1,37 +1,43 @@
 import { and, eq } from "drizzle-orm";
-import { db, schema } from "@nuxthub/db";
+import { schema } from "@nuxthub/db";
+import { withDbTransaction } from "../../../utils/db-transaction";
 
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
-  const ctx = await requireRoomAdmin(event, roomId);
+  const ctx = await requireRoomContext(event, roomId);
 
-  const activeMembers = await db
-    .select({ id: schema.roomMemberships.id })
-    .from(schema.roomMemberships)
-    .where(
-      and(eq(schema.roomMemberships.roomId, roomId), eq(schema.roomMemberships.isActive, true)),
-    );
+  return withDbTransaction(async (tx) => {
+    if (!(await lockActiveRoom(tx, roomId))) {
+      return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
+    }
 
-  if (!canDeleteRoom(activeMembers, ctx.membership.id)) {
-    return createResponse({
-      code: ApiResponseCode.InvalidRequest,
-      message: "Remove the other members first.",
+    const activeMembers = await tx.query.roomMemberships.findMany({
+      columns: { id: true, role: true },
+      where: (member, { and, eq }) => and(eq(member.roomId, roomId), eq(member.isActive, true)),
     });
-  }
+    const owner = activeMembers.find((member) => member.id === ctx.membership.id);
+    if (owner?.role !== "owner") {
+      return createResponse({ code: ApiResponseCode.Forbidden, message: "Owner access required" });
+    }
+    if (!canDeleteRoom(activeMembers, owner.id)) {
+      return createResponse({
+        code: ApiResponseCode.InvalidRequest,
+        message: "Remove the other members first.",
+      });
+    }
 
-  const deletedAt = new Date();
+    const deletedAt = new Date();
+    await tx
+      .update(schema.rooms)
+      .set({ deletedAt, deletedByUserId: ctx.userId })
+      .where(eq(schema.rooms.id, roomId));
+    await tx
+      .update(schema.roomMemberships)
+      .set({ isActive: false, leftAt: deletedAt })
+      .where(
+        and(eq(schema.roomMemberships.id, owner.id), eq(schema.roomMemberships.roomId, roomId)),
+      );
 
-  await db
-    .update(schema.rooms)
-    .set({ deletedAt, deletedByUserId: ctx.userId })
-    .where(eq(schema.rooms.id, roomId));
-
-  await db
-    .update(schema.roomMemberships)
-    .set({ isActive: false, leftAt: deletedAt })
-    .where(
-      and(eq(schema.roomMemberships.roomId, roomId), eq(schema.roomMemberships.isActive, true)),
-    );
-
-  return createResponse({ code: ApiResponseCode.Success }, { deletedAt });
+    return createResponse({ code: ApiResponseCode.Success }, { deletedAt });
+  });
 });

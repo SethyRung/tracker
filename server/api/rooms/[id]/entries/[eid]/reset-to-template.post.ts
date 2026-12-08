@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const isAdmin = ctx.role === "admin";
+  const isAdmin = canAdministerRoom(ctx.role);
   const isOwner = entry.createdByUserId === ctx.userId;
   if (!isAdmin && !isOwner) {
     return createResponse({

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
       message: "Entry not found",
     });
   }
-  if (ctx.role !== "admin") {
+  if (!canAdministerRoom(ctx.role)) {
     return createResponse({
       code: ApiResponseCode.Forbidden,
       message: "Only an admin can publish a draft entry.",

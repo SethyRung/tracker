@@ -5,7 +5,7 @@ import type { Currency } from "#shared/types/money";
 import { summarizeOverviewEntries } from "#shared/utils/overview";
 
 const props = defineProps<{
-  room: { id: string; name: string; role: string; usdEnabled: boolean; khrEnabled: boolean };
+  room: { id: string; name: string; role: RoomRole; usdEnabled: boolean; khrEnabled: boolean };
 }>();
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ refresh: [] }>();
@@ -69,7 +69,7 @@ function refreshAll() {
   return Promise.all([refreshOverview(), refreshSettle()]);
 }
 
-const isAdmin = computed(() => props.room.role === "admin");
+const isAdmin = computed(() => canAdministerRoom(props.room.role));
 const overview = computed(() =>
   isSuccessResponse(overviewData.value) ? overviewData.value.data : undefined,
 );

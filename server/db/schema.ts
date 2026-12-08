@@ -1,6 +1,7 @@
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -13,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "#auth/schema";
-import { CATEGORY_RECURRING_TYPES } from "../../shared/types/room";
+import { CATEGORY_RECURRING_TYPES, ROOM_ROLES } from "../../shared/types/room";
 import type { BillShare } from "../../shared/types/weight";
 import type { FoodPickDishSnapshot } from "../../shared/utils/food-pick";
 
@@ -44,9 +45,7 @@ export const roomMemberships = pgTable(
       .notNull()
       .references(() => rooms.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-    role: text("role", { enum: ["admin", "member"] })
-      .notNull()
-      .default("member"),
+    role: text("role", { enum: ROOM_ROLES }).notNull().default("member"),
     nickname: text("nickname"),
     contactEmail: text("contact_email"),
     contactPhone: text("contact_phone"),
@@ -61,6 +60,13 @@ export const roomMemberships = pgTable(
     uniqueIndex("room_memberships_active_user_unique")
       .on(t.roomId, t.userId)
       .where(sql`${t.isActive} = true AND ${t.userId} IS NOT NULL`),
+    uniqueIndex("room_memberships_owner_unique")
+      .on(t.roomId)
+      .where(sql`${t.role} = 'owner'`),
+    check(
+      "room_memberships_owner_has_account",
+      sql`${t.role} <> 'owner' OR ${t.userId} IS NOT NULL`,
+    ),
   ],
 );
 

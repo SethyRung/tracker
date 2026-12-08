@@ -1,6 +1,9 @@
 export const CATEGORY_RECURRING_TYPES = ["unlimited", "once", "recurring"] as const;
 export type CategoryRecurringType = (typeof CATEGORY_RECURRING_TYPES)[number];
 
+export const ROOM_ROLES = ["owner", "admin", "member"] as const;
+export type RoomRole = (typeof ROOM_ROLES)[number];
+
 export interface RoomFormMember {
   id: string;
   userId: string | null;

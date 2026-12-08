@@ -2,7 +2,7 @@
 import { CalendarDate, today } from "@internationalized/date";
 
 const props = defineProps<{
-  room: { id: string; name: string; role: string; usdEnabled: boolean; khrEnabled: boolean };
+  room: { id: string; name: string; role: RoomRole; usdEnabled: boolean; khrEnabled: boolean };
 }>();
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ refresh: []; editTemplate: [categoryId: string | null] }>();
@@ -51,7 +51,7 @@ const { data, status, refresh } = useLazyFetch(() => `/api/rooms/${props.room.id
 });
 
 const overview = computed(() => (isSuccessResponse(data.value) ? data.value.data : undefined));
-const isAdmin = computed(() => props.room.role === "admin");
+const isAdmin = computed(() => canAdministerRoom(props.room.role));
 
 type OverviewData = NonNullable<typeof overview.value>;
 type RawEntry = OverviewData["entries"][number];

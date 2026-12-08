@@ -473,7 +473,7 @@ function balanceLabel(amount: number, currency: Currency) {
       :month-label="monthLabel"
       :entries="overview?.entries"
       :members="overview?.members"
-      :is-admin="room?.role === 'admin'"
+      :is-admin="canAdministerRoom(room?.role)"
       @refresh="refreshOverview()"
     />
 
@@ -536,7 +536,7 @@ function balanceLabel(amount: number, currency: Currency) {
       :key="`food-pick-${roomId}`"
       v-model:open="foodPickOpen"
       :room-id="roomId"
-      :is-admin="room.role === 'admin'"
+      :is-admin="canAdministerRoom(room.role)"
     />
   </div>
 </template>

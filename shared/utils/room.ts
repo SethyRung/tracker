@@ -1,5 +1,15 @@
+import type { RoomRole } from "../types/room";
+
 export function isRoomActive(room: { deletedAt: Date | null }): boolean {
   return room.deletedAt === null;
+}
+
+export function canAdministerRoom(role: RoomRole | null | undefined): boolean {
+  return role === "owner" || role === "admin";
+}
+
+export function canManageRoomMember(actor: RoomRole, target: RoomRole): boolean {
+  return target !== "owner" && (actor === "owner" || (actor === "admin" && target === "member"));
 }
 
 export function canDeleteRoom(
@@ -41,7 +51,7 @@ export interface ActiveMember {
   joinedAt: Date;
 }
 
-export function pickNextAdmin(members: ReadonlyArray<ActiveMember>): ActiveMember | null {
+export function pickOldestMember(members: ReadonlyArray<ActiveMember>): ActiveMember | null {
   const [first, ...rest] = members;
   if (!first) {
     return null;

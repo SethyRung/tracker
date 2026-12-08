@@ -6,7 +6,7 @@ const props = defineProps<{
   room: {
     id: string;
     name: string;
-    role: string;
+    role: RoomRole;
     usdEnabled: boolean;
     khrEnabled: boolean;
     memberCount: number;
@@ -74,9 +74,10 @@ const currencyItems = computed(() => [
   },
 ]);
 
-const isAdmin = computed(() => props.room.role === "admin");
+const isAdmin = computed(() => canAdministerRoom(props.room.role));
+const isOwner = computed(() => props.room.role === "owner");
 const isSoleMember = computed(() => props.room.memberCount === 1);
-const canDelete = computed(() => isAdmin.value && isSoleMember.value);
+const canDelete = computed(() => isOwner.value && isSoleMember.value);
 const roomDirty = computed(
   () =>
     isAdmin.value &&
@@ -210,7 +211,7 @@ async function leaveRoom(close: () => void) {
     if (!isSuccessResponse(result)) {
       throw new Error(
         result.status.code === ApiResponseCode.InvalidRequest
-          ? t("rooms.leave_room_admin_required")
+          ? t("rooms.leave_room_owner_required")
           : result.status.message,
       );
     }
@@ -247,7 +248,7 @@ async function leaveRoom(close: () => void) {
             <RoomRoleBadge :role="room.role" />
           </div>
           <p class="text-sm text-muted">
-            {{ $t(isAdmin ? "rooms.admin_permissions" : "rooms.member_permissions") }}
+            {{ $t(`rooms.${room.role}_permissions`) }}
           </p>
         </section>
 
@@ -431,7 +432,7 @@ async function leaveRoom(close: () => void) {
           </dl>
         </section>
 
-        <section v-if="isAdmin" class="space-y-3 rounded-xl border border-error/30 bg-default p-4">
+        <section v-if="isOwner" class="space-y-3 rounded-xl border border-error/30 bg-default p-4">
           <div class="flex items-center gap-2 text-error">
             <UIcon name="i-lucide-triangle-alert" class="size-4.5 shrink-0" />
             <h2 class="text-sm font-bold">{{ $t("rooms.danger_zone") }}</h2>
@@ -487,7 +488,7 @@ async function leaveRoom(close: () => void) {
         <RemoveModal
           :title="$t('rooms.leave_room')"
           :description="
-            $t(isAdmin ? 'rooms.leave_room_admin_description' : 'rooms.leave_room_description', {
+            $t(isOwner ? 'rooms.leave_room_owner_description' : 'rooms.leave_room_description', {
               name: room.name,
             })
           "

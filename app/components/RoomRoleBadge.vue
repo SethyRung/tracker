@@ -1,20 +1,18 @@
 <script setup lang="ts">
-const props = defineProps<{ role: string | null }>();
+const props = defineProps<{ role: RoomRole | null }>();
 
-const badge = computed(() => {
-  if (props.role === null) {
-    return { label: "members.not_joined", icon: "i-lucide-clock", color: "neutral" } as const;
-  }
-  if (props.role === "admin") {
-    return { label: "rooms.admin", icon: "i-lucide-shield-check", color: "primary" } as const;
-  }
-  return { label: "common.member", icon: "i-lucide-user-round", color: "neutral" } as const;
-});
+const badges = {
+  owner: { icon: "i-lucide-crown", color: "primary" },
+  admin: { icon: "i-lucide-shield-check", color: "info" },
+  member: { icon: "i-lucide-user-round", color: "neutral" },
+} as const;
+const notJoined = { icon: "i-lucide-clock", color: "neutral" } as const;
+const badge = computed(() => (props.role === null ? notJoined : badges[props.role]));
 </script>
 
 <template>
   <UBadge
-    :label="$t(badge.label)"
+    :label="$t(roomRoleLabel(role))"
     :icon="badge.icon"
     :color="badge.color"
     :variant="role === null ? 'outline' : 'subtle'"
