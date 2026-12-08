@@ -79,6 +79,9 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    alias: {
+      "@react-email/render": "unenv/mock/empty",
+    },
     experimental: {
       tasks: true,
     },
