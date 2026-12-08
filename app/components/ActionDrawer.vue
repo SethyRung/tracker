@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
+import type { DropdownMenuItem } from "@nuxt/ui";
 
 const open = defineModel<boolean>("open", { default: false });
 
-const props = defineProps<{
+defineProps<{
   title?: string;
   description?: string;
   items: Array<DropdownMenuItem>;
@@ -34,20 +34,6 @@ function select(item: DropdownMenuItem) {
   timer = setTimeout(flush, 700);
 }
 
-const menuItems = computed<Array<NavigationMenuItem>>(() =>
-  props.items.map((item) => ({
-    label: item.label,
-    icon: item.icon,
-    disabled: item.disabled || item.loading,
-    trailingIcon: item.loading ? "i-lucide-loader-circle" : undefined,
-    onSelect: () => select(item),
-    ui: {
-      ...(item.color === "error" && { link: "text-error", linkLeadingIcon: "text-error" }),
-      ...(item.loading && { linkTrailingIcon: "animate-spin" }),
-    },
-  })),
-);
-
 onBeforeUnmount(() => {
   pending = null;
   if (timer) {
@@ -62,20 +48,37 @@ onBeforeUnmount(() => {
     :title="title"
     :description="description"
     :ui="{
+      container: 'mx-auto max-w-xl',
       title: 'truncate',
       description: 'truncate',
     }"
     @after:leave="flush"
   >
     <template #body>
-      <UNavigationMenu
-        orientation="vertical"
-        color="neutral"
-        variant="link"
-        :items="menuItems"
-        class="w-full"
-        :ui="{ link: 'px-0', list: 'w-full' }"
-      />
+      <div v-if="items.length" class="divide-y divide-default border-t border-default">
+        <button
+          v-for="item in items"
+          :key="item.label"
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 text-start text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary enabled:hover:bg-muted disabled:opacity-50"
+          :class="item.color === 'error' ? 'text-error' : 'text-highlighted'"
+          :disabled="item.disabled || item.loading"
+          @click="select(item)"
+        >
+          <UIcon
+            v-if="item.icon"
+            :name="item.icon"
+            class="size-4.5 shrink-0"
+            :class="{ 'text-toned': item.color !== 'error' }"
+          />
+          <span>{{ item.label }}</span>
+          <UIcon
+            v-if="item.loading"
+            name="i-lucide-loader-circle"
+            class="ms-auto size-4.5 shrink-0 animate-spin motion-reduce:animate-none"
+          />
+        </button>
+      </div>
     </template>
   </UDrawer>
 </template>

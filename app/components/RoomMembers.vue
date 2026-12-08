@@ -130,7 +130,7 @@ const actions = computed<Array<DropdownMenuItem>>(() => {
   if (member.canManage && !member.isYou) {
     items.push({
       label: t("common.remove"),
-      icon: "i-lucide-trash",
+      icon: "i-lucide-trash-2",
       color: "error",
       onSelect: () => (removeOpen.value = true),
     });
