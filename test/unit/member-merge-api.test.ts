@@ -24,6 +24,7 @@ import type { default as CloseMonthHandler } from "../../server/api/rooms/[id]/m
 import type { syncEntryToTemplate as SyncEntryToTemplateHandler } from "../../server/utils/recurring";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { readBody } from "h3";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponseCode } from "../../shared/types/response";
@@ -147,12 +148,14 @@ beforeAll(async () => {
   vi.stubGlobal("getRoomId", () => "room-a");
   vi.stubGlobal("requireRoomAdmin", async () => ({ userId: "admin" }));
   vi.stubGlobal("requireRoomContext", async () => ({
-    userId: "admin",
+    userId: actorMembershipId === "member-a" ? "user-a" : "admin",
     role: "admin",
+    room: { id: "room-a", name: "Home" },
     membership: { id: actorMembershipId },
   }));
   vi.stubGlobal("getMembershipId", () => targetMembershipId);
   vi.stubGlobal("requireUserSession", async () => ({ user: joiningUser }));
+  vi.stubGlobal("readBody", readBody);
   inviteUtils = await import("../../server/utils/invite-link");
   vi.stubGlobal("findValidInvite", inviteUtils.findValidInvite);
   vi.stubGlobal("createInviteLink", inviteUtils.createInviteLink);
@@ -160,7 +163,10 @@ beforeAll(async () => {
   vi.stubGlobal("randomBase62", randomBase62);
   vi.stubGlobal("INVITE_TOKEN_LENGTH", INVITE_TOKEN_LENGTH);
   vi.stubGlobal("now", now);
-  vi.stubGlobal("useRuntimeConfig", () => ({ public: { siteUrl: "http://localhost:3000" } }));
+  vi.stubGlobal("useRuntimeConfig", () => ({
+    onesignal: { restApiKey: "" },
+    public: { siteUrl: "http://localhost:3000", onesignal: { appId: "" } },
+  }));
   vi.stubGlobal("getRouterParam", () => "token");
   vi.stubGlobal("nextMemberColor", () => "#abcdef");
   vi.stubGlobal(
@@ -249,7 +255,7 @@ beforeEach(async () => {
   joiningUser.id = "user-b";
   joiningUser.emailVerified = true;
   joiningUser.phone = "+85512345678";
-  await client.exec(`DELETE FROM invite_links; DELETE FROM member_merges; DELETE FROM entry_weights; DELETE FROM entries; DELETE FROM recurring_templates; DELETE FROM categories; DELETE FROM month_snapshots; DELETE FROM room_memberships WHERE room_id = 'room-a';
+  await client.exec(`DELETE FROM notifications; DELETE FROM invite_links; DELETE FROM member_merges; DELETE FROM entry_weights; DELETE FROM entries; DELETE FROM recurring_templates; DELETE FROM categories; DELETE FROM month_snapshots; DELETE FROM room_memberships WHERE room_id = 'room-a';
     UPDATE rooms SET deleted_at = NULL, deleted_by_user_id = NULL WHERE id = 'room-a';
     INSERT INTO room_memberships (id, room_id, user_id, nickname, joined_at, contact_email, contact_phone) VALUES ('placeholder-a', 'room-a', NULL, 'Sokha', '2026-01-01', 'sokha@example.com', '+85512345678'), ('member-a', 'room-a', 'user-a', NULL, '2026-01-03', NULL, NULL);
     INSERT INTO invite_links (token_hash, room_id, created_by_membership_id, expires_at) VALUES ('token', 'room-a', 'member-a', '2099-01-01');`);
@@ -272,6 +278,32 @@ async function undoRequestedAt(entryId: string) {
   const view = await overview(mockEvent({ query: { month: "2026-06" } }));
   return responseData(view).entries.find((entry) => entry.id === entryId)!.clearUndoRequestedAt!;
 }
+
+describe("notification read actions", () => {
+  it("requires an explicit mark-all action and scopes it to the signed-in user", async () => {
+    const markRead = (await import("../../server/api/notifications/read.post")).default;
+    await client.exec(`
+      INSERT INTO notifications (id, user_id, type, title, body) VALUES
+        ('mine', 'user-b', 'bill_cleared', 'Room', 'Cleared'),
+        ('other', 'user-a', 'bill_cleared', 'Room', 'Cleared');
+    `);
+    function request(body: string) {
+      const event = Object.assign(mockEvent(), { _requestBody: body });
+      event.node.req.method = "POST";
+      event.node.req.headers["content-type"] = "application/json";
+      return markRead(event);
+    }
+    await expect(request("{")).rejects.toMatchObject({ statusCode: 400 });
+    expect((await request("{}")).status.code).toBe(ApiResponseCode.ValidationError);
+    expect(
+      (await client.query("SELECT id FROM notifications WHERE read_at IS NOT NULL")).rows,
+    ).toEqual([]);
+    expect((await request('{"action":"all"}')).status.code).toBe(ApiResponseCode.Success);
+    expect(
+      (await client.query("SELECT id FROM notifications WHERE read_at IS NOT NULL")).rows,
+    ).toEqual([{ id: "mine" }]);
+  });
+});
 
 describe("bill clearing", () => {
   beforeEach(async () => {
@@ -363,6 +395,8 @@ describe("bill clearing", () => {
         { currency: "KHR", suggestTransfer: [] },
       ]),
     });
+    const inbox = await client.query("SELECT user_id, body_km FROM notifications");
+    expect(inbox.rows).toEqual([{ user_id: "admin", body_km: expect.stringContaining("2") }]);
     const view = await overview(mockEvent({ query: { month: "2026-06" } }));
     expect(responseData(view).entries).toEqual(
       expect.arrayContaining([
@@ -394,6 +428,19 @@ describe("bill clearing", () => {
     expect((await clear("bill-a", "bill-khr")).status.code).toBe(ApiResponseCode.InvalidRequest);
     const { rows } = await client.query("SELECT id FROM entries WHERE cleared_at IS NOT NULL");
     expect(rows).toEqual([]);
+  });
+
+  it("rolls back clearing when the inbox insert fails", async () => {
+    await client.exec(
+      "ALTER TABLE notifications ADD CONSTRAINT reject_test_clear CHECK (type <> 'bill_cleared')",
+    );
+    try {
+      await expect(clear("bill-a")).rejects.toThrow();
+      const { rows } = await client.query("SELECT cleared_at FROM entries WHERE id = 'bill-a'");
+      expect(rows).toEqual([{ cleared_at: null }]);
+    } finally {
+      await client.exec("ALTER TABLE notifications DROP CONSTRAINT reject_test_clear");
+    }
   });
 
   it("keeps bills cleared until the admin approves the request", async () => {

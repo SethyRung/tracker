@@ -23,8 +23,8 @@ interface OneSignalCreateNotificationResponse {
 
 export async function sendPushNotification({ externalUserIds, title, body, url }: SendPushParams) {
   const config = useRuntimeConfig();
-  const appId = config.public.onesignal.appId.trim();
-  const restApiKey = config.onesignal.restApiKey.trim();
+  const appId = config.public.onesignal?.appId?.trim() ?? "";
+  const restApiKey = config.onesignal?.restApiKey?.trim() ?? "";
 
   if (!appId || !restApiKey) {
     consola.warn(
@@ -56,6 +56,7 @@ export async function sendPushNotification({ externalUserIds, title, body, url }
         "Content-Type": "application/json",
       },
       body: payload,
+      timeout: 5000,
     },
   );
 

@@ -243,3 +243,27 @@ export const foodPickSpins = pgTable(
   },
   (t) => [index("food_pick_spins_room_date_idx").on(t.roomId, t.dateKey)],
 );
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    roomId: text("room_id").references(() => rooms.id, { onDelete: "cascade" }),
+    type: text("type", {
+      enum: ["bill_published", "bill_cleared", "undo_requested", "undo_approved", "undo_declined"],
+    }).notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    bodyKm: text("body_km"),
+    url: text("url"),
+    readAt: timestamp("read_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("notifications_user_created_idx").on(t.userId, t.createdAt),
+    index("notifications_user_read_idx").on(t.userId, t.readAt),
+  ],
+);

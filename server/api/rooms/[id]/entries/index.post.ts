@@ -1,7 +1,10 @@
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { user } from "#auth/schema";
 import { z } from "zod";
 import { isValidAmountSplit } from "../../../../../shared/utils/recurring";
 import { withDbTransaction } from "../../../../utils/db-transaction";
+import { recordNotifications, sendNotificationPush } from "../../../../utils/notifications";
 
 const weightEntrySchema = z.object(
   {
@@ -134,7 +137,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const id = newId();
-  await withDbTransaction(async (tx) => {
+  const notification = await withDbTransaction(async (tx) => {
     await tx.insert(schema.entries).values({
       id,
       roomId,
@@ -157,6 +160,41 @@ export default defineEventHandler(async (event) => {
         shareMinor: w.shareMinor,
       })),
     );
+
+    const memberIds = [
+      ...new Set([body.paidByMembershipId, ...body.weights.map((w) => w.membershipId)]),
+    ];
+    const memberships = await tx
+      .select({
+        id: schema.roomMemberships.id,
+        userId: schema.roomMemberships.userId,
+        nickname: schema.roomMemberships.nickname,
+        userName: user.name,
+      })
+      .from(schema.roomMemberships)
+      .leftJoin(user, eq(user.id, schema.roomMemberships.userId))
+      .where(
+        and(
+          eq(schema.roomMemberships.roomId, roomId),
+          eq(schema.roomMemberships.isActive, true),
+          inArray(schema.roomMemberships.id, memberIds),
+          isNotNull(schema.roomMemberships.userId),
+        ),
+      );
+    const payer = memberships.find((member) => member.id === body.paidByMembershipId);
+    const payerName = payer?.nickname || payer?.userName || undefined;
+    const recipientUserIds = memberships
+      .filter((member) => member.id !== body.paidByMembershipId && member.userId !== ctx.userId)
+      .flatMap((member) => (member.userId ? [member.userId] : []));
+    const amountLabel = formatMoney({ amount_minor: body.amountMinor, currency: body.currency });
+
+    return recordNotifications(tx, {
+      userIds: recipientUserIds,
+      roomId,
+      type: "bill_published",
+      title: ctx.room.name,
+      details: { payer: payerName, amount: amountLabel, notes: body.notes ?? undefined },
+    });
   });
 
   const created = await findRoomEntry(roomId, id);
@@ -164,5 +202,8 @@ export default defineEventHandler(async (event) => {
     return createResponse({ code: ApiResponseCode.NotFound, message: "Entry not found" });
   }
   const weights = await findEntryWeights(id);
+
+  await sendNotificationPush(notification);
+
   return createResponse({ code: ApiResponseCode.Success }, { ...created, weights });
 });

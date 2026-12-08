@@ -3,8 +3,14 @@ import { schema } from "@nuxthub/db";
 import { user } from "#auth/schema";
 import { z } from "zod";
 import { withDbTransaction } from "../../../../utils/db-transaction";
+import { recordNotifications, sendNotificationPush } from "../../../../utils/notifications";
+import type { CreateNotificationsParams } from "../../../../utils/notifications";
 
 const entryId = z.string().min(1);
+
+function done<T>(response: T, notification?: Awaited<ReturnType<typeof recordNotifications>>) {
+  return { response, notification };
+}
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("clear"), entryIds: z.array(entryId).min(1) }),
   z.object({ action: z.literal("request_undo"), entryId }),
@@ -21,7 +27,7 @@ export default defineEventHandler(async (event) => {
   const body = await readValidatedBody(event, (value) => bodySchema.parse(value));
   const entryIds = body.action === "clear" ? [...new Set(body.entryIds)] : [body.entryId];
 
-  return withDbTransaction(async (tx) => {
+  const outcome = await withDbTransaction(async (tx) => {
     await lockRoomForMonthWrites(tx, roomId);
     const caller = await tx.query.roomMemberships.findFirst({
       columns: { role: true },
@@ -29,7 +35,7 @@ export default defineEventHandler(async (event) => {
         and(eq(member.id, ctx.membership.id), eq(member.isActive, true)),
     });
     if (!caller) {
-      return createResponse({ code: ApiResponseCode.Forbidden });
+      return done(createResponse({ code: ApiResponseCode.Forbidden }));
     }
 
     const entries = await tx
@@ -39,30 +45,34 @@ export default defineEventHandler(async (event) => {
       .orderBy(asc(schema.entries.id))
       .for("update");
     if (entries.length !== entryIds.length) {
-      return createResponse({ code: ApiResponseCode.NotFound, message: "Bill not found." });
+      return done(createResponse({ code: ApiResponseCode.NotFound, message: "Bill not found." }));
     }
     const review = body.action === "approve_undo" || body.action === "decline_undo";
     const allowed = review
       ? canAdministerRoom(caller.role)
       : entries.every((entry) => entry.paidByMembershipId === ctx.membership.id);
     if (!allowed) {
-      return createResponse({
-        code: ApiResponseCode.Forbidden,
-        message: review
-          ? "Only a room admin can review an undo request."
-          : "Only the roommate who paid a bill can clear it or request to undo the clear.",
-      });
+      return done(
+        createResponse({
+          code: ApiResponseCode.Forbidden,
+          message: review
+            ? "Only a room admin can review an undo request."
+            : "Only the roommate who paid a bill can clear it or request to undo the clear.",
+        }),
+      );
     }
     if (entries.some((entry) => entry.status !== "published")) {
-      return createResponse({
-        code: ApiResponseCode.InvalidRequest,
-        message: "Publish the bill before clearing it.",
-      });
+      return done(
+        createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Publish the bill before clearing it.",
+        }),
+      );
     }
     for (const month of new Set(entries.map((entry) => monthKey(entry.date)))) {
       const closed = await closedMonthResponse(roomId, month, tx);
       if (closed) {
-        return closed;
+        return done(closed);
       }
     }
 
@@ -71,11 +81,13 @@ export default defineEventHandler(async (event) => {
       const uncleared = entries.filter((entry) => !entry.clearedAt);
       const currencies = new Set(entries.map((entry) => entry.currency));
       if (!uncleared.length) {
-        return createResponse({ code: ApiResponseCode.Success }, {
-          clearedAt: null,
-          bills: [],
-          plans: [...currencies].map((currency) => ({ currency, suggestTransfer: [] })),
-        } satisfies ClearingResult);
+        return done(
+          createResponse({ code: ApiResponseCode.Success }, {
+            clearedAt: null,
+            bills: [],
+            plans: [...currencies].map((currency) => ({ currency, suggestTransfer: [] })),
+          } satisfies ClearingResult),
+        );
       }
 
       const unclearedIds = uncleared.map((entry) => entry.id);
@@ -131,38 +143,81 @@ export default defineEventHandler(async (event) => {
       const plans = [settlement.usd, settlement.khr].flatMap(({ currency, suggestTransfer }) =>
         currencies.has(currency) ? [{ currency, suggestTransfer }] : [],
       );
-      return createResponse({ code: ApiResponseCode.Success }, {
-        clearedAt: now.toISOString(),
-        bills,
-        plans,
-      } satisfies ClearingResult);
+      const userIdByMembership = new Map(
+        members.flatMap(({ membership }) =>
+          membership.isActive && membership.userId
+            ? [[membership.id, membership.userId] as const]
+            : [],
+        ),
+      );
+      const attendeeUserIds = weights
+        .map((weight) => userIdByMembership.get(weight.membershipId))
+        .filter((id): id is string => Boolean(id) && id !== ctx.userId);
+      const payerName = payer?.membership.nickname || payer?.userName || undefined;
+
+      return done(
+        createResponse({ code: ApiResponseCode.Success }, {
+          clearedAt: now.toISOString(),
+          bills,
+          plans,
+        } satisfies ClearingResult),
+        await recordNotifications(tx, {
+          userIds: attendeeUserIds,
+          roomId,
+          type: "bill_cleared",
+          title: ctx.room.name,
+          details: { payer: payerName, count: bills.length },
+        }),
+      );
     }
 
     const [entry] = entries;
     if (!entry) {
-      return createResponse({ code: ApiResponseCode.NotFound, message: "Bill not found." });
+      return done(createResponse({ code: ApiResponseCode.NotFound, message: "Bill not found." }));
     }
     if (!entry.clearedAt) {
-      return createResponse({
-        code: ApiResponseCode.InvalidRequest,
-        message: "Bill is not cleared.",
-      });
+      return done(
+        createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Bill is not cleared.",
+        }),
+      );
     }
     if (body.action === "request_undo") {
+      let notification: Awaited<ReturnType<typeof recordNotifications>>;
       if (!entry.clearUndoRequestedAt) {
         await tx
           .update(schema.entries)
           .set({ clearUndoRequestedAt: now, updatedAt: now })
           .where(eq(schema.entries.id, entry.id));
+
+        const roomMembers = await tx.query.roomMemberships.findMany({
+          columns: { userId: true, role: true },
+          where: (member, { and, eq }) => and(eq(member.roomId, roomId), eq(member.isActive, true)),
+        });
+        const adminUserIds = roomMembers
+          .filter(
+            (member) =>
+              canAdministerRoom(member.role) && member.userId && member.userId !== ctx.userId,
+          )
+          .flatMap((member) => (member.userId ? [member.userId] : []));
+        notification = await recordNotifications(tx, {
+          userIds: adminUserIds,
+          roomId,
+          type: "undo_requested",
+          title: ctx.room.name,
+        });
       }
-      return createResponse({ code: ApiResponseCode.Success }, true);
+      return done(createResponse({ code: ApiResponseCode.Success }, true), notification);
     }
 
     if (entry.clearUndoRequestedAt?.getTime() !== body.requestedAt.getTime()) {
-      return createResponse({
-        code: ApiResponseCode.InvalidRequest,
-        message: "This undo request has changed. Refresh the ledger to see its current status.",
-      });
+      return done(
+        createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "This undo request has changed. Refresh the ledger to see its current status.",
+        }),
+      );
     }
     await tx
       .update(schema.entries)
@@ -172,6 +227,34 @@ export default defineEventHandler(async (event) => {
         updatedAt: now,
       })
       .where(eq(schema.entries.id, entry.id));
-    return createResponse({ code: ApiResponseCode.Success }, true);
+
+    const payerMembership = await tx.query.roomMemberships.findFirst({
+      columns: { userId: true },
+      where: (member, { and, eq }) =>
+        and(
+          eq(member.id, entry.paidByMembershipId),
+          eq(member.roomId, roomId),
+          eq(member.isActive, true),
+        ),
+    });
+    const approved = body.action === "approve_undo";
+    const notification: CreateNotificationsParams | undefined =
+      payerMembership?.userId && payerMembership.userId !== ctx.userId
+        ? {
+            userIds: [payerMembership.userId],
+            roomId,
+            type: approved ? "undo_approved" : "undo_declined",
+            title: ctx.room.name,
+          }
+        : undefined;
+
+    return done(
+      createResponse({ code: ApiResponseCode.Success }, true),
+      notification && (await recordNotifications(tx, notification)),
+    );
   });
+
+  await sendNotificationPush(outcome.notification);
+
+  return outcome.response;
 });

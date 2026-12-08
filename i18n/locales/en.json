@@ -460,5 +460,40 @@
     "add_dish_placeholder": "Add a dish (e.g. Lok Lak)",
     "could_not_spin": "Could not start spin.",
     "picked": "Picked"
+  },
+  "notifications": {
+    "someone": "Someone",
+    "event_titles": {
+      "bill_published": "A bill was added.",
+      "bill_cleared": "Bills were cleared.",
+      "undo_requested": "A roommate requested to undo a cleared bill.",
+      "undo_approved": "Your request to undo a cleared bill was approved.",
+      "undo_declined": "Your request to undo a cleared bill was declined."
+    },
+    "event_details": {
+      "bill_published": "{payer} added a {amount} bill{notes}.",
+      "bill_cleared_one": "{payer} cleared {count} bill.",
+      "bill_cleared": "{payer} cleared {count} bills."
+    },
+    "title": "Notifications",
+    "push_label": "Push notifications",
+    "status_enabled": "Enabled on this device",
+    "status_blocked": "Blocked in browser settings",
+    "status_disabled": "Not enabled",
+    "not_configured": "Push notifications are not configured for this environment.",
+    "unsupported": "Push notifications are not supported in this browser.",
+    "blocked_hint": "Allow notifications for this site in your browser settings, then try again.",
+    "enable": "Enable",
+    "disable": "Disable",
+    "inbox_title": "Recent notifications",
+    "tab_all": "All",
+    "tab_bills": "Bills",
+    "tab_requests": "Requests",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "mark_all_read": "Mark all read",
+    "empty_title": "No Notifications",
+    "empty_description": "You have no new notifications here",
+    "load_failed": "Could not load notifications."
   }
 }

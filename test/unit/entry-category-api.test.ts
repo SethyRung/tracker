@@ -22,6 +22,7 @@ vi.mock("../../server/utils/db-transaction", () => ({
       insert: mocks.insert,
       select: () => ({
         from: () => ({
+          leftJoin: () => ({ where: async () => [] }),
           where: () => ({
             for: async () => [await mocks.findEntry()],
           }),
@@ -40,7 +41,26 @@ vi.mock("@nuxthub/db", () => ({
     update: mocks.update,
     insert: mocks.insert,
   },
-  schema: { entries: { id: "id" }, entryWeights: {} },
+  schema: {
+    entries: { id: "id" },
+    entryWeights: {},
+    roomMemberships: {
+      id: "id",
+      roomId: "room_id",
+      userId: "user_id",
+      nickname: "nickname",
+      isActive: "is_active",
+    },
+  },
+}));
+
+vi.mock("#auth/schema", () => ({
+  user: { id: "id", name: "name" },
+}));
+
+vi.mock("../../server/utils/notifications", () => ({
+  recordNotifications: vi.fn(),
+  sendNotificationPush: vi.fn(),
 }));
 
 let update: typeof UpdateHandler;
@@ -69,7 +89,11 @@ beforeAll(async () => {
   vi.stubGlobal("defineEventHandler", (handler: unknown) => handler);
   vi.stubGlobal("getRoomId", () => "room-a");
   vi.stubGlobal("getEntryId", () => "entry-a");
-  vi.stubGlobal("requireRoomContext", async () => ({ userId: "user-a" }));
+  vi.stubGlobal("requireRoomContext", async () => ({
+    userId: "user-a",
+    room: { id: "room-a", name: "Home" },
+  }));
+  vi.stubGlobal("formatMoney", () => "$5.00");
   vi.stubGlobal(
     "readValidatedBody",
     <Result>(event: { body: unknown }, parse: (body: unknown) => Result) => parse(event.body),
