@@ -10,6 +10,7 @@ const emit = defineEmits<{ refresh: [] }>();
 
 const { t, locale } = useI18n();
 const { user, session, fetchSession, signOut, updateUser } = useUserSession();
+const { logout: logoutOneSignal } = useOneSignal();
 const revokeSessions = useAuthClientAction((client) => client.revokeSessions);
 const toast = useToast();
 const profileFormId = useId();
@@ -297,6 +298,7 @@ async function onChangePassword(event: FormSubmitEvent<PasswordSchema>) {
       color: "success",
     });
     open.value = false;
+    await logoutOneSignal();
     await signOut({
       onSuccess: async () => {
         await navigateTo("/");
@@ -321,6 +323,7 @@ async function signOutCurrentDevice() {
   interaction.signOutMode = "one";
   try {
     open.value = false;
+    await logoutOneSignal();
     await signOut({
       onSuccess: async () => {
         await navigateTo("/");
@@ -350,6 +353,7 @@ async function signOutAllDevices() {
       );
     }
     open.value = false;
+    await logoutOneSignal();
     await signOut({
       onSuccess: async () => {
         await navigateTo("/");

@@ -4,6 +4,7 @@ import "dayjs/locale/km.js";
 
 const route = useRoute();
 const { locale } = useI18n();
+
 const uiLocale = computed(() => (route.path === "/" || locale.value === "en" ? en : km));
 
 useHead({
@@ -21,6 +22,21 @@ useHead({
       ),
     },
   ],
+});
+
+const { user } = useUserSession();
+const { init } = useOneSignal();
+
+onMounted(() => {
+  watch(
+    () => user.value?.id,
+    (id) => {
+      if (id) {
+        void init(id);
+      }
+    },
+    { immediate: true },
+  );
 });
 </script>
 

@@ -19,6 +19,7 @@ interface OneSignalUser {
 interface OneSignalSDK {
   init: (options: { appId: string; allowLocalhostAsSecureOrigin?: boolean }) => Promise<void>;
   login: (externalId: string) => Promise<void>;
+  logout: () => Promise<void>;
   Notifications: OneSignalNotifications;
   User: OneSignalUser;
 }
@@ -216,6 +217,26 @@ export function useOneSignal() {
     }
   }
 
+  async function logout() {
+    if (!isConfigured.value || !initPromise) {
+      loggedInExternalId = null;
+      isSubscribed.value = false;
+      return;
+    }
+
+    try {
+      const oneSignal = await initPromise;
+      if (oneSignal) {
+        await oneSignal.logout();
+      }
+    } catch {
+      // Best-effort cleanup during sign-out.
+    } finally {
+      loggedInExternalId = null;
+      isSubscribed.value = false;
+    }
+  }
+
   return {
     isConfigured,
     isSupported,
@@ -227,5 +248,6 @@ export function useOneSignal() {
     init,
     enablePush,
     disablePush,
+    logout,
   };
 }

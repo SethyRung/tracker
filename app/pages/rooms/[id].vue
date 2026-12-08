@@ -41,7 +41,19 @@ const settingsOpen = ref(false);
 const accountOpen = ref(false);
 const addBillOpen = ref(false);
 const foodPickOpen = ref(false);
+const notificationsOpen = ref(false);
 const editCategoryId = ref<string | null>(null);
+
+const {
+  data: notificationsData,
+  status: notificationsStatus,
+  refresh: refreshNotifications,
+} = useLazyFetch("/api/notifications", { dedupe: "defer" });
+
+const notificationInbox = computed(() =>
+  isSuccessResponse(notificationsData.value) ? notificationsData.value.data : undefined,
+);
+const unreadCount = computed(() => notificationInbox.value?.unreadCount ?? 0);
 
 const blockedCategoryIds = computed(() =>
   (overview.value?.entries ?? []).flatMap((entry) => (entry.categoryId ? [entry.categoryId] : [])),
@@ -185,6 +197,11 @@ const recentActivities = computed(() => {
   });
 });
 
+function openNotifications() {
+  notificationsOpen.value = true;
+  void refreshNotifications();
+}
+
 function switchLanguage() {
   setLocale(locale.value === "km" ? "en" : "km");
 }
@@ -235,6 +252,14 @@ function balanceLabel(amount: number, currency: Currency) {
         }"
       >
         <UButton icon="i-lucide-languages" @click="switchLanguage" />
+
+        <UChip v-if="room" :show="unreadCount > 0" color="error" inset>
+          <UButton
+            icon="i-lucide-bell"
+            :aria-label="$t('notifications.title')"
+            @click="openNotifications"
+          />
+        </UChip>
 
         <UButton v-if="room" icon="i-lucide-settings" @click="accountOpen = true" />
       </UTheme>
@@ -537,6 +562,14 @@ function balanceLabel(amount: number, currency: Currency) {
       v-model:open="foodPickOpen"
       :room-id="roomId"
       :is-admin="canAdministerRoom(room.role)"
+    />
+
+    <Notifications
+      v-model:open="notificationsOpen"
+      :room-id="roomId"
+      :inbox="notificationInbox"
+      :status="notificationsStatus"
+      @updated="refreshNotifications({ dedupe: 'cancel' })"
     />
   </div>
 </template>
