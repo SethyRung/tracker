@@ -35,7 +35,6 @@ async function onConfirm() {
   <UDrawer
     v-model:open="open"
     :title="props.title ?? $t('common.delete_this_data')"
-    handle-only
     fixed
     :dismissible="!busy"
     :ui="{

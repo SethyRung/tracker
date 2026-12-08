@@ -529,7 +529,6 @@ watch(
 
       <UDrawer
         v-model:open="closeDrawerOpen"
-        handle-only
         fixed
         :dismissible="!updatingMonth"
         :ui="{

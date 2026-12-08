@@ -200,7 +200,6 @@ const actions = computed<Array<ButtonProps & { id?: string }>>(() => {
     v-model:open="open"
     :title="$t('settlement.suggested_transfers')"
     :description="$t('entries.transfers_for_cleared_bills')"
-    handle-only
     fixed
     :ui="{
       content: 'rounded-t-2xl',

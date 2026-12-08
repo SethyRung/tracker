@@ -75,7 +75,6 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     v-model:open="open"
     :title="$t('members.edit_nickname')"
     :description="description"
-    handle-only
     fixed
     :dismissible="!saving"
     :ui="{

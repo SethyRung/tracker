@@ -430,7 +430,6 @@ async function spinWheel() {
       v-model:open="open"
       :title="$t('common.food_picker')"
       :description="$t('food_pick.subtitle')"
-      handle-only
       fixed
       :ui="{
         content: 'rounded-t-2xl max-h-[92dvh]',

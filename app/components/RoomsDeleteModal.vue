@@ -48,7 +48,6 @@ async function onConfirm() {
 <template>
   <UDrawer
     v-model:open="open"
-    handle-only
     fixed
     :dismissible="!busy"
     :ui="{

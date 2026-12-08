@@ -988,7 +988,6 @@ onBeforeUnmount(() => {
       <UDrawer
         v-model:open="detailOpen"
         :dismissible="!savingClear"
-        handle-only
         fixed
         :ui="{
           content: 'rounded-t-2xl',
