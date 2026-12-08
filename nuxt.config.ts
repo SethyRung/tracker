@@ -1,5 +1,22 @@
 import tailwindcss from "@tailwindcss/vite";
 
+function resolveBlobConfig() {
+  const blobDriver = (["cloudflare-r2"] as const).find(
+    (driver) => driver === process.env.BLOB_DRIVER,
+  );
+
+  switch (blobDriver) {
+    case "cloudflare-r2":
+      return {
+        driver: "cloudflare-r2" as const,
+        bucketName: process.env.BLOB_BUCKET_NAME || "",
+        binding: process.env.BLOB_BINDING || "",
+      };
+    default:
+      return true;
+  }
+}
+
 export default defineNuxtConfig({
   future: {
     compatibilityVersion: 4,
@@ -51,7 +68,7 @@ export default defineNuxtConfig({
   },
 
   hub: {
-    blob: true,
+    blob: resolveBlobConfig(),
     db: {
       dialect: "postgresql",
       driver: (["postgres-js", "node-postgres", "pglite", "neon-http"] as const).find(
