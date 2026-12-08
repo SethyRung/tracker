@@ -17,6 +17,8 @@ function resolveBlobConfig() {
   }
 }
 
+const noindex = { "X-Robots-Tag": "noindex" };
+
 export default defineNuxtConfig({
   future: {
     compatibilityVersion: 4,
@@ -104,13 +106,13 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    "/sign-in": { auth: "guest" },
-    "/sign-up": { auth: "guest" },
-    "/forgot-password": { auth: "guest" },
-    "/reset-password": { auth: "guest" },
-    "/rooms/**": { auth: "user" },
-    "/rooms": { auth: "user" },
-    "/join/**": { auth: "user" },
+    "/sign-in": { auth: "guest", headers: noindex },
+    "/sign-up": { auth: "guest", headers: noindex },
+    "/forgot-password": { auth: "guest", headers: noindex },
+    "/reset-password": { auth: "guest", headers: noindex },
+    "/rooms/**": { auth: "user", headers: noindex },
+    "/rooms": { auth: "user", headers: noindex },
+    "/join/**": { auth: "user", headers: noindex },
   },
 
   runtimeConfig: {

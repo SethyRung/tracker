@@ -29,7 +29,7 @@ bun run db:migrate
 bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and create an account. Set `NUXT_PUBLIC_SITE_URL` to your app's origin if you use a different address.
+Open [http://localhost:3000](http://localhost:3000) and create an account. Set `NUXT_PUBLIC_SITE_URL` to your app's origin for other environments. In production, use the public origin, such as `https://tracker.sethyrung.com`, for canonical URLs, social previews, and invite links.
 
 ## Development commands
 
