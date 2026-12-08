@@ -112,6 +112,7 @@ let deleteBill: typeof DeleteBillHandler;
 let closeMonth: typeof CloseMonthHandler;
 let syncEntryToTemplate: typeof SyncEntryToTemplateHandler;
 let actorMembershipId: string;
+let targetMembershipId: string;
 let client: PGlite;
 
 beforeAll(async () => {
@@ -150,7 +151,7 @@ beforeAll(async () => {
     role: "admin",
     membership: { id: actorMembershipId },
   }));
-  vi.stubGlobal("getMembershipId", () => "placeholder-a");
+  vi.stubGlobal("getMembershipId", () => targetMembershipId);
   vi.stubGlobal("requireUserSession", async () => ({ user: joiningUser }));
   inviteUtils = await import("../../server/utils/invite-link");
   vi.stubGlobal("findValidInvite", inviteUtils.findValidInvite);
@@ -244,6 +245,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   actorMembershipId = "admin-member";
+  targetMembershipId = "placeholder-a";
   joiningUser.id = "user-b";
   joiningUser.emailVerified = true;
   joiningUser.phone = "+85512345678";
@@ -502,6 +504,35 @@ describe("room ownership", () => {
     const { requireRoomAdmin } = await import("../../server/utils/room");
     await expect(requireRoomAdmin(mockEvent(), room.id)).resolves.toMatchObject({ role: "owner" });
     await client.query("DELETE FROM rooms WHERE id = $1", [room.id]);
+  });
+
+  it("lets only the owner assign and revoke admin access for a joined roommate", async () => {
+    await client.exec(
+      "INSERT INTO room_memberships (id, room_id, user_id, role) VALUES ('admin-member', 'room-a', 'admin', 'owner')",
+    );
+    expect((await updateMember(mockEvent({ body: { role: "admin" } }))).status.code).toBe(
+      ApiResponseCode.Forbidden,
+    );
+
+    targetMembershipId = "member-a";
+    expect(responseData(await updateMember(mockEvent({ body: { role: "admin" } })))).toMatchObject({
+      role: "admin",
+    });
+    actorMembershipId = "member-a";
+    targetMembershipId = "admin-member";
+    expect((await updateMember(mockEvent({ body: { role: "member" } }))).status.code).toBe(
+      ApiResponseCode.Forbidden,
+    );
+    const { departRoomMember } = await import("../../server/utils/room");
+    expect((await departRoomMember("room-a", "admin-member", "member-a")).status.code).toBe(
+      ApiResponseCode.Forbidden,
+    );
+
+    actorMembershipId = "admin-member";
+    targetMembershipId = "member-a";
+    expect(responseData(await updateMember(mockEvent({ body: { role: "member" } })))).toMatchObject(
+      { role: "member" },
+    );
   });
 
   it("lets only the owner archive and restore the room", async () => {

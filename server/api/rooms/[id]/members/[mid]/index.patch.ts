@@ -5,6 +5,7 @@ import { normalizeEmail, normalizePhone } from "../../../../../../shared/utils/c
 import { withDbTransaction } from "../../../../../utils/db-transaction";
 
 const updateMemberSchema = z.object({
+  role: z.enum(["admin", "member"]).optional(),
   contactEmail: z.string().trim().email().nullable().optional(),
   contactPhone: z
     .string()
@@ -62,6 +63,12 @@ export default defineEventHandler(async (event) => {
         message: "Cannot update this room member.",
       });
     }
+    if (body.role !== undefined && (actor.role !== "owner" || isSelf || !target.userId)) {
+      return createResponse({
+        code: ApiResponseCode.Forbidden,
+        message: "Only the owner can change another joined roommate’s role.",
+      });
+    }
     if (body.contactEmail !== undefined || body.contactPhone !== undefined) {
       if (!canAdministerRoom(actor.role) || target.userId) {
         return createResponse({
@@ -75,6 +82,9 @@ export default defineEventHandler(async (event) => {
     }
 
     const updates: Partial<typeof schema.roomMemberships.$inferInsert> = {};
+    if (body.role !== undefined) {
+      updates.role = body.role;
+    }
     if (body.nickname !== undefined) {
       updates.nickname = body.nickname;
     }

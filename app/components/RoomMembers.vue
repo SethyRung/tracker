@@ -21,6 +21,7 @@ const placeholderOpen = ref(false);
 const inviteOpen = ref(false);
 const mergeOpen = ref(false);
 const removeOpen = ref(false);
+const changingRole = ref(false);
 const selected = shallowRef<MemberRow | null>(null);
 
 const isAdmin = computed(() => canAdministerRoom(props.room.role));
@@ -117,6 +118,15 @@ const actions = computed<Array<DropdownMenuItem>>(() => {
       onSelect: () => (mergeOpen.value = true),
     });
   }
+  if (member.canManage && member.userId && props.room.role === "owner") {
+    const role = member.role === "admin" ? "member" : "admin";
+    items.push({
+      label: t(role === "admin" ? "members.make_admin" : "members.make_member"),
+      icon: role === "admin" ? "i-lucide-shield-check" : "i-lucide-user-round",
+      disabled: changingRole.value,
+      onSelect: () => changeRole(member.id, role),
+    });
+  }
   if (member.canManage && !member.isYou) {
     items.push({
       label: t("common.remove"),
@@ -144,6 +154,32 @@ function addRoommate() {
 function refresh() {
   emit("refresh");
   return refreshMembers();
+}
+
+async function changeRole(memberId: string, role: "admin" | "member") {
+  if (changingRole.value) {
+    return;
+  }
+  changingRole.value = true;
+  try {
+    const result = await $fetch<ApiResponse<unknown>>(
+      `/api/rooms/${props.room.id}/members/${memberId}`,
+      { method: "PATCH", body: { role } },
+    );
+    if (!isSuccessResponse(result)) {
+      throw new Error(result.status.message);
+    }
+    await refresh();
+    toast.add({ title: t("members.role_updated"), color: "success" });
+  } catch (error) {
+    toast.add({
+      title: t("members.could_not_update_role"),
+      description: getErrorMessage(error, t("common.try_again")),
+      color: "error",
+    });
+  } finally {
+    changingRole.value = false;
+  }
 }
 
 async function removeMember(close: () => void) {
