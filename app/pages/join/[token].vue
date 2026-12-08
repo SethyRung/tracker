@@ -240,15 +240,13 @@ async function onAccept() {
               />
             </dd>
           </div>
-          <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-            <dt class="shrink-0 text-sm text-muted">{{ $t("rooms.your_role") }}</dt>
-            <dd>
-              <UBadge
-                :label="$t(preview.role === 'admin' ? 'rooms.admin' : 'common.member')"
-                color="neutral"
-                variant="subtle"
-                class="font-sans"
-              />
+          <div class="space-y-2 px-4 py-3.5">
+            <dt class="text-sm text-muted">{{ $t("rooms.your_role") }}</dt>
+            <dd class="space-y-2">
+              <RoomRoleBadge :role="preview.role" />
+              <p class="text-sm text-muted">
+                {{ $t(`rooms.${preview.role}_permissions`) }}
+              </p>
             </dd>
           </div>
         </dl>

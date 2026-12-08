@@ -29,13 +29,7 @@ function roomDetails(room: (typeof rooms.value)[number]) {
       ? t("rooms.currency_only", { currency: currencies[0] })
       : currencies.join(" + ");
 
-  return [
-    t("rooms.member_count", room.memberCount),
-    t(room.role === "admin" ? "rooms.admin" : "common.member"),
-    ledger,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  return [t("rooms.member_count", room.memberCount), ledger].filter(Boolean).join(" · ");
 }
 </script>
 
@@ -100,7 +94,12 @@ function roomDetails(room: (typeof rooms.value)[number]) {
                 :ui="{ root: 'rounded-lg', fallback: 'font-semibold text-highlighted' }"
               />
               <div class="min-w-0 flex-1">
-                <p class="font-semibold wrap-anywhere text-highlighted">{{ room.name }}</p>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p class="min-w-0 font-semibold wrap-anywhere text-highlighted">
+                    {{ room.name }}
+                  </p>
+                  <RoomRoleBadge :role="room.role" />
+                </div>
                 <p class="text-sm text-muted">{{ roomDetails(room) }}</p>
               </div>
               <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />

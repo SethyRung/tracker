@@ -471,7 +471,7 @@ watch(
             <div class="space-y-1.5 rounded-xl border border-default bg-elevated/40 p-3 text-sm">
               <div class="flex items-center justify-between gap-3 text-muted">
                 <span>{{ $t("members.role_on_join") }}</span>
-                <span class="font-medium text-highlighted">{{ $t("common.member") }}</span>
+                <RoomRoleBadge role="member" />
               </div>
               <div class="flex items-center justify-between gap-3 text-muted">
                 <span>{{ $t("members.invite_expires") }}</span>

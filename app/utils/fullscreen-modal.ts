@@ -2,7 +2,7 @@ import type { ModalProps } from "@nuxt/ui";
 
 export const fullscreenModalUi = {
   content: "divide-y-0",
-  header: "min-h-14 pl-16 relative",
+  header: "min-h-14 pl-16 sm:pl-16 relative",
   title: "text-2xl",
   close: "size-11 justify-center left-5 top-1/2 -translate-y-1/2",
   body: "px-5 py-6",

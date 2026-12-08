@@ -281,7 +281,7 @@ watch(
                   {{ member.name }}
                   <span v-if="member.isYou">{{ $t("common.you_2") }}</span>
                 </span>
-                <UBadge :label="member.roleLabel" color="neutral" variant="outline" size="sm" />
+                <RoomRoleBadge :role="member.userId ? member.role : null" />
                 <span
                   v-if="query && member.email.toLowerCase().includes(query)"
                   class="block text-xs wrap-anywhere text-muted"

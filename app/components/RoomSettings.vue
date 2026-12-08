@@ -241,14 +241,15 @@ async function leaveRoom(close: () => void) {
   >
     <template #body>
       <div class="mx-auto w-full max-w-xl space-y-5">
-        <UAlert
-          v-if="!isAdmin"
-          color="neutral"
-          variant="subtle"
-          icon="i-lucide-lock"
-          :title="$t('rooms.only_admins_can_change_room_settings')"
-          :description="$t('rooms.you_can_view_the_room_name_and_enabled_currencies_here')"
-        />
+        <section class="space-y-2 rounded-xl border border-default px-3.5 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-highlighted">{{ $t("rooms.your_role") }}</h2>
+            <RoomRoleBadge :role="room.role" />
+          </div>
+          <p class="text-sm text-muted">
+            {{ $t(isAdmin ? "rooms.admin_permissions" : "rooms.member_permissions") }}
+          </p>
+        </section>
 
         <UForm :id="formId" :schema="schema" :state="state" class="space-y-5" @submit="onSubmit">
           <UFormField
@@ -409,19 +410,6 @@ async function leaveRoom(close: () => void) {
                   variant="ghost"
                   size="xs"
                   @click="copyRoomId"
-                />
-              </dd>
-            </div>
-
-            <div class="flex items-center justify-between gap-3 px-3.5 py-3">
-              <dt class="text-muted">{{ $t("rooms.your_role") }}</dt>
-              <dd>
-                <UBadge
-                  :label="isAdmin ? $t('rooms.admin') : $t('common.member')"
-                  :color="isAdmin ? 'primary' : 'neutral'"
-                  variant="subtle"
-                  size="sm"
-                  class="rounded-full"
                 />
               </dd>
             </div>
