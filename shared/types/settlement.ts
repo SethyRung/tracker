@@ -26,6 +26,8 @@ export interface SettlementTransfer {
   fromMembershipId: string;
   toMembershipId: string;
   amountMinor: number;
+  amountTenThousandths?: number;
+  approximate?: boolean;
 }
 
 export interface SettlementResult {

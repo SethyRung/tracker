@@ -2,7 +2,7 @@ import type { Currency } from "../types/money";
 import type { SettlementEntry, SettlementMember, SuggestedTransfer } from "../types/settlement";
 import { PHNOM_PENH_TZ } from "./date";
 import { getMemberDisplayName } from "./room";
-import { settle } from "./settle";
+import { settle, suggestSettlementTransfers } from "./settle";
 
 interface OverviewEntry {
   status: "draft" | "published";
@@ -39,21 +39,21 @@ export function buildOverviewSettlement(
   const published = entries.filter((entry) => entry.status === "published");
 
   function plan(currency: Currency) {
-    const result = settle(
-      published.filter((entry) => entry.currency === currency),
-      members,
-    );
+    const currencyEntries = published.filter((entry) => entry.currency === currency);
+    const result = settle(currencyEntries, members);
     return {
       currency,
       members: result.balances.map((balance) => ({
         membershipId: balance.membershipId,
         balance: balance.net,
       })),
-      suggestTransfer: result.transfers.map((transfer): SuggestedTransfer => ({
-        ...transfer,
-        fromName: memberName(transfer.fromMembershipId),
-        toName: memberName(transfer.toMembershipId),
-      })),
+      suggestTransfer: suggestSettlementTransfers(currencyEntries, members, currency).map(
+        (transfer): SuggestedTransfer => ({
+          ...transfer,
+          fromName: memberName(transfer.fromMembershipId),
+          toName: memberName(transfer.toMembershipId),
+        }),
+      ),
     };
   }
 

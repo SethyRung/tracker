@@ -265,20 +265,9 @@ export async function createClearingImages(result: ClearingResult, options: Clea
     y += 74 + message.length * lineHeight;
   }
   for (const { currency, suggestTransfer } of plans) {
-    const total = labels.toSettle(
-      formatMoney({
-        amount_minor: suggestTransfer.reduce(
-          (sum, transfer) => sum + roundDisplayMinor(transfer.amountMinor, currency),
-          0,
-        ),
-        currency,
-      }),
-    );
+    const total = labels.toSettle(formatSuggestedTransferTotal(suggestTransfer, currency));
     const rows = suggestTransfer.map((transfer) => {
-      const amount = formatMoney({
-        amount_minor: roundDisplayMinor(transfer.amountMinor, currency),
-        currency,
-      });
+      const amount = formatSuggestedTransfer(transfer, currency);
       font(23, 750);
       const nameWidth = (contentWidth - ctx.measureText(amount).width - 198) / 2;
       const from = wrap(transfer.fromName, nameWidth, 23, 600);

@@ -2,8 +2,9 @@ import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 
 export interface CurrencyPlan {
-  currency: "USD" | "KHR";
+  currency: Currency;
   result: SettlementResult;
+  transfers: Array<SettlementTransfer>;
 }
 
 export interface SettleOptions {
@@ -86,8 +87,13 @@ export async function settleRoom(
         weights: weightsByEntry.get(e.id) ?? [],
       }));
 
-  return {
-    USD: { currency: "USD", result: settle(toSettlementEntries("USD"), members) },
-    KHR: { currency: "KHR", result: settle(toSettlementEntries("KHR"), members) },
+  const plan = (currency: Currency): CurrencyPlan => {
+    const entries = toSettlementEntries(currency);
+    return {
+      currency,
+      result: settle(entries, members),
+      transfers: suggestSettlementTransfers(entries, members, currency),
+    };
   };
+  return { USD: plan("USD"), KHR: plan("KHR") };
 }

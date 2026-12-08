@@ -4,7 +4,12 @@ import {
   overviewCsv,
   summarizeOverviewEntries,
 } from "../../shared/utils/overview";
-import { settle } from "../../shared/utils/settle";
+import { equalSplitSnapshot } from "../../shared/utils/recurring";
+import {
+  formatSuggestedTransfer,
+  formatSuggestedTransferTotal,
+  settle,
+} from "../../shared/utils/settle";
 
 describe("summarizeOverviewEntries", () => {
   it("keeps the two ledgers separate and excludes drafts", () => {
@@ -112,6 +117,66 @@ describe("buildOverviewSettlement", () => {
       ]);
       expect(plan.suggestTransfer).toEqual([]);
     }
+  });
+
+  function equalBill(amountMinor: number, count: number, currency: "USD" | "KHR") {
+    const attendees = Array.from({ length: count }, (_, index) => ({
+      id: `member-${String(index).padStart(2, "0")}`,
+      nickname: null,
+      userName: "Roommate",
+      joinedAt: new Date("2026-01-01"),
+      leftAt: null,
+    }));
+    const result = buildOverviewSettlement(
+      [
+        {
+          ...entry,
+          currency,
+          amountMinor,
+          paidByMembershipId: "member-00",
+          splitEqually: true,
+          weights: equalSplitSnapshot(attendees.map(({ id }) => id)),
+        },
+      ],
+      attendees,
+    );
+    return currency === "USD" ? result.usd.suggestTransfer : result.khr.suggestTransfer;
+  }
+
+  it.each([
+    [2, "$0.50", "$0.50"],
+    [8, "$0.125", "$0.875"],
+    [16, "$0.0625", "$0.9375"],
+  ])("keeps $1 USD split %i ways exact in suggested transfers", (count, share, total) => {
+    const transfers = equalBill(100, count, "USD");
+    expect(transfers.map((transfer) => formatSuggestedTransfer(transfer, "USD"))).toEqual(
+      Array<string>(count - 1).fill(share),
+    );
+    expect(formatSuggestedTransferTotal(transfers, "USD")).toBe(total);
+  });
+
+  it("rounds the $7 split six ways for display after calculating the total", () => {
+    const transfers = equalBill(700, 6, "USD");
+    expect(transfers.map((transfer) => formatSuggestedTransfer(transfer, "USD"))).toEqual(
+      Array<string>(5).fill("~$1.17"),
+    );
+    expect(transfers.map((transfer) => transfer.amountTenThousandths)).toEqual([
+      11_667, 11_667, 11_667, 11_666, 11_666,
+    ]);
+    expect(formatSuggestedTransferTotal(transfers, "USD")).toBe("~$5.83");
+  });
+
+  it("distributes KHR in whole cash denominations when a bill allows it", () => {
+    const transfers = equalBill(7000, 6, "KHR");
+    expect(transfers.map((transfer) => formatSuggestedTransfer(transfer, "KHR"))).toEqual([
+      "៛1,200",
+      "៛1,200",
+      "៛1,200",
+      "៛1,100",
+      "៛1,100",
+    ]);
+    expect(formatSuggestedTransferTotal(transfers, "KHR")).toBe("៛5,800");
+    expect(formatSuggestedTransfer({ amountMinor: 100 }, "KHR")).toBe("~៛200");
   });
 });
 

@@ -1,3 +1,5 @@
+import { formatMoney, roundDisplayMinor } from "../types/money";
+import type { Currency } from "../types/money";
 import { BPS_TOTAL } from "../types/weight";
 import type {
   SettlementBalance,
@@ -146,4 +148,113 @@ export function greedyMinTransfers(
     }
   }
   return out;
+}
+
+const SUBCENT_SCALE = 100;
+const KHR_CASH_UNIT = 100;
+const KHR_MIN_TRANSFER = 200;
+
+export function suggestSettlementTransfers(
+  entries: ReadonlyArray<SettlementEntry>,
+  members: ReadonlyArray<SettlementMember>,
+  currency: Currency,
+): Array<SettlementTransfer> {
+  const outstanding = entries.filter(({ clearedAt }) => !clearedAt);
+  const scale =
+    currency === "USD" &&
+    outstanding.reduce((sum, { amountMinor }) => sum + amountMinor, 0) <=
+      Number.MAX_SAFE_INTEGER / SUBCENT_SCALE
+      ? SUBCENT_SCALE
+      : 1;
+  const joinedAt = new Map(members.map((member) => [member.id, member.joinedAt.getTime()]));
+  const approximateMembers = new Set<string>();
+  const preciseEntries = outstanding.map((entry) => {
+    const count = entry.weights.length;
+    const equal =
+      entry.splitEqually && count > 0 && typeof entry.weights[0]?.shareMinor !== "number";
+    const cashUnit =
+      currency === "KHR" &&
+      equal &&
+      entry.amountMinor % KHR_CASH_UNIT === 0 &&
+      entry.amountMinor >= count * KHR_MIN_TRANSFER
+        ? KHR_CASH_UNIT
+        : 1;
+    const amount = entry.amountMinor * scale;
+    const shares = splitAmount(
+      { ...entry, amountMinor: equal ? amount / cashUnit : entry.amountMinor },
+      (id) => joinedAt.get(id) ?? Number.NaN,
+    );
+
+    if (currency === "USD" && equal && amount % count !== 0) {
+      approximateMembers.add(entry.paidByMembershipId);
+      for (const id of shares.keys()) {
+        approximateMembers.add(id);
+      }
+    }
+
+    return {
+      ...entry,
+      amountMinor: amount,
+      weights: entry.weights.map((weight) => ({
+        ...weight,
+        shareMinor: (shares.get(weight.membershipId) ?? 0) * (equal ? cashUnit : scale),
+      })),
+    };
+  });
+
+  return settle(preciseEntries, members).transfers.map((transfer) => ({
+    ...transfer,
+    amountMinor: Math.round(transfer.amountMinor / scale),
+    ...(scale === SUBCENT_SCALE &&
+      transfer.amountMinor % scale !== 0 && { amountTenThousandths: transfer.amountMinor }),
+    ...((approximateMembers.has(transfer.fromMembershipId) ||
+      approximateMembers.has(transfer.toMembershipId)) && { approximate: true }),
+  }));
+}
+
+type TransferAmount = Pick<
+  SettlementTransfer,
+  "amountMinor" | "amountTenThousandths" | "approximate"
+>;
+
+export function formatSuggestedTransfer(
+  { amountMinor, amountTenThousandths, approximate }: TransferAmount,
+  currency: Currency,
+): string {
+  if (currency === "KHR" && amountMinor > 0) {
+    const cashAmount = Math.max(KHR_MIN_TRANSFER, roundDisplayMinor(amountMinor, currency));
+    return `${cashAmount === amountMinor ? "" : "~"}${formatMoney({ amount_minor: cashAmount, currency })}`;
+  }
+  if (!approximate && amountTenThousandths !== undefined) {
+    const remainder = amountTenThousandths % SUBCENT_SCALE;
+    const cents = (amountTenThousandths - remainder) / SUBCENT_SCALE;
+    const formatted = formatMoney({ amount_minor: cents, currency });
+    const suffix = remainder ? String(remainder).padStart(2, "0").replace(/0$/, "") : "";
+    return formatted + suffix;
+  }
+  return `${approximate ? "~" : ""}${formatMoney({ amount_minor: amountMinor, currency })}`;
+}
+
+export function formatSuggestedTransferTotal(
+  transfers: ReadonlyArray<TransferAmount>,
+  currency: Currency,
+): string {
+  const approximate = transfers.some((transfer) => transfer.approximate);
+  if (!transfers.some((transfer) => transfer.amountTenThousandths !== undefined)) {
+    const amountMinor = transfers.reduce((sum, transfer) => sum + transfer.amountMinor, 0);
+    return formatSuggestedTransfer({ amountMinor, approximate }, currency);
+  }
+  const amountTenThousandths = transfers.reduce(
+    (sum, transfer) =>
+      sum + (transfer.amountTenThousandths ?? transfer.amountMinor * SUBCENT_SCALE),
+    0,
+  );
+  return formatSuggestedTransfer(
+    {
+      amountMinor: Math.round(amountTenThousandths / SUBCENT_SCALE),
+      amountTenThousandths,
+      approximate,
+    },
+    currency,
+  );
 }

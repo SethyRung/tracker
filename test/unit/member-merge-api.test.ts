@@ -35,7 +35,11 @@ import { formatMoney, roundDisplayMinor } from "../../shared/types/money";
 import { CATEGORY_RECURRING_TYPES } from "../../shared/types/room";
 import { buildOverviewSettlement } from "../../shared/utils/overview";
 import { getMemberDisplayName, pickNextAdmin } from "../../shared/utils/room";
-import { settle } from "../../shared/utils/settle";
+import {
+  formatSuggestedTransfer,
+  settle,
+  suggestSettlementTransfers,
+} from "../../shared/utils/settle";
 
 interface DatabaseMocks {
   db: unknown;
@@ -140,6 +144,7 @@ beforeAll(async () => {
   vi.stubGlobal("monthKey", () => "2026-06");
   vi.stubGlobal("getMonthKeyParam", () => "2026-06");
   vi.stubGlobal("formatMoney", formatMoney);
+  vi.stubGlobal("formatSuggestedTransfer", formatSuggestedTransfer);
   vi.stubGlobal("roundDisplayMinor", roundDisplayMinor);
   vi.stubGlobal("CATEGORY_RECURRING_TYPES", CATEGORY_RECURRING_TYPES);
   vi.stubGlobal("isValidAmountSplit", isValidAmountSplit);
@@ -147,6 +152,7 @@ beforeAll(async () => {
   vi.stubGlobal("getMemberDisplayName", getMemberDisplayName);
   vi.stubGlobal("pickNextAdmin", pickNextAdmin);
   vi.stubGlobal("settle", settle);
+  vi.stubGlobal("suggestSettlementTransfers", suggestSettlementTransfers);
   vi.stubGlobal("getMonthSnapshot", async () => null);
   vi.stubGlobal("BPS_TOTAL", 10_000);
   vi.stubGlobal("alreadyMaterialized", alreadyMaterialized);

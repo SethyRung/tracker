@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
     getMemberDisplayName(memberById.get(membershipId), "Removed member");
   const colorOf = (membershipId: string) => memberById.get(membershipId)?.color ?? null;
 
-  const toView = (currency: Currency, result: SettlementResult): SettleCurrencyView => {
+  const toView = ({ currency, result, transfers }: CurrencyPlan): SettleCurrencyView => {
     const fmt = (amountMinor: number) => formatMoney({ amount_minor: amountMinor, currency });
 
     const settledDelta = new Map<string, number>();
@@ -99,13 +99,11 @@ export default defineEventHandler(async (event) => {
       })
       .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
 
-    const suggestTransfer = result.transfers.map((t): SettleTransferView => ({
-      fromMembershipId: t.fromMembershipId,
+    const suggestTransfer = transfers.map((t): SettleTransferView => ({
+      ...t,
       fromName: nameOf(t.fromMembershipId),
-      toMembershipId: t.toMembershipId,
       toName: nameOf(t.toMembershipId),
-      amountMinor: t.amountMinor,
-      amountFormatted: fmt(roundDisplayMinor(t.amountMinor, currency)),
+      amountFormatted: formatSuggestedTransfer(t, currency),
     }));
 
     return {
@@ -123,8 +121,8 @@ export default defineEventHandler(async (event) => {
     { code: ApiResponseCode.Success },
     {
       yyyymm,
-      usd: toView("USD", plans.USD.result),
-      khr: toView("KHR", plans.KHR.result),
+      usd: toView(plans.USD),
+      khr: toView(plans.KHR),
     },
   );
 });

@@ -6,15 +6,7 @@ const props = defineProps<{
   heading?: string;
 }>();
 
-const total = computed(() =>
-  formatMoney({
-    amount_minor: props.transfers.reduce(
-      (sum, transfer) => sum + roundDisplayMinor(transfer.amountMinor, props.currency),
-      0,
-    ),
-    currency: props.currency,
-  }),
-);
+const total = computed(() => formatSuggestedTransferTotal(props.transfers, props.currency));
 </script>
 
 <template>
@@ -60,12 +52,7 @@ const total = computed(() =>
         </div>
 
         <span class="shrink-0 text-sm font-bold text-highlighted tabular-nums">
-          {{
-            formatMoney({
-              amount_minor: roundDisplayMinor(transfer.amountMinor, currency),
-              currency,
-            })
-          }}
+          {{ formatSuggestedTransfer(transfer, currency) }}
         </span>
       </li>
     </ul>
