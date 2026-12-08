@@ -118,5 +118,13 @@ export default defineNuxtConfig({
       apiKey: "",
       fromEmail: "",
     },
+    onesignal: {
+      restApiKey: "",
+    },
+    public: {
+      onesignal: {
+        appId: "",
+      },
+    },
   },
 });

@@ -319,8 +319,8 @@ function balanceLabel(amount: number, currency: Currency) {
             variant="ghost"
             size="sm"
             :ui="{
-              base: 'min-h-11 min-w-0 justify-start px-1 text-inverted hover:bg-default/15 hover:text-inverted active:bg-default/20 @max-[16rem]:flex-col @max-[16rem]:justify-center @min-[20rem]:text-sm',
-              leadingIcon: '@min-[20rem]:size-5',
+              base: 'min-h-11 min-w-0 justify-start px-1 text-inverted hover:bg-default/15 hover:text-inverted active:bg-default/20 @max-3xs:flex-col @max-3xs:justify-center @xs:text-sm',
+              leadingIcon: '@xs:size-5',
             }"
             @click="action.onClick"
           />
