@@ -44,8 +44,6 @@ onMounted(() => {
 
 <template>
   <UApp :locale="uiLocale">
-    <NuxtLoadingIndicator color="primary" />
-
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
