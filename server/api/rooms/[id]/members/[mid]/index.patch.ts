@@ -3,6 +3,7 @@ import { schema } from "@nuxthub/db";
 import { z } from "zod";
 import { normalizeEmail, normalizePhone } from "../../../../../../shared/utils/contact";
 import { withDbTransaction } from "../../../../../utils/db-transaction";
+import { recordNotifications, sendNotificationPush } from "../../../../../utils/notifications";
 
 const updateMemberSchema = z.object({
   role: z.enum(["admin", "member"]).optional(),
@@ -42,9 +43,12 @@ export default defineEventHandler(async (event) => {
   const ctx = await requireRoomContext(event, roomId);
   const body = await readValidatedBody(event, (value) => updateMemberSchema.parse(value));
 
-  return withDbTransaction(async (tx) => {
+  const outcome = await withDbTransaction(async (tx) => {
     if (!(await lockActiveRoom(tx, roomId))) {
-      return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
+      return {
+        response: createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" }),
+        notification: undefined,
+      };
     }
     const activeMember = (id: string) =>
       tx.query.roomMemberships.findFirst({
@@ -53,32 +57,50 @@ export default defineEventHandler(async (event) => {
       });
     const target = await activeMember(mid);
     if (!target) {
-      return createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" });
+      return {
+        response: createResponse({ code: ApiResponseCode.NotFound, message: "Member not found" }),
+        notification: undefined,
+      };
     }
     const isSelf = ctx.membership.id === mid;
     const actor = isSelf ? target : await activeMember(ctx.membership.id);
     if (!actor || (!isSelf && !canManageRoomMember(actor.role, target.role))) {
-      return createResponse({
-        code: ApiResponseCode.Forbidden,
-        message: "Cannot update this room member.",
-      });
+      return {
+        response: createResponse({
+          code: ApiResponseCode.Forbidden,
+          message: "Cannot update this room member.",
+        }),
+        notification: undefined,
+      };
     }
     if (body.role !== undefined && (actor.role !== "owner" || isSelf || !target.userId)) {
-      return createResponse({
-        code: ApiResponseCode.Forbidden,
-        message: "Only the owner can change another joined roommate’s role.",
-      });
+      return {
+        response: createResponse({
+          code: ApiResponseCode.Forbidden,
+          message: "Only the owner can change another joined roommate’s role.",
+        }),
+        notification: undefined,
+      };
     }
     if (body.contactEmail !== undefined || body.contactPhone !== undefined) {
       if (!canAdministerRoom(actor.role) || target.userId) {
-        return createResponse({
-          code: ApiResponseCode.Forbidden,
-          message: "Only admins can edit placeholder contact details",
-        });
+        return {
+          response: createResponse({
+            code: ApiResponseCode.Forbidden,
+            message: "Only admins can edit placeholder contact details",
+          }),
+          notification: undefined,
+        };
       }
     }
     if (!target.userId && body.nickname !== undefined && !body.nickname?.trim()) {
-      return createResponse({ code: ApiResponseCode.InvalidRequest, message: "Name is required" });
+      return {
+        response: createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Name is required",
+        }),
+        notification: undefined,
+      };
     }
 
     const updates: Partial<typeof schema.roomMemberships.$inferInsert> = {};
@@ -111,9 +133,27 @@ export default defineEventHandler(async (event) => {
         .where(and(eq(schema.roomMemberships.id, mid), eq(schema.roomMemberships.roomId, roomId)));
     }
 
+    const notification =
+      body.role !== undefined && body.role !== target.role && target.userId
+        ? await recordNotifications(tx, {
+            userIds: [target.userId],
+            roomId,
+            type: "role_changed",
+            title: ctx.room.name,
+            details: { role: body.role },
+          })
+        : undefined;
+
     const member = await tx.query.roomMemberships.findFirst({
       where: (m, { eq }) => eq(m.id, mid),
     });
-    return createResponse({ code: ApiResponseCode.Success }, member);
+    return {
+      response: createResponse({ code: ApiResponseCode.Success }, member),
+      notification,
+    };
   });
+
+  await sendNotificationPush(outcome.notification);
+
+  return outcome.response;
 });

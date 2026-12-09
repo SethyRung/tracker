@@ -15,6 +15,7 @@ const props = defineProps<{
     id: string;
     nickname: string | null;
     color: string | null;
+    notificationsMuted?: boolean;
   } | null;
 }>();
 const open = defineModel<boolean>("open", { default: false });
@@ -47,6 +48,7 @@ const schema = computed(() =>
     color: z
       .string(t("account.pick_a_color"))
       .regex(/^#[0-9a-fA-F]{6}$/, t("account.pick_a_color")),
+    notificationsMuted: z.boolean(),
   }),
 );
 type Schema = z.output<typeof schema.value>;
@@ -56,6 +58,7 @@ const state = reactive<Schema>({
   currencies: [],
   nickname: "",
   color: MEMBER_COLORS[0],
+  notificationsMuted: false,
 });
 const submitting = ref(false);
 
@@ -89,13 +92,18 @@ const profileDirty = computed(
   () =>
     !!props.membership &&
     (state.nickname.trim() !== (props.membership.nickname ?? "") ||
-      state.color !== (props.membership.color || MEMBER_COLORS[0])),
+      state.color !== (props.membership.color || MEMBER_COLORS[0]) ||
+      state.notificationsMuted !== Boolean(props.membership.notificationsMuted)),
 );
 const dirty = computed(() => roomDirty.value || profileDirty.value);
 
 function syncFromRoom(
   room: { name: string; usdEnabled: boolean; khrEnabled: boolean },
-  membership?: { nickname: string | null; color: string | null } | null,
+  membership?: {
+    nickname: string | null;
+    color: string | null;
+    notificationsMuted?: boolean;
+  } | null,
 ) {
   state.name = room.name;
   state.currencies = [
@@ -104,6 +112,7 @@ function syncFromRoom(
   ];
   state.nickname = membership?.nickname ?? "";
   state.color = membership?.color || MEMBER_COLORS[0];
+  state.notificationsMuted = Boolean(membership?.notificationsMuted);
 }
 
 watch(
@@ -152,7 +161,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     if (saveProfile) {
       const res = await $fetch<ApiResponse<unknown>>(`/api/rooms/${props.room.id}/membership`, {
         method: "PATCH",
-        body: { nickname: event.data.nickname || null, color: event.data.color },
+        body: {
+          nickname: event.data.nickname || null,
+          color: event.data.color,
+          notificationsMuted: event.data.notificationsMuted,
+        },
       });
       if (!isSuccessResponse(res)) {
         throw new Error(res.status.message);
@@ -387,6 +400,16 @@ async function leaveRoom(close: () => void) {
                   </UPopover>
                 </div>
               </UFormField>
+
+              <div class="flex items-center justify-between gap-3 border-t border-default pt-4">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-semibold text-highlighted">
+                    {{ $t("notifications.mute_room_label") }}
+                  </p>
+                  <p class="text-xs text-muted">{{ $t("notifications.mute_room_hint") }}</p>
+                </div>
+                <USwitch v-model="state.notificationsMuted" :disabled="submitting" />
+              </div>
             </div>
           </section>
         </UForm>

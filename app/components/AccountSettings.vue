@@ -2,6 +2,11 @@
 import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import type { ApiResponse } from "#shared/types/response";
+import type {
+  NotificationPreferenceKey,
+  NotificationPreferences,
+} from "#shared/types/notification";
+import { DEFAULT_NOTIFICATION_PREFERENCES } from "#shared/types/notification";
 import { MAX_AVATAR_BYTES, MAX_AVATAR_SIZE_MB } from "#shared/utils/avatar-upload";
 import { normalizePhone } from "#shared/utils/contact";
 
@@ -35,7 +40,16 @@ const { data, status, refresh } = useLazyFetch("/api/account", {
   server: false,
   immediate: false,
 });
+const { data: preferencesData, refresh: refreshPreferences } = useLazyFetch(
+  "/api/notifications/preferences",
+  {
+    server: false,
+    immediate: false,
+  },
+);
 const account = computed(() => (isSuccessResponse(data.value) ? data.value.data : null));
+const preferences = reactive<NotificationPreferences>({ ...DEFAULT_NOTIFICATION_PREFERENCES });
+const savingPreference = ref<NotificationPreferenceKey | null>(null);
 const loadFailed = computed(
   () => status.value === "error" || (status.value === "success" && !account.value),
 );
@@ -130,6 +144,62 @@ async function onTogglePush(enabled: boolean) {
   await disablePush();
 }
 
+const preferenceRows = computed<
+  Array<{ key: NotificationPreferenceKey; label: string; hint: string }>
+>(() => [
+  {
+    key: "bills",
+    label: t("notifications.pref_bills"),
+    hint: t("notifications.pref_bills_hint"),
+  },
+  {
+    key: "requests",
+    label: t("notifications.pref_requests"),
+    hint: t("notifications.pref_requests_hint"),
+  },
+  {
+    key: "roomActivity",
+    label: t("notifications.pref_room_activity"),
+    hint: t("notifications.pref_room_activity_hint"),
+  },
+  {
+    key: "foodPick",
+    label: t("notifications.pref_food_pick"),
+    hint: t("notifications.pref_food_pick_hint"),
+  },
+]);
+
+async function onTogglePreference(key: NotificationPreferenceKey, enabled: boolean) {
+  if (savingPreference.value) {
+    return;
+  }
+  const previous = preferences[key];
+  preferences[key] = enabled;
+  savingPreference.value = key;
+  try {
+    const res = await $fetch<ApiResponse<NotificationPreferences>>(
+      "/api/notifications/preferences",
+      {
+        method: "PATCH",
+        body: { [key]: enabled },
+      },
+    );
+    if (!isSuccessResponse(res)) {
+      throw new Error(res.status.message);
+    }
+    Object.assign(preferences, res.data);
+  } catch (error) {
+    preferences[key] = previous;
+    toast.add({
+      title: t("common.could_not_save"),
+      description: getErrorMessage(error, t("common.try_again")),
+      color: "error",
+    });
+  } finally {
+    savingPreference.value = null;
+  }
+}
+
 const showInstallCard = computed(() => !isStandalone.value && (canPrompt.value || isIos.value));
 
 async function onInstallApp() {
@@ -187,11 +257,22 @@ watch(
 );
 
 watch(
+  preferencesData,
+  (response) => {
+    if (isSuccessResponse(response)) {
+      Object.assign(preferences, response.data);
+    }
+  },
+  { immediate: true },
+);
+
+watch(
   open,
   (shown) => {
     if (shown) {
       activeTab.value = "profile";
       void refresh();
+      void refreshPreferences();
       return;
     }
     passwordState.currentPassword = "";
@@ -612,6 +693,32 @@ async function signOutAllDevices() {
                 :disabled="pushLoading || pushBlocked || !pushSupported"
                 @update:model-value="onTogglePush"
               />
+            </div>
+
+            <div class="rounded-xl border border-default bg-default">
+              <div class="border-b border-default px-3.5 py-2.5">
+                <p class="text-sm font-semibold text-highlighted">
+                  {{ $t("notifications.preferences_title") }}
+                </p>
+              </div>
+              <div class="divide-y divide-default">
+                <div
+                  v-for="row in preferenceRows"
+                  :key="row.key"
+                  class="flex items-center justify-between gap-3 px-3.5 py-3"
+                >
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="text-sm font-medium text-highlighted">{{ row.label }}</p>
+                    <p class="text-xs text-muted">{{ row.hint }}</p>
+                  </div>
+                  <USwitch
+                    :model-value="preferences[row.key]"
+                    :loading="savingPreference === row.key"
+                    :disabled="Boolean(savingPreference)"
+                    @update:model-value="(value) => onTogglePreference(row.key, value)"
+                  />
+                </div>
+              </div>
             </div>
 
             <div

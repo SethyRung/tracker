@@ -3,6 +3,11 @@ import { schema } from "@nuxthub/db";
 import { z } from "zod";
 import { normalizeEmail, normalizePhone } from "../../../shared/utils/contact";
 import { withDbTransaction } from "../../utils/db-transaction";
+import {
+  findRoomNotificationRecipients,
+  recordNotifications,
+  sendNotificationPush,
+} from "../../utils/notifications";
 
 const bodySchema = z.object({
   token: z
@@ -25,21 +30,42 @@ export default defineEventHandler(async (event) => {
   }
   const { link } = found;
 
-  return withDbTransaction(async (tx) => {
+  const outcome = await withDbTransaction(async (tx) => {
     if (!(await lockActiveRoom(tx, link.roomId))) {
-      return createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" });
+      return {
+        response: createResponse({ code: ApiResponseCode.NotFound, message: "Room not found" }),
+        notification: undefined,
+      };
     }
+    const room = await tx.query.rooms.findFirst({
+      columns: { name: true },
+      where: (r, { eq }) => eq(r.id, link.roomId),
+    });
     const existing = await tx.query.roomMemberships.findFirst({
       where: (m, { eq, and }) =>
         and(eq(m.roomId, link.roomId), eq(m.userId, session.user.id), eq(m.isActive, true)),
     });
 
     if (existing) {
-      return createResponse(
-        { code: ApiResponseCode.Success },
-        { roomId: link.roomId, membershipId: existing.id, alreadyMember: true },
-      );
+      return {
+        response: createResponse(
+          { code: ApiResponseCode.Success },
+          { roomId: link.roomId, membershipId: existing.id, alreadyMember: true },
+        ),
+        notification: undefined,
+      };
     }
+
+    const notifyJoined = async () => {
+      const recipients = await findRoomNotificationRecipients(tx, link.roomId, session.user.id);
+      return recordNotifications(tx, {
+        userIds: recipients,
+        roomId: link.roomId,
+        type: "member_joined",
+        title: room?.name ?? "Tracker",
+        details: { member: session.user.name || undefined },
+      });
+    };
 
     const phone = session.user.phone ? normalizePhone(session.user.phone) : null;
     if (phone) {
@@ -74,10 +100,13 @@ export default defineEventHandler(async (event) => {
             .update(schema.inviteLinks)
             .set({ usedAt: new Date(), usedByMembershipId: claimed.id })
             .where(eq(schema.inviteLinks.tokenHash, link.tokenHash));
-          return createResponse(
-            { code: ApiResponseCode.Success },
-            { roomId: link.roomId, membershipId: claimed.id },
-          );
+          return {
+            response: createResponse(
+              { code: ApiResponseCode.Success },
+              { roomId: link.roomId, membershipId: claimed.id },
+            ),
+            notification: await notifyJoined(),
+          };
         }
       }
     }
@@ -104,6 +133,16 @@ export default defineEventHandler(async (event) => {
       .set({ usedAt: new Date(), usedByMembershipId: membershipId })
       .where(eq(schema.inviteLinks.tokenHash, link.tokenHash));
 
-    return createResponse({ code: ApiResponseCode.Success }, { roomId: link.roomId, membershipId });
+    return {
+      response: createResponse(
+        { code: ApiResponseCode.Success },
+        { roomId: link.roomId, membershipId },
+      ),
+      notification: await notifyJoined(),
+    };
   });
+
+  await sendNotificationPush(outcome.notification);
+
+  return outcome.response;
 });

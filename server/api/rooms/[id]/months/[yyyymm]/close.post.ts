@@ -1,6 +1,12 @@
 import { and, eq, gte, isNotNull, lt } from "drizzle-orm";
 import { schema } from "@nuxthub/db";
+import { user } from "#auth/schema";
 import { withDbTransaction } from "../../../../../utils/db-transaction";
+import {
+  findRoomNotificationRecipients,
+  recordNotifications,
+  sendNotificationPush,
+} from "../../../../../utils/notifications";
 
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
@@ -11,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
   const ctx = await requireRoomAdmin(event, roomId);
 
-  return withDbTransaction(async (tx) => {
+  const outcome = await withDbTransaction(async (tx) => {
     await lockRoomForMonthWrites(tx, roomId);
     const { start, end } = monthRange(yyyymm);
     const [pending] = await tx
@@ -27,10 +33,13 @@ export default defineEventHandler(async (event) => {
       )
       .limit(1);
     if (pending) {
-      return createResponse({
-        code: ApiResponseCode.InvalidRequest,
-        message: "Review the pending bill undo requests in Ledger before closing this month.",
-      });
+      return {
+        response: createResponse({
+          code: ApiResponseCode.InvalidRequest,
+          message: "Review the pending bill undo requests in Ledger before closing this month.",
+        }),
+        notification: undefined,
+      };
     }
     const now = new Date();
     const changes = {
@@ -50,6 +59,28 @@ export default defineEventHandler(async (event) => {
     if (!updated) {
       throw new Error("Closing the month did not return a snapshot");
     }
-    return createResponse({ code: ApiResponseCode.Success }, updated);
+
+    const recipients = await findRoomNotificationRecipients(tx, roomId, ctx.userId);
+    const actor =
+      ctx.membership?.nickname ||
+      (await tx.select({ name: user.name }).from(user).where(eq(user.id, ctx.userId)).limit(1))[0]
+        ?.name ||
+      undefined;
+    const notification = await recordNotifications(tx, {
+      userIds: recipients,
+      roomId,
+      type: "month_closed",
+      title: ctx.room?.name ?? "Tracker",
+      details: { actor, month: yyyymm },
+    });
+
+    return {
+      response: createResponse({ code: ApiResponseCode.Success }, updated),
+      notification,
+    };
   });
+
+  await sendNotificationPush(outcome.notification);
+
+  return outcome.response;
 });

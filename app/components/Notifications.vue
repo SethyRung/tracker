@@ -12,14 +12,16 @@ const emit = defineEmits<{ updated: [] }>();
 
 const { t, locale } = useI18n();
 
-type NotificationTab = "all" | "bills" | "requests";
+type NotificationTab = "all" | "bills" | "requests" | "room";
 
 const activeTab = ref<NotificationTab>("all");
+const markingAllRead = ref(false);
 
 const tabs = computed<Array<{ value: NotificationTab; label: string }>>(() => [
   { value: "all", label: t("notifications.tab_all") },
   { value: "bills", label: t("notifications.tab_bills") },
   { value: "requests", label: t("notifications.tab_requests") },
+  { value: "room", label: t("notifications.tab_room") },
 ]);
 
 const items = computed(() => props.inbox?.notifications ?? []);
@@ -31,7 +33,10 @@ const filteredItems = computed(() => {
   switch (activeTab.value) {
     case "bills":
       return items.value.filter(
-        (item) => item.type === "bill_published" || item.type === "bill_cleared",
+        (item) =>
+          item.type === "bill_published" ||
+          item.type === "bill_cleared" ||
+          item.type === "recurring_posted",
       );
     case "requests":
       return items.value.filter(
@@ -39,6 +44,15 @@ const filteredItems = computed(() => {
           item.type === "undo_requested" ||
           item.type === "undo_approved" ||
           item.type === "undo_declined",
+      );
+    case "room":
+      return items.value.filter(
+        (item) =>
+          item.type === "month_closed" ||
+          item.type === "month_reopened" ||
+          item.type === "member_joined" ||
+          item.type === "role_changed" ||
+          item.type === "food_pick_spun",
       );
     default:
       return items.value;
@@ -84,12 +98,24 @@ function typeIcon(type: string) {
   switch (type) {
     case "bill_cleared":
       return "i-lucide-check-circle-2";
+    case "recurring_posted":
+      return "i-lucide-repeat";
     case "undo_requested":
       return "i-lucide-rotate-ccw";
     case "undo_approved":
       return "i-lucide-check";
     case "undo_declined":
       return "i-lucide-x";
+    case "month_closed":
+      return "i-lucide-lock";
+    case "month_reopened":
+      return "i-lucide-lock-open";
+    case "member_joined":
+      return "i-lucide-user-plus";
+    case "role_changed":
+      return "i-lucide-shield";
+    case "food_pick_spun":
+      return "i-lucide-utensils";
     default:
       return "i-lucide-receipt-text";
   }
@@ -99,13 +125,38 @@ function typeBadgeClass(type: string) {
   switch (type) {
     case "bill_cleared":
     case "undo_approved":
+    case "member_joined":
       return "bg-success/15 text-success";
     case "undo_requested":
+    case "food_pick_spun":
       return "bg-warning/15 text-warning";
     case "undo_declined":
       return "bg-error/15 text-error";
+    case "month_reopened":
+    case "role_changed":
+      return "bg-info/15 text-info";
+    case "month_closed":
+      return "bg-muted text-toned";
     default:
       return "bg-primary/15 text-primary";
+  }
+}
+
+async function markAllRead() {
+  if (markingAllRead.value || !(props.inbox?.unreadCount ?? 0)) {
+    return;
+  }
+  markingAllRead.value = true;
+  try {
+    await $fetch("/api/notifications/read", {
+      method: "POST",
+      body: { action: "all" },
+    });
+    emit("updated");
+  } catch {
+    // Keep UI state unchanged if read sync fails.
+  } finally {
+    markingAllRead.value = false;
   }
 }
 
@@ -145,16 +196,30 @@ async function openNotification(item: (typeof items.value)[number]) {
     }"
   >
     <template #body>
-      <UTabs
-        v-model="activeTab"
-        :items="tabs"
-        :content="false"
-        :ui="{
-          list: 'rounded-full bg-default p-1 shadow-xs ring-1 ring-default/60',
-          indicator: 'rounded-full',
-          trigger: 'rounded-full',
-        }"
-      />
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <UTabs
+          v-model="activeTab"
+          :items="tabs"
+          :content="false"
+          class="min-w-0 flex-1"
+          :ui="{
+            list: 'rounded-full bg-default p-1 shadow-xs ring-1 ring-default/60',
+            indicator: 'rounded-full',
+            trigger: 'rounded-full',
+          }"
+        />
+
+        <UButton
+          v-if="(inbox?.unreadCount ?? 0) > 0"
+          :label="$t('notifications.mark_all_read')"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          :loading="markingAllRead"
+          class="shrink-0"
+          @click="markAllRead"
+        />
+      </div>
 
       <UAlert
         v-if="loadFailed"

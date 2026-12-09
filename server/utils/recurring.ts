@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { withDbTransaction } from "./db-transaction";
+import { recordNotifications, sendNotificationPush } from "./notifications";
 
 type TemplateSplit = Pick<TemplateRef, "amountMinor" | "memberSnapshot" | "splitEqually">;
 
@@ -46,6 +47,7 @@ export async function materializeRecurringDrafts(
       paidByMembershipId: schema.recurringTemplates.paidByMembershipId,
       memberSnapshot: schema.recurringTemplates.memberSnapshot,
       splitEqually: schema.recurringTemplates.splitEqually,
+      roomName: schema.rooms.name,
       roomCreatedByUserId: schema.rooms.createdByUserId,
     })
     .from(schema.recurringTemplates)
@@ -109,6 +111,7 @@ export async function materializeRecurringDrafts(
 
   let draftsCreated = 0;
   let templatesSkipped = 0;
+  const createdByRoom = new Map<string, { roomName: string; count: number }>();
 
   for (const t of templateRows) {
     const roomMembers = membersByRoom.get(t.roomId) ?? [];
@@ -169,6 +172,30 @@ export async function materializeRecurringDrafts(
       );
     });
     draftsCreated++;
+    const currentRoomCount = createdByRoom.get(t.roomId);
+    createdByRoom.set(t.roomId, {
+      roomName: t.roomName,
+      count: (currentRoomCount?.count ?? 0) + 1,
+    });
+  }
+
+  for (const [roomId, info] of createdByRoom) {
+    const userIds = (membersByRoom.get(roomId) ?? []).flatMap((member) =>
+      member.userId ? [member.userId] : [],
+    );
+    if (!userIds.length) {
+      continue;
+    }
+    const notification = await withDbTransaction((tx) =>
+      recordNotifications(tx, {
+        userIds,
+        roomId,
+        type: "recurring_posted",
+        title: info.roomName,
+        details: { count: info.count, month: key },
+      }),
+    );
+    await sendNotificationPush(notification);
   }
 
   return {

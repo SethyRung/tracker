@@ -6,10 +6,16 @@ import {
   getEligibleDishes,
   getPickedDishIdsInCycle,
 } from "../../../../../shared/utils/food-pick";
+import { withDbTransaction } from "../../../../utils/db-transaction";
+import {
+  findRoomNotificationRecipients,
+  recordNotifications,
+  sendNotificationPush,
+} from "../../../../utils/notifications";
 
 export default defineEventHandler(async (event) => {
   const roomId = getRoomId(event);
-  const { userId } = await requireRoomAdmin(event, roomId);
+  const { userId, room } = await requireRoomAdmin(event, roomId);
 
   const today = dayKey();
 
@@ -84,6 +90,18 @@ export default defineEventHandler(async (event) => {
     });
 
   broadcastFoodPickEvent(roomId, { type: "spin-started", dateKey: today });
+
+  const notification = await withDbTransaction(async (tx) => {
+    const recipients = await findRoomNotificationRecipients(tx, roomId, userId);
+    return recordNotifications(tx, {
+      userIds: recipients,
+      roomId,
+      type: "food_pick_spun",
+      title: room.name,
+      details: { dish: winningDish.name },
+    });
+  });
+  await sendNotificationPush(notification);
 
   return createResponse(
     { code: ApiResponseCode.Success },
