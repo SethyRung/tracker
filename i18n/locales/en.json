@@ -118,7 +118,12 @@
     "avatar_file_size_hint": "Avatars must be {size} MB or smaller.",
     "could_not_upload_photo": "Could not upload your photo.",
     "your_room_profile": "Your room profile",
-    "how_you_appear_in_this_room": "How your name and color appear to roommates here."
+    "how_you_appear_in_this_room": "How your name and color appear to roommates here.",
+    "my_profile": "My Profile",
+    "contact_information": "Contact information",
+    "personal_details": "Personal details",
+    "language": "Language",
+    "select_language": "Select language"
   },
   "rooms": {
     "all_rooms": "All rooms",

@@ -118,7 +118,12 @@
     "avatar_file_size_hint": "រូបប្រវត្តិរូបត្រូវមានទំហំ {size} MB ឬតូចជាង។",
     "could_not_upload_photo": "មិនអាចបង្ហោះរូបថតរបស់អ្នកបានទេ។",
     "your_room_profile": "ប្រវត្តិរូបរបស់អ្នកក្នុងបន្ទប់",
-    "how_you_appear_in_this_room": "របៀបដែលឈ្មោះ និងពណ៌របស់អ្នកបង្ហាញទៅកាន់អ្នករួមបន្ទប់នៅទីនេះ។"
+    "how_you_appear_in_this_room": "របៀបដែលឈ្មោះ និងពណ៌របស់អ្នកបង្ហាញទៅកាន់អ្នករួមបន្ទប់នៅទីនេះ។",
+    "my_profile": "ប្រវត្តិរូបរបស់ខ្ញុំ",
+    "contact_information": "ព័ត៌មានទំនាក់ទំនង",
+    "personal_details": "ព័ត៌មានផ្ទាល់ខ្លួន",
+    "language": "ភាសា",
+    "select_language": "ជ្រើសរើសភាសា"
   },
   "rooms": {
     "all_rooms": "បន្ទប់ទាំងអស់",

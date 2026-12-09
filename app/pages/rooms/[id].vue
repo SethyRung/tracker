@@ -8,7 +8,7 @@ definePageMeta({
 });
 
 const route = useRoute();
-const { t, locale, setLocale } = useI18n();
+const { t, locale } = useI18n();
 const { user } = useUserSession();
 const { rooms } = useRoomMemberships();
 
@@ -209,10 +209,6 @@ function openNotifications() {
   void refreshNotifications();
 }
 
-function switchLanguage() {
-  setLocale(locale.value === "km" ? "en" : "km");
-}
-
 function getGreetingKey(hour: number) {
   if (hour < 12) {
     return "dashboard.good_morning";
@@ -258,8 +254,6 @@ function balanceLabel(amount: number, currency: Currency) {
           },
         }"
       >
-        <UButton icon="i-lucide-languages" @click="switchLanguage" />
-
         <UChip v-if="room" :show="unreadCount > 0" color="error" inset>
           <UButton
             icon="i-lucide-bell"
