@@ -26,8 +26,10 @@ useHead({
 
 const { user } = useUserSession();
 const { init } = useOneSignal();
+const { init: initPwaInstall } = usePwaInstall();
 
 onMounted(() => {
+  initPwaInstall();
   watch(
     () => user.value?.id,
     (id) => {

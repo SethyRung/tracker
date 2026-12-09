@@ -17,6 +17,13 @@ const {
   status: pushState,
   permission: pushPermission,
 } = useOneSignal();
+const {
+  isStandalone,
+  isIos,
+  canPrompt,
+  installing: installingPwa,
+  install: installPwa,
+} = usePwaInstall();
 const revokeSessions = useAuthClientAction((client) => client.revokeSessions);
 const toast = useToast();
 const profileFormId = useId();
@@ -121,6 +128,15 @@ async function onTogglePush(enabled: boolean) {
     return;
   }
   await disablePush();
+}
+
+const showInstallCard = computed(() => !isStandalone.value && (canPrompt.value || isIos.value));
+
+async function onInstallApp() {
+  const outcome = await installPwa();
+  if (outcome === "accepted") {
+    toast.add({ title: t("pwa.installed_toast"), color: "success" });
+  }
 }
 
 const profileDirty = computed(
@@ -596,6 +612,29 @@ async function signOutAllDevices() {
                 :disabled="pushLoading || pushBlocked || !pushSupported"
                 @update:model-value="onTogglePush"
               />
+            </div>
+
+            <div
+              v-if="showInstallCard"
+              class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-3.5 py-3"
+            >
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-sm font-semibold text-highlighted">
+                  {{ $t("pwa.install_title") }}
+                </p>
+                <p class="text-xs text-muted">
+                  {{ canPrompt ? $t("pwa.install_description") : $t("pwa.ios_hint") }}
+                </p>
+              </div>
+              <UButton
+                v-if="canPrompt"
+                size="sm"
+                color="primary"
+                :loading="installingPwa"
+                @click="onInstallApp"
+              >
+                {{ $t("pwa.install_button") }}
+              </UButton>
             </div>
           </template>
         </template>

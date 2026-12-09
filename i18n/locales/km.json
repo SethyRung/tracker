@@ -491,5 +491,12 @@
     "empty_title": "មិនមានការជូនដំណឹងទេ",
     "empty_description": "អ្នកមិនទាន់មានការជូនដំណឹងថ្មីនៅទីនេះទេ",
     "load_failed": "មិនអាចផ្ទុកការជូនដំណឹងបានទេ។"
+  },
+  "pwa": {
+    "install_title": "ដំឡើងកម្មវិធី",
+    "install_description": "បន្ថែម Tracker ទៅកាន់អេក្រង់ដើមរបស់អ្នកសម្រាប់ការចូលប្រើរហ័ស។",
+    "install_button": "ដំឡើង",
+    "ios_hint": "ចុច ចែករំលែក (Share) រួចជ្រើសរើស បន្ថែមទៅអេក្រង់ដើម (Add to Home Screen) ដើម្បីដំឡើង Tracker។",
+    "installed_toast": "បានដំឡើង Tracker រួចរាល់។"
   }
 }
