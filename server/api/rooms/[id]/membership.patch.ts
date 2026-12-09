@@ -28,6 +28,7 @@ const bodySchema = z.strictObject({
     .regex(/^#[0-9a-fA-F]{6}$/, "Pick a valid color")
     .nullable()
     .optional(),
+  notificationsMuted: z.boolean().optional(),
 });
 
 export default defineEventHandler(async (event) => {
@@ -44,6 +45,9 @@ export default defineEventHandler(async (event) => {
   }
   if (body.color !== undefined) {
     updates.color = body.color;
+  }
+  if (body.notificationsMuted !== undefined) {
+    updates.notificationsMuted = body.notificationsMuted;
   }
 
   if (Object.keys(updates).length > 0) {

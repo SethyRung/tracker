@@ -15,6 +15,7 @@ import {
 import { sql } from "drizzle-orm";
 import { user } from "#auth/schema";
 import { CATEGORY_RECURRING_TYPES, ROOM_ROLES } from "../../shared/types/room";
+import { NOTIFICATION_TYPES } from "../../shared/types/notification";
 import type { BillShare } from "../../shared/types/weight";
 import type { FoodPickDishSnapshot } from "../../shared/utils/food-pick";
 
@@ -55,6 +56,7 @@ export const roomMemberships = pgTable(
     joinedAt: timestamp("joined_at").notNull().defaultNow(),
     leftAt: timestamp("left_at"),
     isActive: boolean("is_active").notNull().default(true),
+    notificationsMuted: boolean("notifications_muted").notNull().default(false),
   },
   (t) => [
     uniqueIndex("room_memberships_active_user_unique")
@@ -253,7 +255,7 @@ export const notifications = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     roomId: text("room_id").references(() => rooms.id, { onDelete: "cascade" }),
     type: text("type", {
-      enum: ["bill_published", "bill_cleared", "undo_requested", "undo_approved", "undo_declined"],
+      enum: NOTIFICATION_TYPES,
     }).notNull(),
     title: text("title").notNull(),
     body: text("body").notNull(),
@@ -267,3 +269,14 @@ export const notifications = pgTable(
     index("notifications_user_read_idx").on(t.userId, t.readAt),
   ],
 );
+
+export const notificationPreferences = pgTable("notification_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  bills: boolean("bills").notNull().default(true),
+  requests: boolean("requests").notNull().default(true),
+  roomActivity: boolean("room_activity").notNull().default(true),
+  foodPick: boolean("food_pick").notNull().default(true),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
