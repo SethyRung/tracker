@@ -418,7 +418,13 @@
     "equal_split_people": "ស្មើគ្នា · {count} នាក់",
     "custom_split_people": "កំណត់ផ្ទាល់ · {count} នាក់",
     "no_categories_available": "មិនមានប្រភេទសម្រាប់វិក្កយបត្របញ្ចូលផ្ទាល់ក្នុងខែនេះទេ។",
-    "no_categories_yet": "មិនទាន់មានប្រភេទទេ។ សូមបន្ថែមមួយក្នុងប្រភេទជាមុនសិន។"
+    "no_categories_yet": "មិនទាន់មានប្រភេទទេ។ សូមបន្ថែមមួយក្នុងប្រភេទជាមុនសិន។",
+    "all_payers": "អ្នកបង់ទាំងអស់",
+    "all_statuses": "ស្ថានភាពទាំងអស់",
+    "status_uncleared": "មិនទាន់ទូទាត់",
+    "status_cleared": "បានទូទាត់រួច",
+    "status_undo_requested": "កំពុងរង់ចាំការអនុម័ត",
+    "showing_filtered_count": "បង្ហាញ {shown} ក្នុងចំណោម {total}"
   },
   "dashboard": {
     "good_morning": "អរុណសួស្តី!",

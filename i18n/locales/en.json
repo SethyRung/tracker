@@ -418,7 +418,13 @@
     "equal_split_people": "Equal · {count} people",
     "custom_split_people": "Custom · {count} people",
     "no_categories_available": "No categories available for a manual bill this month.",
-    "no_categories_yet": "No categories yet. Add one in Categories first."
+    "no_categories_yet": "No categories yet. Add one in Categories first.",
+    "all_payers": "All payers",
+    "all_statuses": "All statuses",
+    "status_uncleared": "Uncleared",
+    "status_cleared": "Cleared",
+    "status_undo_requested": "Undo pending",
+    "showing_filtered_count": "Showing {shown} of {total}"
   },
   "dashboard": {
     "good_morning": "Good morning!",

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { CalendarDate, today } from "@internationalized/date";
+import type { LedgerFilterState, LedgerStatusFilter } from "#shared/utils/ledger-filter";
+import { matchesLedgerFilters } from "#shared/utils/ledger-filter";
 
 const props = defineProps<{
   room: { id: string; name: string; role: RoomRole; usdEnabled: boolean; khrEnabled: boolean };
@@ -14,7 +16,13 @@ const toast = useToast();
 const currentMonth = monthKey();
 const selectedMonth = ref(currentMonth);
 const maxMonth = today(PHNOM_PENH_TZ);
-const filters = reactive({ currency: "all", categoryId: "all", search: "" });
+const filters = reactive<LedgerFilterState>({
+  currency: "all",
+  categoryId: "all",
+  paidByMembershipId: "all",
+  status: "all",
+  search: "",
+});
 
 function toMonthDate(key: string) {
   const [year, monthNumber] = key.split("-");
@@ -162,12 +170,17 @@ const ledger = computed(() => {
         categoryName,
         icon: categoryIcon(categoryName),
         payerName,
+        isFormerPayer: !payer,
         customSplit,
         recurring,
         splitSummary,
         breakdown,
         searchAttendees: breakdown.map((item) => item.name).join(" "),
         formattedAmount: formatMoney({ amount_minor: entry.amountMinor, currency: entry.currency }),
+        rawAmountText:
+          entry.currency === "USD"
+            ? (entry.amountMinor / 100).toFixed(2)
+            : String(entry.amountMinor),
         shortDate: zonedDate.format("MMM D"),
         dateFormatted: zonedDate.format("MMM D, YYYY"),
         impact,
@@ -202,6 +215,30 @@ const ledger = computed(() => {
     categoryItems.push({ id: "uncategorized", label: t("common.uncategorized") });
   }
 
+  const payerItems = [
+    { label: t("entries.all_payers"), value: "all" },
+    ...result.members.map((member) => {
+      const displayName = member.nickname || member.userName || t("common.member");
+      const isYou = typeof member.userId === "string" && member.userId === user.value?.id;
+      return {
+        label: isYou ? `${displayName} ${t("common.you_2")}` : displayName,
+        value: member.id,
+      };
+    }),
+  ];
+  if (entries.some((entry) => entry.isFormerPayer)) {
+    payerItems.push({ label: t("common.former_roommate"), value: "former" });
+  }
+
+  const statusItems: Array<{ label: string; value: LedgerStatusFilter }> = [
+    { label: t("entries.all_statuses"), value: "all" },
+    { label: t("entries.status_uncleared"), value: "uncleared" },
+    { label: t("entries.status_cleared"), value: "cleared" },
+  ];
+  if (entries.some((entry) => Boolean(entry.clearUndoRequestedAt))) {
+    statusItems.push({ label: t("entries.status_undo_requested"), value: "undo_requested" });
+  }
+
   return {
     members: result.members,
     formerAttendees: result.formerAttendees,
@@ -214,6 +251,8 @@ const ledger = computed(() => {
       ...currencies.map((currency) => ({ label: currency, value: currency })),
     ],
     categoryItems,
+    payerItems,
+    statusItems,
     monthClosed: result.snapshot.status === "closed",
   };
 });
@@ -223,16 +262,8 @@ type LedgerEntry = NonNullable<typeof ledger.value>["entries"][number];
 const activeSearch = computed(() => filters.search.trim().toLocaleLowerCase(locale.value));
 
 const visible = computed(() => {
-  const entries = (ledger.value?.entries ?? []).filter(
-    (entry) =>
-      (filters.currency === "all" || entry.currency === filters.currency) &&
-      (filters.categoryId === "all" ||
-        entry.categoryId === filters.categoryId ||
-        (filters.categoryId === "uncategorized" && !entry.categoryId)) &&
-      (!activeSearch.value ||
-        [entry.title, entry.categoryName, entry.payerName, entry.searchAttendees].some((value) =>
-          value.toLocaleLowerCase(locale.value).includes(activeSearch.value),
-        )),
+  const entries = (ledger.value?.entries ?? []).filter((entry) =>
+    matchesLedgerFilters(entry, filters, locale.value),
   );
   return {
     entries,
@@ -241,7 +272,12 @@ const visible = computed(() => {
 });
 
 const hasActiveFilter = computed(
-  () => filters.currency !== "all" || filters.categoryId !== "all" || !!activeSearch.value,
+  () =>
+    filters.currency !== "all" ||
+    filters.categoryId !== "all" ||
+    filters.paidByMembershipId !== "all" ||
+    filters.status !== "all" ||
+    !!activeSearch.value,
 );
 const loadFailed = computed(
   () => status.value === "error" || (status.value === "success" && !ledger.value),
@@ -588,7 +624,13 @@ function clearMoreBills() {
 }
 
 function clearFilters() {
-  Object.assign(filters, { currency: "all", categoryId: "all", search: "" });
+  Object.assign(filters, {
+    currency: "all",
+    categoryId: "all",
+    paidByMembershipId: "all",
+    status: "all",
+    search: "",
+  });
 }
 
 function exportCsv() {
@@ -787,7 +829,17 @@ onBeforeUnmount(() => {
           class="w-full"
           :placeholder="$t('entries.search_ledger_placeholder')"
           :ui="{ base: 'min-h-11' }"
-        />
+        >
+          <template v-if="filters.search" #trailing>
+            <UButton
+              icon="i-lucide-x"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              @click="filters.search = ''"
+            />
+          </template>
+        </UInput>
 
         <UTabs
           v-if="ledger && ledger.currencies.length > 1 && ledgerMode !== 'review'"
@@ -804,6 +856,31 @@ onBeforeUnmount(() => {
           }"
         />
 
+        <div v-if="ledger && ledgerMode !== 'review'" class="grid grid-cols-2 gap-2">
+          <USelect
+            v-model="filters.paidByMembershipId"
+            :items="ledger.payerItems"
+            value-key="value"
+            icon="i-lucide-user"
+            color="neutral"
+            variant="outline"
+            size="md"
+            class="w-full"
+            :ui="{ base: 'min-h-10' }"
+          />
+          <USelect
+            v-model="filters.status"
+            :items="ledger.statusItems"
+            value-key="value"
+            icon="i-lucide-list-filter"
+            color="neutral"
+            variant="outline"
+            size="md"
+            class="w-full"
+            :ui="{ base: 'min-h-10' }"
+          />
+        </div>
+
         <div
           v-if="ledger && ledgerMode !== 'review'"
           class="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
@@ -817,6 +894,27 @@ onBeforeUnmount(() => {
             size="sm"
             class="min-h-9 shrink-0 rounded-full px-3"
             @click="filters.categoryId = item.id"
+          />
+        </div>
+
+        <div
+          v-if="ledger && hasActiveFilter && ledgerMode !== 'review'"
+          class="flex items-center justify-between gap-2 px-0.5 text-xs text-muted"
+        >
+          <span>
+            {{
+              $t("entries.showing_filtered_count", {
+                shown: visible.entries.length,
+                total: ledger.entries.length,
+              })
+            }}
+          </span>
+          <UButton
+            :label="$t('common.clear_filters')"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            @click="clearFilters"
           />
         </div>
 
@@ -1049,20 +1147,22 @@ onBeforeUnmount(() => {
             >
               <template v-if="detailEntry.clearUndoRequestedAt">
                 <p class="text-sm text-muted">{{ $t("entries.clear_undo_waiting") }}</p>
-                <div v-if="isAdmin" class="flex flex-wrap justify-end gap-2">
-                  <UButton
-                    :label="$t('entries.decline_undo')"
-                    color="neutral"
-                    variant="outline"
-                    class="min-h-11"
-                    :disabled="savingClear"
-                    @click="reviewUndo(detailEntry, 'decline_undo')"
-                  />
+                <div v-if="isAdmin" class="space-y-1.5">
                   <UButton
                     :label="$t('entries.approve_undo')"
+                    block
                     class="min-h-11"
                     :disabled="savingClear"
                     @click="reviewUndo(detailEntry, 'approve_undo')"
+                  />
+                  <UButton
+                    :label="$t('entries.decline_undo')"
+                    color="neutral"
+                    variant="ghost"
+                    block
+                    class="min-h-11"
+                    :disabled="savingClear"
+                    @click="reviewUndo(detailEntry, 'decline_undo')"
                   />
                 </div>
               </template>
