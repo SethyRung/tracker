@@ -185,9 +185,9 @@ const ledger = computed(() => {
         dateFormatted: zonedDate.format("MMM D, YYYY"),
         impact,
         badge: entry.clearUndoRequestedAt
-          ? ({ label: t("entries.clear_undo_pending"), color: "warning" } as const)
+          ? ({ label: t("entries.status_undo_requested"), color: "warning" } as const)
           : entry.clearedAt
-            ? ({ label: t("entries.bill_cleared"), color: "success" } as const)
+            ? ({ label: t("entries.status_cleared"), color: "success" } as const)
             : entry.status === "draft"
               ? ({ label: t("common.draft"), color: "warning" } as const)
               : recurring

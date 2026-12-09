@@ -198,7 +198,7 @@ async function rotateLink() {
     toast.add({
       icon: "i-lucide-circle-check",
       title: t("members.invite_link_rotated"),
-      description: t("members.previous_unused_links_no_longer_work"),
+      description: t("members.replace_link_warning"),
       color: "success",
     });
   } catch (error) {
@@ -417,7 +417,7 @@ watch(
                   class="min-h-11"
                   @click="rotateLink"
                 />
-                <p class="text-xs text-muted">{{ $t("members.rotate_link_help") }}</p>
+                <p class="text-xs text-muted">{{ $t("members.replace_link_warning") }}</p>
               </div>
             </template>
           </div>

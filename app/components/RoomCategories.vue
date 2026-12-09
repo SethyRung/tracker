@@ -39,7 +39,7 @@ const filters = computed(
     [
       { value: "all", label: t("common.all") },
       { value: "recurring", label: t("common.recurring") },
-      { value: "once", label: t("categories.once_mo") },
+      { value: "once", label: t("categories.once_a_month") },
       { value: "unlimited", label: t("categories.unlimited") },
     ] as const,
 );

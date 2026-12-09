@@ -49,7 +49,7 @@ const recurringTypeItems = computed(
   () =>
     [
       { label: t("categories.unlimited"), value: "unlimited", icon: "i-lucide-infinity" },
-      { label: t("categories.once_mo"), value: "once", icon: "i-lucide-shield" },
+      { label: t("categories.once_a_month"), value: "once", icon: "i-lucide-shield" },
       { label: t("common.recurring"), value: "recurring", icon: "i-lucide-repeat" },
     ] as const,
 );
@@ -67,7 +67,7 @@ const schema = computed(() =>
       amountMajor: z.number(t("common.enter_a_valid_amount")).optional(),
       dayOfMonth: z
         .number(t("categories.pick_a_day_of_the_month"))
-        .int(t("categories.choose_a_whole_number_day"))
+        .int(t("categories.choose_a_day_from_1_to_31"))
         .min(1, t("categories.choose_a_day_from_1_to_31"))
         .max(31, t("categories.choose_a_day_from_1_to_31"))
         .optional(),
@@ -750,7 +750,6 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
               v-if="canSyncCurrentEntry"
               :label="$t('categories.update_this_month_s_entry_too')"
               name="syncCurrentEntry"
-              :description="$t('categories.also_update_the_bill_already_posted_this_month')"
               orientation="horizontal"
             >
               <USwitch v-model="state.syncCurrentEntry" />

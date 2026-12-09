@@ -44,7 +44,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema.value>>) {
             <UInput
               v-model="state.inviteInput"
               icon="i-lucide-ticket"
-              :placeholder="$t('rooms.paste_code_or_link')"
+              :placeholder="$t('rooms.paste_your_invite_code_or_link')"
               size="lg"
               autocomplete="off"
               autocapitalize="off"

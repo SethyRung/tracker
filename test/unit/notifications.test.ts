@@ -128,7 +128,7 @@ describe("notifications", () => {
     ).rows;
     expect(rows.map((row) => row.user_id)).toEqual(["u-default", "u-enabled"]);
     expect(rows[0]?.body).toBe("Alice closed December 2026.");
-    expect(rows[0]?.body_km).toBe("Alice បានបិទខែ ធ្នូ 2026។");
+    expect(rows[0]?.body_km).toBe("Alice បានបិទខែ ធ្នូ 2026");
   });
 
   it("returns undefined and inserts nothing when all recipients opt out", async () => {

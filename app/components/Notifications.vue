@@ -18,7 +18,7 @@ const activeTab = ref<NotificationTab>("all");
 const markingAllRead = ref(false);
 
 const tabs = computed<Array<{ value: NotificationTab; label: string }>>(() => [
-  { value: "all", label: t("notifications.tab_all") },
+  { value: "all", label: t("common.all") },
   { value: "bills", label: t("notifications.tab_bills") },
   { value: "requests", label: t("notifications.tab_requests") },
   { value: "room", label: t("notifications.tab_room") },
@@ -295,9 +295,6 @@ async function openNotification(item: (typeof items.value)[number]) {
         </span>
         <p class="mt-4 text-lg font-semibold text-highlighted">
           {{ $t("notifications.empty_title") }}
-        </p>
-        <p class="mt-1 text-sm text-muted">
-          {{ $t("notifications.empty_description") }}
         </p>
       </div>
     </template>

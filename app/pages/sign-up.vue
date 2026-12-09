@@ -188,11 +188,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       </UFormField>
 
       <UFormField name="confirmPassword" :label="$t('auth.confirm_password')" required>
-        <AuthPasswordInput
-          v-model="state.confirmPassword"
-          :placeholder="$t('auth.confirm_your_password')"
-          confirmation
-        />
+        <AuthPasswordInput v-model="state.confirmPassword" confirmation />
       </UFormField>
 
       <UFormField name="terms">

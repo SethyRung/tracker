@@ -203,7 +203,7 @@ const preferenceRows = computed<
   },
   {
     key: "foodPick",
-    label: t("notifications.pref_food_pick"),
+    label: t("common.food_picker"),
     hint: t("notifications.pref_food_pick_hint"),
   },
 ]);

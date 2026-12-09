@@ -228,7 +228,7 @@ async function onAccept() {
             <dd class="text-right text-sm font-medium text-highlighted">{{ memberSummary }}</dd>
           </div>
           <div class="flex items-center justify-between gap-4 px-4 py-3.5">
-            <dt class="shrink-0 text-sm text-muted">{{ $t("rooms.ledgers") }}</dt>
+            <dt class="shrink-0 text-sm text-muted">{{ $t("rooms.currencies") }}</dt>
             <dd class="flex items-center gap-1.5">
               <UBadge
                 v-for="code in currencies"

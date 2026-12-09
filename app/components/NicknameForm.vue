@@ -88,7 +88,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
           <UInput
             v-model="state.nickname"
             size="lg"
-            :placeholder="$t('members.uses_the_account_name_if_empty')"
+            :placeholder="$t('account.leave_blank_to_use_your_account_name')"
             :ui="{ root: 'w-full', base: 'min-h-11' }"
           />
         </UFormField>
