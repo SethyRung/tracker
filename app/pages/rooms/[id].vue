@@ -55,6 +55,13 @@ const notificationInbox = computed(() =>
 );
 const unreadCount = computed(() => notificationInbox.value?.unreadCount ?? 0);
 
+const { promptOnce } = useOneSignal();
+onMounted(() => {
+  if (user.value?.id) {
+    void promptOnce(user.value.id);
+  }
+});
+
 const blockedCategoryIds = computed(() =>
   (overview.value?.entries ?? []).flatMap((entry) => (entry.categoryId ? [entry.categoryId] : [])),
 );

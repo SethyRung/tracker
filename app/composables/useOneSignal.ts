@@ -32,6 +32,15 @@ declare global {
   }
 }
 
+type PushStatus =
+  | "unconfigured"
+  | "unsupported"
+  | "idle"
+  | "loading"
+  | "ready"
+  | "subscribed"
+  | "error";
+
 const ONESIGNAL_SCRIPT_SRC = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
 
 const isSupported = ref(true);
@@ -102,6 +111,25 @@ export function useOneSignal() {
   const config = useRuntimeConfig();
   const appId = computed(() => config.public.onesignal.appId.trim());
   const isConfigured = computed(() => appId.value.length > 0);
+
+  const status = computed<PushStatus>(() => {
+    if (!isConfigured.value) {
+      return "unconfigured";
+    }
+    if (loading.value) {
+      return "loading";
+    }
+    if (error.value) {
+      return "error";
+    }
+    if (!isSupported.value) {
+      return "unsupported";
+    }
+    if (isSubscribed.value) {
+      return "subscribed";
+    }
+    return isReady.value ? "ready" : "idle";
+  });
 
   async function ensureInitialized(): Promise<OneSignalSDK | null> {
     if (!import.meta.client || !isConfigured.value) {
@@ -217,6 +245,27 @@ export function useOneSignal() {
     }
   }
 
+  async function promptOnce(externalUserId: string) {
+    if (!import.meta.client || !isConfigured.value) {
+      return;
+    }
+
+    const storageKey = `push-prompted:${externalUserId}`;
+    if (localStorage.getItem(storageKey)) {
+      return;
+    }
+
+    if (!(await ensureInitialized())) {
+      return;
+    }
+    if (!isSupported.value || permission.value !== "default") {
+      return;
+    }
+
+    localStorage.setItem(storageKey, "1");
+    await enablePush(externalUserId);
+  }
+
   async function logout() {
     if (!isConfigured.value || !initPromise) {
       loggedInExternalId = null;
@@ -238,16 +287,13 @@ export function useOneSignal() {
   }
 
   return {
-    isConfigured,
-    isSupported,
-    isReady,
-    isSubscribed,
+    status,
     permission,
-    loading,
     error,
     init,
     enablePush,
     disablePush,
+    promptOnce,
     logout,
   };
 }

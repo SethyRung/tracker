@@ -10,7 +10,13 @@ const emit = defineEmits<{ refresh: [] }>();
 
 const { t, locale } = useI18n();
 const { user, session, fetchSession, signOut, updateUser } = useUserSession();
-const { logout: logoutOneSignal } = useOneSignal();
+const {
+  logout: logoutOneSignal,
+  enablePush,
+  disablePush,
+  status: pushState,
+  permission: pushPermission,
+} = useOneSignal();
 const revokeSessions = useAuthClientAction((client) => client.revokeSessions);
 const toast = useToast();
 const profileFormId = useId();
@@ -91,6 +97,31 @@ const busy = computed(
     !!interaction.avatarAction ||
     !!interaction.signOutMode,
 );
+
+const pushConfigured = computed(() => pushState.value !== "unconfigured");
+const pushSupported = computed(() => pushState.value !== "unsupported");
+const pushLoading = computed(() => pushState.value === "loading");
+const pushBlocked = computed(() => pushPermission.value === "denied");
+const pushEnabled = computed(
+  () => pushState.value === "subscribed" && pushPermission.value === "granted",
+);
+const pushStatus = computed(() => {
+  if (!pushSupported.value) {
+    return t("notifications.unsupported");
+  }
+  if (pushBlocked.value) {
+    return t("notifications.blocked_hint");
+  }
+  return pushEnabled.value ? t("notifications.status_enabled") : t("notifications.status_disabled");
+});
+
+async function onTogglePush(enabled: boolean) {
+  if (enabled) {
+    await enablePush(user.value?.id);
+    return;
+  }
+  await disablePush();
+}
 
 const profileDirty = computed(
   () =>
@@ -548,6 +579,24 @@ async function signOutAllDevices() {
                 </dd>
               </div>
             </dl>
+
+            <div
+              v-if="pushConfigured"
+              class="flex items-center justify-between gap-3 rounded-xl border border-default bg-default px-3.5 py-3"
+            >
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-sm font-semibold text-highlighted">
+                  {{ $t("notifications.push_label") }}
+                </p>
+                <p class="text-xs text-muted">{{ pushStatus }}</p>
+              </div>
+              <USwitch
+                :model-value="pushEnabled"
+                :loading="pushLoading"
+                :disabled="pushLoading || pushBlocked || !pushSupported"
+                @update:model-value="onTogglePush"
+              />
+            </div>
           </template>
         </template>
 
