@@ -10,28 +10,28 @@ definePageMeta({
 const route = useRoute();
 const { t, locale } = useI18n();
 const { user } = useUserSession();
-const { rooms } = useRoomMemberships();
 
 const roomId = computed(() => String(route.params.id));
-const room = computed(() => rooms.value.find((item) => item.id === roomId.value));
 const name = computed(() => user.value?.name?.trim() || t("common.account"));
 
-const currentTime = useState("room-home-time", () => now().toISOString());
-const currentDate = toDayJS(currentTime.value).tz(PHNOM_PENH_TZ);
-const currentMonth = currentDate.format("YYYY-MM");
-const monthLabel = computed(() => currentDate.locale(locale.value).format("MMMM YYYY"));
-const greeting = getGreetingKey(currentDate.hour());
-
 const {
-  data,
-  status,
-  refresh: refreshOverview,
-} = useLazyFetch(() => `/api/rooms/${roomId.value}/overview`, {
-  query: { month: currentMonth },
-});
+  room,
+  currentMonthKey,
+  monthLabel,
+  greetingKey,
+  overview,
+  overviewStatus,
+  refreshOverview,
+  monthClosed,
+  viewerMembership,
+  viewerMembershipId,
+  blockedCategoryIds,
+  notificationInbox,
+  notificationsStatus,
+  refreshNotifications,
+  unreadCount,
+} = useRoomDashboard(roomId);
 
-const overview = computed(() => (isSuccessResponse(data.value) ? data.value.data : undefined));
-const monthClosed = computed(() => overview.value?.snapshot.status === "closed");
 const balancesVisible = ref(false);
 const categoriesOpen = ref(false);
 const membersOpen = ref(false);
@@ -44,27 +44,12 @@ const foodPickOpen = ref(false);
 const notificationsOpen = ref(false);
 const editCategoryId = ref<string | null>(null);
 
-const {
-  data: notificationsData,
-  status: notificationsStatus,
-  refresh: refreshNotifications,
-} = useLazyFetch("/api/notifications", { dedupe: "defer" });
-
-const notificationInbox = computed(() =>
-  isSuccessResponse(notificationsData.value) ? notificationsData.value.data : undefined,
-);
-const unreadCount = computed(() => notificationInbox.value?.unreadCount ?? 0);
-
 const { promptOnce } = useOneSignal();
 onMounted(() => {
   if (user.value?.id) {
     void promptOnce(user.value.id);
   }
 });
-
-const blockedCategoryIds = computed(() =>
-  (overview.value?.entries ?? []).flatMap((entry) => (entry.categoryId ? [entry.categoryId] : [])),
-);
 
 const roomShortcuts = [
   { icon: "i-lucide-layout-grid", label: "rooms.all_rooms", to: "/rooms" },
@@ -130,18 +115,13 @@ const shortcutButtonUi = {
   label: "wrap-anywhere whitespace-normal",
 };
 
-const currentMembership = computed(
-  () => overview.value?.members.find((item) => item.userId === user.value?.id) ?? null,
-);
-const currentMembershipId = computed(() => currentMembership.value?.id);
-
 const balances = computed(() => {
   const settlement = overview.value?.settlement;
   const plans = { USD: settlement?.usd, KHR: settlement?.khr };
   return CURRENCIES.map((currency) => ({
     currency,
     amount:
-      plans[currency]?.members.find((item) => item.membershipId === currentMembershipId.value)
+      plans[currency]?.members.find((item) => item.membershipId === viewerMembershipId.value)
         ?.balance ?? 0,
   }));
 });
@@ -173,9 +153,9 @@ const recentActivities = computed(() => {
     const payerName = payer?.nickname || payer?.userName || t("common.former_roommate");
     const date = toDayJS(entry.date).tz(PHNOM_PENH_TZ).locale(locale.value).format("MMM D");
 
-    const userBalance = currentMembershipId.value
+    const userBalance = viewerMembershipId.value
       ? settle([entry], settlementMembers).balances.find(
-          (item) => item.membershipId === currentMembershipId.value,
+          (item) => item.membershipId === viewerMembershipId.value,
         )
       : undefined;
 
@@ -207,16 +187,6 @@ const recentActivities = computed(() => {
 function openNotifications() {
   notificationsOpen.value = true;
   void refreshNotifications();
-}
-
-function getGreetingKey(hour: number) {
-  if (hour < 12) {
-    return "dashboard.good_morning";
-  }
-  if (hour < 17) {
-    return "dashboard.good_afternoon";
-  }
-  return "dashboard.good_evening";
 }
 
 function formatCurrency(amount: number, currency: Currency) {
@@ -282,7 +252,7 @@ function balanceLabel(amount: number, currency: Currency) {
         />
 
         <div class="min-w-0">
-          <p class="text-sm text-muted">{{ $t(greeting) }}</p>
+          <p class="text-sm text-muted">{{ $t(greetingKey) }}</p>
 
           <h1 class="truncate text-2xl font-bold tracking-tight text-highlighted">{{ name }}</h1>
         </div>
@@ -417,7 +387,7 @@ function balanceLabel(amount: number, currency: Currency) {
       </div>
 
       <ul
-        v-if="status === 'pending' && !overview"
+        v-if="overviewStatus === 'pending' && !overview"
         class="divide-y divide-default rounded-xl border border-default bg-default"
       >
         <li v-for="index in 4" :key="index" class="flex items-center gap-3 px-3.5 py-3">
@@ -530,9 +500,9 @@ function balanceLabel(amount: number, currency: Currency) {
       :members="overview?.members ?? []"
       :categories="overview?.categories ?? []"
       :blocked-category-ids="blockedCategoryIds"
-      :blocked-category-month="currentMonth"
-      :loading="status === 'idle' || status === 'pending'"
-      :load-error="status === 'error' || (status === 'success' && !overview)"
+      :blocked-category-month="currentMonthKey"
+      :loading="overviewStatus === 'idle' || overviewStatus === 'pending'"
+      :load-error="overviewStatus === 'error' || (overviewStatus === 'success' && !overview)"
       :month-closed="monthClosed"
       @refresh="refreshOverview()"
     />
@@ -550,7 +520,7 @@ function balanceLabel(amount: number, currency: Currency) {
       :key="roomId"
       v-model:open="settingsOpen"
       :room="room"
-      :membership="currentMembership"
+      :membership="viewerMembership"
       @refresh="refreshOverview()"
       @manage-members="openMembersFromSettings"
     />
