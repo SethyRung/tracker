@@ -5,6 +5,7 @@ const { t } = useI18n();
 
 const props = defineProps<{ roomId: string }>();
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 const formId = useId();
 
 const toast = useToast();

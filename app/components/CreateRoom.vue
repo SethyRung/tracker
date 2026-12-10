@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 const { t } = useI18n();
 const { fetchSession } = useUserSession();
 const { refresh } = useRoomMemberships();

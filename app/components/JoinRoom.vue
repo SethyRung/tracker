@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 const { t } = useI18n();
 const formId = useId();
 const state = reactive({ inviteInput: "" });

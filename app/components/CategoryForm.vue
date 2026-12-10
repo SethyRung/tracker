@@ -34,6 +34,7 @@ interface CategoryFormProps {
 const props = defineProps<CategoryFormProps>();
 const emit = defineEmits<{ refresh: []; remove: [] }>();
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 const formId = useId();
 
 const toast = useToast();

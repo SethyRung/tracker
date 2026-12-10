@@ -13,6 +13,7 @@ const emits = defineEmits<{
 }>();
 
 const open = defineModel<boolean>("open");
+useOverlayBack(open);
 
 const toast = useToast();
 const busy = ref(false);

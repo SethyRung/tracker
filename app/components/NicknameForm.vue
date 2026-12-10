@@ -13,6 +13,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ refresh: [] }>();
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 
 const toast = useToast();
 const saving = ref(false);

@@ -12,6 +12,7 @@ import { consola } from "consola/basic";
 
 const props = defineProps<RemoveModalProps>();
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 
 const busy = ref(false);
 async function onConfirm() {

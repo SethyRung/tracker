@@ -12,19 +12,8 @@ import {
   RoomSummary,
 } from "#components";
 import type { Component, ComponentInstance } from "vue";
-
-type DashboardOverlayName =
-  | "send"
-  | "receive"
-  | "categories"
-  | "members"
-  | "ledger"
-  | "summary"
-  | "settings"
-  | "account"
-  | "addBill"
-  | "foodPick"
-  | "notifications";
+import type { DashboardOverlayName } from "#shared/utils/overlay-routing";
+import { parseDashboardOverlay } from "#shared/utils/overlay-routing";
 
 function createOverlay<OverlayComponent extends Component>(
   component: OverlayComponent,
@@ -45,6 +34,8 @@ function getGreetingKey(hour: number) {
 }
 
 export function useRoomDashboard(roomId: Ref<string>) {
+  const route = useRoute();
+  const router = useRouter();
   const { locale } = useI18n();
   const { user } = useUserSession();
   const { currentRoom: room } = useRoomMemberships();
@@ -82,6 +73,25 @@ export function useRoomDashboard(roomId: Ref<string>) {
   const mountedOverlay = ref<{ name: DashboardOverlayName; open: boolean } | null>(null);
   const categoryIdToEdit = ref<string | null>(null);
   const sendTarget = ref<{ membershipId: string; amountLabel?: string } | null>(null);
+  const sheetHistoryDepth = ref(0);
+  const pendingPushCount = ref(0);
+  const closeSyncTimer = ref<ReturnType<typeof setTimeout> | null>(null);
+
+  function cancelCloseSyncTimer() {
+    if (closeSyncTimer.value !== null) {
+      clearTimeout(closeSyncTimer.value);
+      closeSyncTimer.value = null;
+    }
+  }
+
+  function clearTransientOverlayState(overlayName: DashboardOverlayName) {
+    if (overlayName === "send") {
+      sendTarget.value = null;
+    }
+  }
+
+  onBeforeRouteLeave(cancelCloseSyncTimer);
+  onScopeDispose(cancelCloseSyncTimer);
 
   const {
     data: notificationsResponse,
@@ -142,9 +152,20 @@ export function useRoomDashboard(roomId: Ref<string>) {
   ];
 
   function openOverlay(overlayName: DashboardOverlayName) {
+    cancelCloseSyncTimer();
     mountedOverlay.value = { name: overlayName, open: true };
     if (overlayName === "notifications") {
       void refreshNotifications();
+    }
+    if (import.meta.client && parseDashboardOverlay(route.query.sheet) !== overlayName) {
+      sheetHistoryDepth.value += 1;
+      pendingPushCount.value += 1;
+      void router.push({ query: { ...route.query, sheet: overlayName } }).then((failure) => {
+        if (failure) {
+          pendingPushCount.value = Math.max(0, pendingPushCount.value - 1);
+          sheetHistoryDepth.value = Math.max(0, sheetHistoryDepth.value - 1);
+        }
+      });
     }
   }
 
@@ -164,11 +185,56 @@ export function useRoomDashboard(roomId: Ref<string>) {
     } else if (mountedOverlay.value?.name === overlayName) {
       // Keep the component mounted while its close transition runs.
       mountedOverlay.value.open = false;
-      if (overlayName === "send") {
-        sendTarget.value = null;
+      clearTransientOverlayState(overlayName);
+      if (import.meta.client && parseDashboardOverlay(route.query.sheet) === overlayName) {
+        cancelCloseSyncTimer();
+        closeSyncTimer.value = setTimeout(() => {
+          closeSyncTimer.value = null;
+          if (
+            mountedOverlay.value?.open ||
+            parseDashboardOverlay(route.query.sheet) !== overlayName
+          ) {
+            return;
+          }
+          if (sheetHistoryDepth.value > 0) {
+            router.back();
+          } else {
+            const { sheet: _sheet, ...rest } = route.query;
+            void router.replace({ query: rest });
+          }
+        }, 0);
       }
     }
   }
+
+  watch(
+    () => parseDashboardOverlay(route.query.sheet),
+    (newOverlay, oldOverlay) => {
+      if (pendingPushCount.value > 0) {
+        pendingPushCount.value -= 1;
+      } else if (oldOverlay && sheetHistoryDepth.value > 0) {
+        sheetHistoryDepth.value = Math.max(0, sheetHistoryDepth.value - 1);
+      }
+
+      if (newOverlay) {
+        cancelCloseSyncTimer();
+        if (mountedOverlay.value?.name !== newOverlay || !mountedOverlay.value.open) {
+          mountedOverlay.value = { name: newOverlay, open: true };
+          if (newOverlay === "notifications") {
+            void refreshNotifications();
+          }
+        }
+        return;
+      }
+
+      if (mountedOverlay.value?.open) {
+        const prevName = mountedOverlay.value.name;
+        mountedOverlay.value.open = false;
+        clearTransientOverlayState(prevName);
+      }
+    },
+    { immediate: true },
+  );
 
   function overlayBindings(overlayName: DashboardOverlayName) {
     return {

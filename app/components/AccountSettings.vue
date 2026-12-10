@@ -55,6 +55,14 @@ type AccountView = "menu" | "profile" | "security" | "notifications";
 const view = ref<AccountView>("menu");
 const languageDrawerOpen = ref(false);
 
+useOverlayBack(
+  computed(() => Boolean(open.value) && view.value !== "menu"),
+  () => {
+    view.value = "menu";
+  },
+);
+useOverlayBack(languageDrawerOpen);
+
 const modalTitle = computed(() => {
   switch (view.value) {
     case "profile":

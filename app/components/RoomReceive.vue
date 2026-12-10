@@ -35,6 +35,7 @@ const checkingImage = ref(false);
 const saving = ref(false);
 const removing = ref(false);
 const removeDrawerOpen = ref(false);
+useOverlayBack(removeDrawerOpen);
 const errorMessage = ref("");
 const imagePath = computed(() =>
   open.value && self.value ? `/api/rooms/${roomId}/khqr/${self.value.id}` : undefined,

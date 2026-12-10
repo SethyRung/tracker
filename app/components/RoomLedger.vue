@@ -286,6 +286,8 @@ const loadFailed = computed(
 const editing = shallowRef<LedgerEntry | null>(null);
 const formOpen = ref(false);
 const detailOpen = ref(false);
+useOverlayBack(detailOpen);
+useOverlayBack(formOpen);
 const detailEntryId = ref<string | null>(null);
 const detailEntry = computed(() =>
   ledger.value?.entries.find((entry) => entry.id === detailEntryId.value),

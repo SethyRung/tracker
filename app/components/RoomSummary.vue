@@ -21,6 +21,7 @@ const selectedMonth = ref(monthKey());
 const maxMonth = today(PHNOM_PENH_TZ);
 const activeCurrency = ref<Currency>(props.room.usdEnabled ? "USD" : "KHR");
 const closeDrawerOpen = ref(false);
+useOverlayBack(closeDrawerOpen);
 const updatingMonth = ref(false);
 
 function toMonthDate(key: string) {

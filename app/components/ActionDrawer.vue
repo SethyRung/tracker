@@ -2,6 +2,7 @@
 import type { DropdownMenuItem } from "@nuxt/ui";
 
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 
 defineProps<{
   title?: string;

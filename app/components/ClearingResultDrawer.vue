@@ -8,6 +8,7 @@ const props = defineProps<{
   canClearMore: boolean;
 }>();
 const open = defineModel<boolean>("open", { default: false });
+useOverlayBack(open);
 const emit = defineEmits<{ clearMore: [] }>();
 
 const { t, locale } = useI18n();
