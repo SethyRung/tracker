@@ -5,7 +5,7 @@ defineProps<{
   subtitle?: string;
   avatar?: { src?: string; text?: string };
   badge?: string;
-  badgeColor?: "neutral" | "warning";
+  badgeColor?: "neutral" | "warning" | "primary";
   imageUrl?: string;
 }>();
 </script>
@@ -39,7 +39,7 @@ defineProps<{
           variant="soft"
           size="sm"
           :label="badge"
-          class="ms-auto shrink-0"
+          class="ms-auto shrink-0 tabular-nums"
         />
       </div>
 

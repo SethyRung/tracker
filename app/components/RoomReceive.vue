@@ -33,6 +33,8 @@ const preview = shallowRef<File>();
 const previewUrl = useObjectUrl(preview);
 const checkingImage = ref(false);
 const saving = ref(false);
+const removing = ref(false);
+const removeDrawerOpen = ref(false);
 const errorMessage = ref("");
 const imagePath = computed(() =>
   open.value && self.value ? `/api/rooms/${roomId}/khqr/${self.value.id}` : undefined,
@@ -55,6 +57,7 @@ const title = computed(() => t(preview.value ? "khqr.preview" : "dashboard.recei
 
 watch(open, () => {
   preview.value = undefined;
+  removeDrawerOpen.value = false;
   errorMessage.value = "";
 });
 
@@ -131,14 +134,41 @@ async function shareImage() {
     }
   }
 }
+
+async function removeImage() {
+  if (!open.value || !imagePath.value || !saved.value || removing.value) {
+    return;
+  }
+
+  removing.value = true;
+  errorMessage.value = "";
+  try {
+    const result = await $fetch<ApiResponse<{ ok: boolean }>>(imagePath.value, {
+      method: "DELETE",
+    });
+    if (!isSuccessResponse(result)) {
+      errorMessage.value = t("khqr.remove_error");
+      removeDrawerOpen.value = false;
+      return;
+    }
+    saved.value = undefined;
+    removeDrawerOpen.value = false;
+    toast.add({ title: t("khqr.removed"), color: "success" });
+  } catch {
+    errorMessage.value = t("khqr.remove_error");
+    removeDrawerOpen.value = false;
+  } finally {
+    removing.value = false;
+  }
+}
 </script>
 
 <template>
   <USlideover
     v-model:open="open"
     :title="title"
-    :dismissible="!saving && !checkingImage"
-    :close="{ icon: 'i-lucide-chevron-left', disabled: saving || checkingImage }"
+    :dismissible="!saving && !checkingImage && !removing"
+    :close="{ icon: 'i-lucide-chevron-left', disabled: saving || checkingImage || removing }"
     :ui="slideoverUi"
   >
     <template #body>
@@ -195,6 +225,52 @@ async function shareImage() {
           :title="errorMessage"
         />
       </div>
+
+      <UDrawer
+        v-model:open="removeDrawerOpen"
+        fixed
+        :dismissible="!removing"
+        :ui="{
+          content: 'rounded-t-2xl',
+          container: 'mx-auto max-w-sm pb-[max(1rem,env(safe-area-inset-bottom))]',
+        }"
+      >
+        <template #body>
+          <div class="flex items-start gap-3">
+            <div class="grid size-10 shrink-0 place-items-center rounded-lg bg-error/10 text-error">
+              <UIcon name="i-lucide-trash-2" class="size-5" />
+            </div>
+            <div class="min-w-0 space-y-1">
+              <p class="text-base font-bold text-highlighted">
+                {{ $t("khqr.remove_question") }}
+              </p>
+              <p class="text-sm text-muted">{{ $t("khqr.remove_description") }}</p>
+            </div>
+          </div>
+        </template>
+
+        <template #footer>
+          <UButton
+            :label="$t('khqr.remove')"
+            color="error"
+            size="lg"
+            block
+            :loading="removing"
+            class="min-h-12"
+            @click="removeImage"
+          />
+          <UButton
+            :label="$t('common.cancel')"
+            color="neutral"
+            variant="ghost"
+            size="lg"
+            block
+            :disabled="removing"
+            class="min-h-11"
+            @click="removeDrawerOpen = false"
+          />
+        </template>
+      </UDrawer>
     </template>
 
     <template v-if="isLoading" #footer>
@@ -255,6 +331,7 @@ async function shareImage() {
             block
             icon="i-lucide-share-2"
             :label="$t('khqr.share')"
+            :disabled="checkingImage || removing"
             class="min-h-11"
             @click="shareImage"
           />
@@ -265,8 +342,19 @@ async function shareImage() {
             icon="i-lucide-upload"
             :label="$t('khqr.replace')"
             :loading="checkingImage"
+            :disabled="removing"
             class="min-h-11"
             @click="openFilePicker()"
+          />
+          <UButton
+            block
+            color="error"
+            variant="ghost"
+            icon="i-lucide-trash-2"
+            :label="$t('khqr.remove')"
+            :disabled="checkingImage || removing"
+            class="min-h-11"
+            @click="removeDrawerOpen = true"
           />
         </template>
 

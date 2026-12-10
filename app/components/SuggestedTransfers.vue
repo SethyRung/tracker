@@ -4,7 +4,10 @@ const props = defineProps<{
   transfers: ReadonlyArray<SuggestedTransfer>;
   members: ReadonlyMap<string, { avatarUrl?: string | null; color?: string | null }>;
   heading?: string;
+  canOpenKhqr?: (transfer: SuggestedTransfer) => boolean;
 }>();
+
+const emit = defineEmits<{ openKhqr: [transfer: SuggestedTransfer] }>();
 
 const total = computed(() => formatSuggestedTransferTotal(props.transfers, props.currency));
 </script>
@@ -51,9 +54,20 @@ const total = computed(() => formatSuggestedTransferTotal(props.transfers, props
           <span class="truncate text-highlighted">{{ transfer.toName }}</span>
         </div>
 
-        <span class="shrink-0 text-sm font-bold text-highlighted tabular-nums">
-          {{ formatSuggestedTransfer(transfer, currency) }}
-        </span>
+        <div class="flex shrink-0 items-center gap-2">
+          <span class="text-sm font-bold text-highlighted tabular-nums">
+            {{ formatSuggestedTransfer(transfer, currency) }}
+          </span>
+          <UButton
+            v-if="canOpenKhqr?.(transfer)"
+            size="xs"
+            color="primary"
+            variant="soft"
+            icon="i-lucide-qr-code"
+            :label="$t('khqr.view_khqr')"
+            @click="emit('openKhqr', transfer)"
+          />
+        </div>
       </li>
     </ul>
 

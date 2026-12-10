@@ -1,5 +1,10 @@
 <script setup lang="ts">
-const { roomId, roomName } = defineProps<{ roomId: string; roomName?: string }>();
+const { roomId, roomName, initialMemberId, transferAmount } = defineProps<{
+  roomId: string;
+  roomName?: string;
+  initialMemberId?: string;
+  transferAmount?: string;
+}>();
 const open = defineModel<boolean>("open", { required: true });
 const { user } = useUserSession();
 const { t } = useI18n();
@@ -26,8 +31,14 @@ const memberItems = computed(() =>
 );
 
 const selected = ref<string>();
+const appliedInitialTarget = ref(false);
 const selectedMember = computed(() =>
   memberItems.value.find((member) => member.value === selected.value),
+);
+const activeTransferAmount = computed(() =>
+  transferAmount && selected.value && selected.value === initialMemberId
+    ? transferAmount
+    : undefined,
 );
 const imagePath = computed(() =>
   open.value && selected.value ? `/api/rooms/${roomId}/khqr/${selected.value}` : undefined,
@@ -35,16 +46,26 @@ const imagePath = computed(() =>
 const { saved, savedUrl, loadStatus, reloadImage } = useRoomKhqrImage(imagePath);
 
 watch(
-  [open, memberItems],
-  ([isOpen, items]) => {
+  [open, memberItems, () => initialMemberId],
+  ([isOpen, items, targetId]) => {
     if (!isOpen) {
       selected.value = undefined;
+      appliedInitialTarget.value = false;
+      return;
+    }
+    if (!items.length) {
       return;
     }
     if (
-      items.length &&
-      (!selected.value || !items.some((member) => member.value === selected.value))
+      targetId &&
+      !appliedInitialTarget.value &&
+      items.some((member) => member.value === targetId)
     ) {
+      selected.value = targetId;
+      appliedInitialTarget.value = true;
+      return;
+    }
+    if (!selected.value || !items.some((member) => member.value === selected.value)) {
       selected.value = items[0]?.value;
     }
   },
@@ -146,6 +167,8 @@ function saveImageToDevice() {
               :name="selectedMember.label"
               :subtitle="roomName"
               :avatar="selectedMember.avatar"
+              :badge="activeTransferAmount"
+              badge-color="primary"
               :image-url="savedUrl"
             />
             <p class="text-center text-xs text-muted">{{ $t("khqr.scan_with_bank_app") }}</p>
@@ -156,6 +179,8 @@ function saveImageToDevice() {
             :name="selectedMember.label"
             :subtitle="roomName"
             :avatar="selectedMember.avatar"
+            :badge="activeTransferAmount"
+            badge-color="primary"
           >
             <div
               class="mx-auto flex aspect-square max-w-44 flex-col items-center justify-center rounded-xl border border-dashed border-default bg-muted/60 text-dimmed"

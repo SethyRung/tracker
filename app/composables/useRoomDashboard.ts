@@ -81,6 +81,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
 
   const mountedOverlay = ref<{ name: DashboardOverlayName; open: boolean } | null>(null);
   const categoryIdToEdit = ref<string | null>(null);
+  const sendTarget = ref<{ membershipId: string; amountLabel?: string } | null>(null);
 
   const {
     data: notificationsResponse,
@@ -126,7 +127,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
     {
       icon: "i-lucide-arrow-up-right",
       label: "dashboard.send",
-      onClick: () => openOverlay("send"),
+      onClick: () => openSend(),
     },
     {
       icon: "i-lucide-arrow-down-left",
@@ -152,12 +153,20 @@ export function useRoomDashboard(roomId: Ref<string>) {
     openOverlay("categories");
   }
 
+  function openSend(target?: { membershipId: string; amountLabel?: string }) {
+    sendTarget.value = target ?? null;
+    openOverlay("send");
+  }
+
   function setOverlayOpen(overlayName: DashboardOverlayName, isOpen: boolean) {
     if (isOpen) {
       openOverlay(overlayName);
     } else if (mountedOverlay.value?.name === overlayName) {
       // Keep the component mounted while its close transition runs.
       mountedOverlay.value.open = false;
+      if (overlayName === "send") {
+        sendTarget.value = null;
+      }
     }
   }
 
@@ -188,6 +197,8 @@ export function useRoomDashboard(roomId: Ref<string>) {
           ...overlayBindings("send"),
           roomId: currentRoomId,
           roomName: currentRoom?.name,
+          initialMemberId: sendTarget.value?.membershipId,
+          transferAmount: sendTarget.value?.amountLabel,
         });
       case "receive":
         return createOverlay(RoomReceive, `khqr-receive-${currentRoomId}`, {
@@ -276,6 +287,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
           ...overlayBindings("summary"),
           room: currentRoom,
           onRefresh,
+          onOpenSend: openSend,
         });
       case "settings":
         return createOverlay(RoomSettings, `settings-${currentRoomId}`, {

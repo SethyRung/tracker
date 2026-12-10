@@ -8,7 +8,10 @@ const props = defineProps<{
   room: { id: string; name: string; role: RoomRole; usdEnabled: boolean; khrEnabled: boolean };
 }>();
 const open = defineModel<boolean>("open", { default: false });
-const emit = defineEmits<{ refresh: [] }>();
+const emit = defineEmits<{
+  refresh: [];
+  openSend: [payload: { membershipId: string; amountLabel: string }];
+}>();
 
 const { t, locale } = useI18n();
 const { user } = useUserSession();
@@ -207,6 +210,20 @@ function memberColor(membershipId: string) {
 
 function signedBalance(balance: number, formatted: string) {
   return balance > 0 ? `+${formatted}` : formatted;
+}
+
+function canOpenTransferKhqr(transfer: SuggestedTransfer) {
+  return (
+    isYou(transfer.fromMembershipId) &&
+    Boolean(memberMeta.value.get(transfer.toMembershipId)?.userId)
+  );
+}
+
+function openTransferKhqr(transfer: SuggestedTransfer) {
+  emit("openSend", {
+    membershipId: transfer.toMembershipId,
+    amountLabel: formatSuggestedTransfer(transfer, activeCurrency.value),
+  });
 }
 
 async function runMonthAction(action: "close" | "reopen") {
@@ -414,6 +431,8 @@ watch(
               :currency="activeCurrency"
               :transfers="activePlan.suggestTransfer"
               :members="memberMeta"
+              :can-open-khqr="canOpenTransferKhqr"
+              @open-khqr="openTransferKhqr"
             />
 
             <section class="space-y-2">
