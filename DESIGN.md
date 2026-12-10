@@ -1,75 +1,62 @@
 ---
-version: alpha
+version: beta
 name: Tracker
-description: Nuxt UI v4 household bill tracker — neutral Zinc surfaces, white and Zinc text, lime interaction accents only, Source Serif 4 headlines, Inter interface text, and compact hairline containment. Dark-mode Stitch screens must never use green-tinted backgrounds, borders, or general text.
-colorMode: dark
+description: Mobile-first, light-mode-only household bill tracker built with Nuxt 4 and Nuxt UI v4 — clean white and Zinc surfaces, custom OKLCH crimson primary accents, Source Serif 4 and Inter typography with Noto Khmer fallbacks, and compact 8px control rounding.
+colorMode: light
 colors:
-  primary: "#a3e635"
-  primary-dark: "#a3e635"
-  primary-light: "#84cc16"
-  primary-hover: "#84cc16"
-  primary-subtle: "rgba(163, 230, 53, 0.10)"
-  secondary: "#a78bfa"
-  secondary-dark: "#a78bfa"
-  secondary-light: "#8b5cf6"
-  secondary-hover: "#7c3aed"
-  secondary-subtle: "rgba(167, 139, 250, 0.10)"
-  background: "#18181b"
-  on-background: "#e4e4e7"
-  surface: "#18181b"
-  surface-dim: "#18181b"
-  surface-bright: "#3f3f46"
-  surface-container-lowest: "#18181b"
-  surface-container-low: "#27272a"
-  surface-container: "#27272a"
-  surface-container-high: "#27272a"
-  surface-container-highest: "#3f3f46"
-  surface-variant: "#27272a"
-  on-surface: "#e4e4e7"
-  on-surface-variant: "#a1a1aa"
-  outline: "#3f3f46"
-  outline-variant: "#27272a"
-  neutral-dark: "#18181b"
-  neutral-muted-dark: "#27272a"
-  neutral-light: "#ffffff"
-  neutral-muted-light: "#fafafa"
-  border-dark: "#27272a"
-  border-light: "#e4e4e7"
-  text-dark: "#ffffff"
-  text-dark-muted: "#a1a1aa"
-  text-light: "#18181b"
-  text-light-muted: "#71717a"
-  success: "#4ade80"
-  success-subtle: "rgba(74, 222, 128, 0.10)"
-  error: "#f87171"
-  error-subtle: "rgba(248, 113, 113, 0.10)"
-  warning: "#facc15"
-  warning-subtle: "rgba(250, 204, 21, 0.10)"
-  info: "#60a5fa"
-  info-subtle: "rgba(96, 165, 250, 0.10)"
+  primary: "#b83634"
+  primary-hover: "#9a181d"
+  primary-subtle: "#fff5f4"
+  primary-text: "#9a181d"
+  background: "#ffffff"
+  surface: "#ffffff"
+  surface-muted: "#fafafa"
+  surface-elevated: "#f4f4f5"
+  surface-accented: "#e4e4e7"
+  border: "#e4e4e7"
+  border-muted: "#d4d4d8"
+  text-highlighted: "#18181b"
+  text-default: "#3f3f46"
+  text-toned: "#52525b"
+  text-muted: "#71717a"
+  text-inverted: "#ffffff"
+  success: "#15803d"
+  success-subtle: "#f0fdf4"
+  warning: "#854d0e"
+  warning-subtle: "#fefce8"
+  error: "#b91c1c"
+  error-subtle: "#fef2f2"
+  info: "#1d4ed8"
+  info-subtle: "#eff6ff"
 typography:
   display-hero:
     fontFamily: Source Serif 4, Noto Serif Khmer, serif
-    fontSize: 56px
+    fontSize: 52px
     fontWeight: 700
-    lineHeight: 1.15
+    lineHeight: 1.12
     letterSpacing: -0.025em
   h1:
     fontFamily: Source Serif 4, Noto Serif Khmer, serif
-    fontSize: 40px
+    fontSize: 30px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: -0.02em
   h2:
     fontFamily: Source Serif 4, Noto Serif Khmer, serif
-    fontSize: 30px
+    fontSize: 24px
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: -0.02em
+  balance-figure:
+    fontFamily: Source Serif 4, Noto Serif Khmer, serif
+    fontSize: 28px
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: -0.015em
   h3:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
-    fontSize: 20px
-    fontWeight: 600
+    fontSize: 18px
+    fontWeight: 700
     lineHeight: 1.3
     letterSpacing: -0.015em
   h4:
@@ -81,22 +68,22 @@ typography:
   body-lg:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
     fontSize: 18px
-    fontWeight: 450
+    fontWeight: 400
     lineHeight: 1.6
   body-md:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
     fontSize: 14px
-    fontWeight: 450
+    fontWeight: 400
     lineHeight: 1.5
   body-sm:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
-    fontSize: 13px
-    fontWeight: 450
+    fontSize: 12px
+    fontWeight: 400
     lineHeight: 1.4
   label-md:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
     fontSize: 14px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.35
   label-sm:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
@@ -114,13 +101,8 @@ typography:
     fontFamily: Inter, Noto Sans Khmer, sans-serif
     fontSize: 12px
     fontWeight: 600
-    lineHeight: 1
-    letterSpacing: 0.06em
-  financial:
-    fontFamily: Inter, Noto Sans Khmer, sans-serif
-    fontSize: 13px
-    fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: 1.33
+    letterSpacing: 0.05em
 rounded:
   none: 0px
   xs: 2px
@@ -129,6 +111,7 @@ rounded:
   lg: 8px
   xl: 12px
   2xl: 16px
+  shelf: 28px
   full: 9999px
 spacing:
   xs: 4px
@@ -137,33 +120,58 @@ spacing:
   lg: 24px
   xl: 32px
   2xl: 48px
-  3xl: 64px
-  4xl: 96px
-  container-max: 1280px
+  touch-target: 44px
+  auth-control: 48px
   header-height: 56px
+  room-max: 512px
+  container-max: 1280px
 components:
+  page-canvas:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.text-default}"
+    typography: "{typography.body-md}"
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.neutral-dark}"
-    rounded: "{rounded.md}"
-    padding: "8px 16px"
-    typography: "{typography.label-md}"
-  button-primary-dark:
-    backgroundColor: "{colors.primary-dark}"
-    textColor: "{colors.neutral-dark}"
-    rounded: "{rounded.md}"
-    padding: "8px 16px"
+    textColor: "{colors.text-inverted}"
+    rounded: "{rounded.lg}"
+    padding: "10px 16px"
     typography: "{typography.label-md}"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
-    textColor: "{colors.neutral-dark}"
-    rounded: "{rounded.md}"
-  button-subtle-lime:
-    backgroundColor: "{colors.primary-subtle}"
-    textColor: "{colors.primary-dark}"
-    rounded: "{rounded.md}"
-    padding: "8px 16px"
+    textColor: "{colors.text-inverted}"
+    rounded: "{rounded.lg}"
+    padding: "10px 16px"
     typography: "{typography.label-md}"
+  button-outline:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-highlighted}"
+    rounded: "{rounded.lg}"
+    padding: "10px 16px"
+    typography: "{typography.label-md}"
+  balance-hero-card:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.text-inverted}"
+    rounded: "{rounded.2xl}"
+    padding: "12px"
+    typography: "{typography.balance-figure}"
+  shortcut-icon-box:
+    backgroundColor: "{colors.primary-subtle}"
+    textColor: "{colors.primary-text}"
+    rounded: "{rounded.xl}"
+    padding: "8px"
+    typography: "{typography.label-sm}"
+  activity-icon-box:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.text-toned}"
+    rounded: "{rounded.lg}"
+    padding: "10px"
+    typography: "{typography.label-sm}"
+  badge-neutral:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.text-toned}"
+    rounded: "{rounded.md}"
+    padding: "4px 10px"
+    typography: "{typography.label-sm}"
   badge-success:
     backgroundColor: "{colors.success-subtle}"
     textColor: "{colors.success}"
@@ -188,287 +196,203 @@ components:
     rounded: "{rounded.md}"
     padding: "4px 10px"
     typography: "{typography.label-sm}"
-  badge-secondary:
-    backgroundColor: "{colors.secondary-subtle}"
-    textColor: "{colors.secondary}"
-    rounded: "{rounded.md}"
-    padding: "4px 10px"
-    typography: "{typography.label-sm}"
-  table-header:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.text-dark-muted}"
-    typography: "{typography.label-2xs}"
-    padding: "8px 12px"
-  card-dark:
-    backgroundColor: "{colors.neutral-muted-dark}"
-    textColor: "{colors.text-dark}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.lg}"
+  card-default:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-highlighted}"
+    rounded: "{rounded.xl}"
+    padding: "{spacing.md}"
     typography: "{typography.body-md}"
-  card-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.text-light}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.lg}"
+  card-muted:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.text-default}"
+    rounded: "{rounded.xl}"
+    padding: "{spacing.md}"
     typography: "{typography.body-md}"
-  card-divider-dark:
-    backgroundColor: "{colors.border-dark}"
+  row-hover:
+    backgroundColor: "{colors.surface-accented}"
+    textColor: "{colors.text-default}"
+    rounded: "{rounded.lg}"
+    padding: "12px"
+    typography: "{typography.body-md}"
+  divider-hairline:
+    backgroundColor: "{colors.border}"
     height: "1px"
     width: "100%"
-  card-divider-light:
-    backgroundColor: "{colors.border-light}"
+  divider-strong:
+    backgroundColor: "{colors.border-muted}"
     height: "1px"
     width: "100%"
-  input-field-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.text-dark}"
-    rounded: "{rounded.md}"
-    padding: "8px 12px"
-    typography: "{typography.body-sm}"
-  input-field-light:
-    backgroundColor: "{colors.neutral-muted-light}"
-    textColor: "{colors.text-light}"
-    rounded: "{rounded.md}"
-    padding: "8px 12px"
-    typography: "{typography.body-sm}"
-  header-bar-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.text-dark-muted}"
-    height: "{spacing.header-height}"
-    typography: "{typography.label-md}"
-  header-bar-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.text-light-muted}"
+  input-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-highlighted}"
+    rounded: "{rounded.lg}"
+    padding: "10px 14px"
+    typography: "{typography.body-md}"
+  header-bar:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-muted}"
     height: "{spacing.header-height}"
     typography: "{typography.label-md}"
 ---
 
 ## Overview
 
-High-density financial ergonomics meets developer infrastructure precision. Inspired by the visual identity of OpenRouter (openrouter.ai), Tracker treats household bill tracking not as a casual spreadsheet, but as a dual-ledger financial clearinghouse. The design language is engineered directly on top of `@nuxt/ui` v4's CSS variables theming architecture and Tailwind CSS v4, combining deep neutral canvas foundations, hairline perimeter containment, Source Serif 4 headlines and Inter interface typography, and the canonical Tailwind CSS Lime (`#84cc16` / `#a3e635`) accent as the energetic interactive driver.
+Tracker is a mobile-first, light-mode-only household bill tracker built on Nuxt 4 and `@nuxt/ui` v4. Its visual language combines crisp documentary clarity—white canvases, Zinc hairline borders, and tabular financial typography—with a warm, high-contrast crimson brand palette (`--color-primary-*`) and a compact app-like shell tailored for mobile roommates splitting USD and KHR expenses in English and Khmer.
 
-The design system operates across two tuned visual atmospheres:
+The interface separates public marketing, focused authentication, and authenticated room workflows while sharing one set of Nuxt UI semantic tokens:
 
-1. **Dark Mode (Signature Developer Console):** Built on dark neutral surfaces (`--ui-bg: var(--ui-color-neutral-900)`, `#18181b`), elevated card surfaces (`--ui-bg-muted: var(--ui-color-neutral-800)`, `#27272a`), hairline border containment (`--ui-border: var(--ui-color-neutral-800)`), and electric Lime 400 (`--ui-primary: var(--ui-color-primary-400)`, `#a3e635`) interactive highlights.
-2. **Light Mode (Documentary Precision):** Grounded in clean white surfaces (`--ui-bg: white`, `#ffffff`), subtle neutral card groupings (`--ui-bg-muted: var(--ui-color-neutral-50)`, `#fafafa`), crisp dark text (`--ui-text-highlighted: var(--ui-color-neutral-900)`, `#18181b`), and Lime 500 (`--ui-primary: var(--ui-color-primary-500)`, `#84cc16`) callouts.
-
-Rather than authoring arbitrary hardcoded colors, components strictly consume Nuxt UI semantic utility classes:
-
-- **Surface ramps:** `bg-default` (canvas base) -> `bg-muted` (structural groupings) -> `bg-elevated` (interactive cards and popovers) -> `bg-accented` (active hover states).
-- **Text ramps:** `text-highlighted` (headlines and active titles) -> `text-default` (body copy) -> `text-muted` (secondary descriptions) -> `text-dimmed` (timestamps and placeholders).
-- **Border ramps:** `border-default` and `ring-default` resolving to 1px hairline boundaries.
-
-## Non-negotiable neutral surfaces
-
-**Nuxt UI is the component library and token authority, not Material Design.** Use `UApp`, `UHeader`, `UContainer`, `UCard`, `UButton`, `UInput`, `USelectMenu`, `UTabs`, `UBadge`, `UTable`, `UModal`, and `UDrawer` patterns. Stitch HTML is a visual reference, not production Vue code.
-
-- Page canvas, header, bottom navigation, cards, drawers, inputs, tables, and inactive controls are **Zinc only**. Their colors must come from `--ui-bg-*` and `--ui-border-*`, independently of the primary color.
-- The dark canvas is `#18181b`, grouped/elevated surfaces are `#27272a`, and neutral hover fills or stronger borders are `#3f3f46`. Muted and elevated surfaces intentionally share the same shade in Nuxt UI dark mode; hierarchy also comes from spacing and borders.
-- Main text is white or `#e4e4e7`; secondary text is `#a1a1aa`; dimmed metadata is `#71717a`. No pale-green body text or olive-gray labels.
-- Lime is limited to primary actions, selected navigation, focus indicators, and small interactive highlights. Tinted fills are allowed only inside compact selected controls or semantic badges, never entire cards, sections, or the page.
-- Do not derive a tonal surface palette from lime. In Stitch, use `colorVariant: "NEUTRAL"`, a neutral seed (`customColor: "#71717a"`), `overrideNeutralColor: "#18181b"`, and `overridePrimaryColor: "#a3e635"`. The seed is a Stitch adapter setting, not the product's primary color. If generated Material-style `surface*`, `background`, `outline*`, or `on-surface*` tokens appear, map them to the Zinc/white values in the frontmatter rather than accepting seed-generated green values.
-- After `stitch upload design`, inspect the resulting design system: upload may infer `FIDELITY` and a lime seed again. Reapply the neutral settings with `stitch edit design-system`, wait for the asynchronous edit to finish, and verify with `stitch get design-system --no-cache` before generating screens. An accepted edit is not proof that the palette changed. Inspect exported HTML and screenshots too; Nuxt UI tokens remain the authority even when Stitch generates approximate Material-style tokens.
-- Reject olive/green structural colors such as `#10150a`, `#0b1006`, `#181d12`, `#1c2116`, `#272c20`, `#32362a`, `#424936`, `#c1cab0`, and `#e0e5d2`.
-- This Stitch project covers **light and dark modes**, on desktop and mobile. `colorMode: dark` in the frontmatter is the default reference palette, not a restriction on screen generation. Specify the target mode for each screen and use the corresponding semantic mappings below.
+- **Light Mode Only:** Configured with `ui: { colorMode: false }` in `nuxt.config.ts`. All surfaces, text, and borders resolve against the light Zinc and custom primary OKLCH palettes.
+- **Mobile-First Room Shell:** Authenticated room routes run inside a centered `max-w-lg` mobile column (`app/layouts/room.vue`), driving room actions through URL-synced fullscreen `USlideover` sheets (`?sheet=`) and bottom `UDrawer` confirmations rather than multi-level page navigation.
+- **Dual-Currency Separation:** USD (cents) and KHR (whole riel) remain in distinct ledger rows, balance columns, and settlement plans without mixing or cross-converting unless inside the dedicated Quick Split converter tool.
 
 ## Colors
 
-The color system strictly follows the [Nuxt UI CSS Variables Specification](https://ui.nuxt.com/docs/getting-started/theme/css-variables). With `primary: "lime"`, `secondary: "violet"`, and `neutral: "zinc"` declared in `app/app.config.ts`, the runtime theming engine resolves each CSS variable to specific shades of Tailwind CSS Lime, Violet, and Zinc.
+Color tokens are configured in `app/app.config.ts` (`primary: "primary"`, `neutral: "zinc"`) and `app/assets/css/main.css` (`@theme static`). Components consume Nuxt UI semantic utility classes (`bg-default`, `bg-muted`, `bg-elevated`, `text-highlighted`, `text-default`, `text-toned`, `text-muted`, `border-default`) rather than hardcoded hex values.
 
-### Semantic Colors
+### Custom Primary Palette (OKLCH Crimson)
 
-Each semantic utility class maps to a CSS variable that flips automatically between light and dark modes:
+Defined in `app/assets/css/main.css` around OKLCH hue `25.708`, with `primary-500` as `--ui-primary` and `primary-600` as hover/gradient anchor:
 
-| Utility Class                    | CSS Variable     | Light Mode Shade                | Dark Mode Shade                 | Hex (Light / Dark)    | Role                                       |
-| :------------------------------- | :--------------- | :------------------------------ | :------------------------------ | :-------------------- | :----------------------------------------- |
-| `bg-primary`, `text-primary`     | `--ui-primary`   | `var(--ui-color-primary-500)`   | `var(--ui-color-primary-400)`   | `#84cc16` / `#a3e635` | Primary buttons, active tabs, key links    |
-| `bg-secondary`, `text-secondary` | `--ui-secondary` | `var(--ui-color-secondary-500)` | `var(--ui-color-secondary-400)` | `#8b5cf6` / `#a78bfa` | Secondary accents, auxiliary badges, tags  |
-| `bg-success`, `text-success`     | `--ui-success`   | `var(--ui-color-success-500)`   | `var(--ui-color-success-400)`   | `#22c55e` / `#4ade80` | Positive balances ("gets"), settled months |
-| `bg-error`, `text-error`         | `--ui-error`     | `var(--ui-color-error-500)`     | `var(--ui-color-error-400)`     | `#ef4444` / `#f87171` | Unbalanced shares, debt amounts ("owes")   |
-| `bg-warning`, `text-warning`     | `--ui-warning`   | `var(--ui-color-warning-500)`   | `var(--ui-color-warning-400)`   | `#eab308` / `#facc15` | Validation warnings, email verification    |
-| `bg-info`, `text-info`           | `--ui-info`      | `var(--ui-color-info-500)`      | `var(--ui-color-info-400)`      | `#3b82f6` / `#60a5fa` | Currency labels, informational feedback    |
+| Scale Token   | OKLCH Value                 | Hex       | Role                                              |
+| :------------ | :-------------------------- | :-------- | :------------------------------------------------ |
+| `primary-50`  | `oklch(0.977 0.011 25.708)` | `#fff5f4` | Shortcut icon tile tint, soft primary surface     |
+| `primary-100` | `oklch(0.936 0.032 25.708)` | `#ffe2df` | Subtle interactive highlight                      |
+| `primary-200` | `oklch(0.868 0.066 25.708)` | `#fcc4bd` | Soft primary borders                              |
+| `primary-300` | `oklch(0.768 0.11 25.708)`  | `#f2988f` | Secondary highlight accents                       |
+| `primary-400` | `oklch(0.636 0.15 25.708)`  | `#d7615a` | Mid-tone accent                                   |
+| `primary-500` | `oklch(0.528 0.167 25.708)` | `#b83634` | `--ui-primary`: solid buttons, hero balance start |
+| `primary-600` | `oklch(0.443 0.164 25.708)` | `#9a181d` | Solid hover state, hero balance gradient end      |
+| `primary-700` | `oklch(0.36 0.143 25.708)`  | `#77040e` | Pressed/high-contrast primary text                |
+| `primary-800` | `oklch(0.291 0.118 25.708)` | `#580007` | Deep crimson accent                               |
+| `primary-900` | `oklch(0.239 0.094 25.708)` | `#410205` | Darkest foreground accent                         |
+| `primary-950` | `oklch(0.123 0.049 25.708)` | `#150001` | Deepest crimson ink                               |
 
-### Background Ramp
+### Semantic Status & Neutral Surfaces (Light Mode)
 
-Background utilities map to `--ui-bg-*` CSS variables based on the zinc neutral scale:
+| Utility Class                | CSS Variable            | Value / Shade | Hex       | Role                                              |
+| :--------------------------- | :---------------------- | :------------ | :-------- | :------------------------------------------------ |
+| `bg-primary`, `text-primary` | `--ui-primary`          | `primary-500` | `#b83634` | Primary CTAs, owner role badge, hero balance card |
+| `bg-success`, `text-success` | `--ui-success`          | `green-500`   | `#22c55e` | Positive balances ("gets"), open month status     |
+| `bg-warning`, `text-warning` | `--ui-warning`          | `yellow-500`  | `#eab308` | Validation warnings, pending undo notices         |
+| `bg-error`, `text-error`     | `--ui-error`            | `red-500`     | `#ef4444` | Unbalanced shares, owed amounts, destructive rows |
+| `bg-info`, `text-info`       | `--ui-info`             | `blue-500`    | `#3b82f6` | Admin role badge, informational alerts            |
+| `bg-default`                 | `--ui-bg`               | `white`       | `#ffffff` | Page canvas, cards, inputs, sticky headers        |
+| `bg-muted`                   | `--ui-bg-muted`         | `zinc-50`     | `#fafafa` | Grouped panels, hero eyebrow pill, hover rows     |
+| `bg-elevated`                | `--ui-bg-elevated`      | `zinc-100`    | `#f4f4f5` | Activity icon boxes, active/pressed subtle rows   |
+| `bg-accented`                | `--ui-bg-accented`      | `zinc-200`    | `#e4e4e7` | Dashboard top shelf gradient end, active rows     |
+| `bg-inverted`                | `--ui-bg-inverted`      | `zinc-900`    | `#18181b` | Inverse badges, tooltips, shadow tint source      |
+| `text-highlighted`           | `--ui-text-highlighted` | `zinc-900`    | `#18181b` | Headings, monetary amounts, primary row titles    |
+| `text-default`               | `--ui-text`             | `zinc-700`    | `#3f3f46` | Standard body copy, form values                   |
+| `text-toned`                 | `--ui-text-toned`       | `zinc-600`    | `#52525b` | Eyebrows, shortcut labels, secondary icons        |
+| `text-muted`                 | `--ui-text-muted`       | `zinc-500`    | `#71717a` | Subtitles, timestamps, placeholders               |
+| `text-dimmed`                | `--ui-text-dimmed`      | `zinc-400`    | `#a1a1aa` | Disabled labels, minor decorative metadata        |
+| `text-inverted`              | `--ui-text-inverted`    | `white`       | `#ffffff` | Solid `UButton` text (`app.config.ts`), hero card |
+| `border-default`             | `--ui-border`           | `zinc-200`    | `#e4e4e7` | 1px card rings, list dividers, header borders     |
+| `border-muted`               | `--ui-border-muted`     | `zinc-200`    | `#e4e4e7` | Inner section dividers                            |
+| `border-accented`            | `--ui-border-accented`  | `zinc-300`    | `#d4d4d8` | Active input rings, utility shelf divider         |
 
-| Utility Class | CSS Variable       | Light Mode                    | Dark Mode                     | Hex (Light / Dark)    | Role                                    |
-| :------------ | :----------------- | :---------------------------- | :---------------------------- | :-------------------- | :-------------------------------------- |
-| `bg-default`  | `--ui-bg`          | `white`                       | `var(--ui-color-neutral-900)` | `#ffffff` / `#18181b` | Canvas page foundation                  |
-| `bg-muted`    | `--ui-bg-muted`    | `var(--ui-color-neutral-50)`  | `var(--ui-color-neutral-800)` | `#fafafa` / `#27272a` | Card containers, section alternates     |
-| `bg-elevated` | `--ui-bg-elevated` | `var(--ui-color-neutral-100)` | `var(--ui-color-neutral-800)` | `#f4f4f5` / `#27272a` | Popovers, modal dialogues, input fills  |
-| `bg-accented` | `--ui-bg-accented` | `var(--ui-color-neutral-200)` | `var(--ui-color-neutral-700)` | `#e4e4e7` / `#3f3f46` | Active hover states, selected list rows |
-| `bg-inverted` | `--ui-bg-inverted` | `var(--ui-color-neutral-900)` | `white`                       | `#18181b` / `#ffffff` | Contrasting tooltips, inverse badges    |
+### Contrast & Accessibility Guardrails
 
-### Text Ramp
-
-Text utilities map to `--ui-text-*` CSS variables:
-
-| Utility Class      | CSS Variable            | Light Mode                    | Dark Mode                     | Hex (Light / Dark)    | Role                                  |
-| :----------------- | :---------------------- | :---------------------------- | :---------------------------- | :-------------------- | :------------------------------------ |
-| `text-dimmed`      | `--ui-text-dimmed`      | `var(--ui-color-neutral-400)` | `var(--ui-color-neutral-500)` | `#a1a1aa` / `#71717a` | Minor timestamps, placeholder hints   |
-| `text-muted`       | `--ui-text-muted`       | `var(--ui-color-neutral-500)` | `var(--ui-color-neutral-400)` | `#71717a` / `#a1a1aa` | Captions, secondary descriptions      |
-| `text-toned`       | `--ui-text-toned`       | `var(--ui-color-neutral-600)` | `var(--ui-color-neutral-300)` | `#52525b` / `#d4d4d8` | Eyebrow labels, category headers      |
-| `text-default`     | `--ui-text`             | `var(--ui-color-neutral-700)` | `var(--ui-color-neutral-200)` | `#3f3f46` / `#e4e4e7` | Standard body copy, list text         |
-| `text-highlighted` | `--ui-text-highlighted` | `var(--ui-color-neutral-900)` | `white`                       | `#18181b` / `#ffffff` | Headlines, monetary sums, card titles |
-| `text-inverted`    | `--ui-text-inverted`    | `white`                       | `var(--ui-color-neutral-900)` | `#ffffff` / `#18181b` | Text on inverted backgrounds          |
-
-### Border Ramp
-
-Border utilities map to `--ui-border-*` CSS variables:
-
-| Utility Class     | CSS Variable           | Light Mode                    | Dark Mode                     | Hex (Light / Dark)    | Role                                    |
-| :---------------- | :--------------------- | :---------------------------- | :---------------------------- | :-------------------- | :-------------------------------------- |
-| `border-default`  | `--ui-border`          | `var(--ui-color-neutral-200)` | `var(--ui-color-neutral-800)` | `#e4e4e7` / `#27272a` | Hairline perimeter rings, table rows    |
-| `border-muted`    | `--ui-border-muted`    | `var(--ui-color-neutral-200)` | `var(--ui-color-neutral-700)` | `#e4e4e7` / `#3f3f46` | Subtle dividers, card inner splits      |
-| `border-accented` | `--ui-border-accented` | `var(--ui-color-neutral-300)` | `var(--ui-color-neutral-700)` | `#d4d4d8` / `#3f3f46` | Active input borders, highlighted rings |
-
-### Focus Outlines
-
-Nuxt UI applies `focus-visible` outlines tinted with the component's `color` prop:
-
-- Primary elements (`color="primary"`): `outline-primary/25` with focus ring `var(--ui-primary)`.
-- Neutral elements (`color="neutral"`): `outline-inverted/25` with focus ring `var(--ui-border-inverted)`.
-
-### Accessibility & Contrast Rules
-
-- **Primary Lime Contrast:** Text on solid `bg-primary` must use dark neutral ink (`text-inverted` in dark mode). Prefer Nuxt UI's built-in `UButton color="primary" variant="solid"` treatment. Never place white text on lime.
-- **Subtle Badges:** Use `UBadge` with semantic `color` and `variant="soft"` or `"subtle"`; keep tinted backgrounds local to the badge. Check actual rendered contrast instead of assuming all alpha fills meet a fixed ratio.
-- **Readability:** Body copy and actionable labels must meet WCAG AA contrast. Reserve dimmed text for nonessential metadata; do not shrink labels below readable sizes to force a fit.
+- **Solid Primary Buttons:** `app/app.config.ts` globally enforces `text-inverted` (`#ffffff`) on `variant="solid"` buttons, pairing `#ffffff` with `#b83634` (`5.8:1` contrast).
+- **Hero Balance Card:** Uses a diagonal gradient (`bg-linear-to-br from-primary to-primary-600`) with `text-inverted` (`#ffffff`) and `text-inverted/85` for currency and month labels.
+- **Tinted Badges & Alerts:** Use Nuxt UI `variant="subtle"` on `UBadge` and `UAlert` with solid or high-contrast dark text shades (`green-700` on `green-50`, `red-700` on `red-50`, `blue-700` on `blue-50`, `primary-600` on `primary-50`).
 
 ## Typography
 
-Typography pairs **Source Serif 4** for prominent headlines with **Inter** for interface text, with matching Khmer families.
+Fonts are loaded via `@nuxt/fonts` in `nuxt.config.ts` and bound in `app/assets/css/main.css` to support seamless English (`en`) and Khmer (`km`) rendering:
 
-- **Headlines:** Set prominent page and section titles in Source Serif 4 Bold (700) with tight negative tracking (-0.025em to -0.02em) and tight leading (1.15 to 1.25) to deliver dense, confident typographic impact.
-- **Body Text:** Inter Regular (weight 450) and Medium (500) provide optimal legibility across information-dense ledgers.
-- **Financial Figures & Codes:** Inter with tabular numerals (`tabular-nums`) for currency figures ($420.00 and ៛120,000), split percentages, and numerical summaries. Basis points are an internal representation, not user-facing form labels.
-- **Eyebrows & Metadata:** Inter at 12px with generous tracking (+0.06em), uppercase, evoking developer-tool precision.
+- **Serif (`--font-serif`):** `"Source Serif 4", "Noto Serif Khmer", serif` — used for the Tracker wordmark, landing hero display headlines, room directory page titles, and hero balance currency figures (`text-[1.75rem] font-semibold tabular-nums`).
+- **Sans (`--font-sans`):** `"Inter", "Noto Sans Khmer", sans-serif` — default body font across all layouts (`font-sans`), form controls, ledger rows, slideover titles, and tabular monetary amounts (`tabular-nums`).
 
 ### Type Scale
 
-| Level          | Size             | Weight | Line Height | Tracking | Semantic Role                         |
-| :------------- | :--------------- | :----- | :---------- | :------- | :------------------------------------ |
-| `display-hero` | 56px (3.5rem)    | 700    | 1.15        | -0.025em | Main landing page headline            |
-| `h1`           | 40px (2.5rem)    | 700    | 1.2         | -0.02em  | Page title, dashboard month header    |
-| `h2`           | 30px (1.875rem)  | 700    | 1.25        | -0.02em  | Section titles, feature anchors       |
-| `h3`           | 20px (1.25rem)   | 600    | 1.3         | -0.015em | Card headers, settlement summaries    |
-| `h4`           | 16px (1.0rem)    | 600    | 1.35        | -0.01em  | Modal headers, group titles           |
-| `body-lg`      | 18px (1.125rem)  | 450    | 1.6         | 0        | Hero lede descriptions                |
-| `body-md`      | 14px (0.875rem)  | 450    | 1.5         | 0        | Standard ledger body, entries list    |
-| `body-sm`      | 13px (0.8125rem) | 450    | 1.4         | 0        | Helper text, form descriptions        |
-| `label-md`     | 14px (0.875rem)  | 500    | 1.35        | 0        | Button labels, navigation items       |
-| `label-sm`     | 12px (0.75rem)   | 500    | 1.35        | +0.01em  | Badges, status pills, tags            |
-| `label-2xs`    | 11px (0.6875rem) | 500    | 1.45        | +0.02em  | Table headers, dense micro-metadata   |
-| `eyebrow`      | 12px (0.75rem)   | 600    | 1.0         | +0.06em  | Category overlines and labels         |
-| `financial`    | 13px (0.8125rem) | 400    | 1.4         | 0        | Tabular minor amounts, currency, keys |
+| Level            | Size / Tailwind Class        | Weight | Line Height | Tracking   | Usage                                         |
+| :--------------- | :--------------------------- | :----- | :---------- | :--------- | :-------------------------------------------- |
+| `display-hero`   | `52px` (`lg:text-[3.25rem]`) | `700`  | `1.12`      | `-0.025em` | Landing hero headline (`font-serif`)          |
+| `h1`             | `30px` (`sm:text-3xl`)       | `700`  | `1.2`       | `-0.02em`  | Directory & page headers (`font-serif`)       |
+| `h2`             | `24px` (`text-2xl`)          | `700`  | `1.25`      | `-0.02em`  | Brand wordmark, slideover titles, greeting    |
+| `balance-figure` | `28px` (`text-[1.75rem]`)    | `600`  | `1.2`       | `-0.015em` | Hero balance USD/KHR figures (`font-serif`)   |
+| `h3`             | `18px` (`text-lg`)           | `700`  | `1.3`       | `-0.015em` | Section headers (`Recent activity`)           |
+| `h4`             | `16px` (`text-base`)         | `600`  | `1.35`      | `-0.01em`  | Card titles, room names, drawer headers       |
+| `body-lg`        | `18px` (`sm:text-lg`)        | `400`  | `1.6`       | `0`        | Landing hero lede paragraph                   |
+| `body-md`        | `14px` (`text-sm`)           | `400`  | `1.5`       | `0`        | Ledger rows, form inputs, descriptions        |
+| `body-sm`        | `12px` (`text-xs`)           | `400`  | `1.4`       | `0`        | Subtitles, date metadata, impact lines        |
+| `label-md`       | `14px` (`text-sm`)           | `600`  | `1.35`      | `0`        | Buttons, shortcut tiles, list titles          |
+| `label-sm`       | `12px` (`text-xs`)           | `500`  | `1.35`      | `+0.01em`  | Badges, status chips, currency labels         |
+| `label-2xs`      | `11px` (`text-2xs`)          | `500`  | `1.45`      | `+0.02em`  | Dense micro-metadata (`--text-2xs`)           |
+| `eyebrow`        | `12px` (`text-xs`)           | `600`  | `1.33`      | `+0.05em`  | Uppercase section eyebrows (`tracking-wider`) |
 
 ## Layout
 
-The layout follows an engineered grid architecture centered on a standard 1280px max-width container with responsive horizontal padding.
+Tracker uses three dedicated Nuxt layouts tailored to each context:
 
-- **Container (`UContainer`):** Bound to `--ui-container: 80rem` (1280px / `max-w-7xl`) with horizontal padding `px-6 md:px-8`.
-- **Header Shell (`UHeader`):** Controlled by `--ui-header-height: 3.5rem` (56px / `h-14`) with a 1px hairline bottom divider (`border-b border-default`) and glassmorphic backdrop blur (`backdrop-blur-md bg-default/75`). Houses the brand mark, room switcher, observed navigation destinations, and account/auth controls. Do not invent a command palette.
-- **Vertical Rhythm:** Section blocks separated by `py-12 sm:py-20 lg:py-24` with modular internal gaps of 16px, 24px, and 32px.
-- **Bento Grid Architecture:** Multi-column feature grids (1 col mobile, 2 col tablet, 3-4 col desktop) combining high-density metric counters, split ledger cards, and interactive process steps.
+1. **Room App Shell (`app/layouts/room.vue`):** Centered mobile-first column (`mx-auto min-h-screen max-w-lg bg-default`) serving `/rooms`, `/rooms/onboarding`, and `/rooms/[id]`.
+   - Sticky top action bar (`sticky top-0 z-10 h-16 bg-default px-4`) housing notification bell (`UChip` unread indicator) and account settings trigger.
+   - Dashboard top shelf (`rounded-b-[1.75rem] bg-linear-to-b from-default to-accented px-4 pt-4 pb-6`) framing the crimson balance hero card, a 3-column shortcut grid (`grid-cols-3 gap-3`), and a horizontal snap utility strip (`no-scrollbar flex snap-x gap-2 overflow-x-auto`) for Food Picker and Quick Split.
+   - Recent activity section below (`px-4 pt-6 pb-8`) showing the 5 latest entries in a divided bordered list.
+   - **Overlay Architecture (`useRoomDashboard` + `useOverlayBack`):** Only one dashboard overlay mounts at a time, synchronized with `?sheet=<name>` so browser/hardware back closes the active sheet cleanly. Fullscreen `USlideover`s (`fullscreenSlideoverUi`) constrain their body content to `mx-auto w-full max-w-xl`.
+2. **Auth Shell (`app/layouts/auth.vue`):** Compact centered column (`mx-auto max-w-sm px-5 pt-7 pb-10 sm:pt-12`) with brand header, `LanguageSwitcher`, and a scoped `UTheme` enforcing `min-h-12` (48px) full-width buttons and inputs.
+3. **Public Landing Shell (`app/layouts/default.vue`):** Full-width marketing layout with sticky `UHeader` (`border-b border-default bg-default/90 backdrop-blur-md`), `UContainer` (`max-w-7xl` / 1280px), responsive section spacing (`py-10 sm:py-16 lg:py-24`), and `LandingFooter`.
 
-### Responsive Strategy
+### Responsive & Touch-Target Rules
 
-Layouts are authored **mobile-first** with Tailwind CSS. Base classes target the 320px viewport and progressive enhancements are layered at `sm` (640px), `lg` (1024px), and larger breakpoints.
-
-- **Never overflow the viewport:** No element may exceed the viewport width at any breakpoint from 320px up. Verify with `document.documentElement.scrollWidth === clientWidth`.
-- **Stack before splitting:** Composite app chrome (room switcher, month state, tab nav, action button) stacks into stacked rows on small screens and only becomes a single row at `lg`, where there is enough horizontal room.
-- **Dense data tables** keep a `min-w-120` (480px) floor and scroll inside their own `overflow-x-auto` wrapper rather than widening the page.
-- **Wide side-by-side panels** (live ledger feed and settlement graph) collapse to a single column below `lg`.
-- **Mobile labels** remain at least 12px; hide nonessential metadata instead of shrinking text. Keep interactive targets comfortably tappable and reserve space below content for fixed navigation.
+- **Minimum Touch Targets:** Interactive buttons, icon triggers, and list rows maintain at least `min-h-11` (44px) in room views and `min-h-12` (48px) on auth controls and `ActionDrawer` rows.
+- **No Horizontal Overflow:** Views remain strictly contained at 320px+ viewports; horizontal utility strips and wide tables scroll inside their own `overflow-x-auto` container.
+- **Safe-Area Support:** Bottom `UDrawer` confirmations apply `pb-[max(1rem,env(safe-area-inset-bottom))]`, and `viewport-fit=cover` is enabled in `nuxt.config.ts`.
 
 ## Elevation & Depth
 
-Visual hierarchy is communicated through **surface tone progression and hairline borders**, strictly avoiding heavy, diffused drop shadows.
+Hierarchy relies on tonal contrast, hairline borders, and structural framing rather than heavy drop shadows:
 
-- **Surface Tonal Ramping:** Depth moves cleanly from canvas (`bg-default`) to container (`bg-muted`) to elevated controls (`bg-elevated`).
-- **Hairline Containment:** Structural boundaries rely entirely on 1px hairline rings (`ring-1 ring-default` or `border border-default`), resolving to `zinc-200` in light mode and `zinc-800` in dark mode.
-- **Interactive States:** Hover effects employ subtle background transitions (`hover:bg-accented` or `hover:bg-muted`) and gentle micro-lifts rather than blurred drop shadows. Focus triggers a crisp 2px ring (`focus-visible:ring-2 focus-visible:ring-primary/50`).
+- **Hairline Containment:** List containers, cards, and inputs use 1px `border border-default` (`#e4e4e7`) with `divide-y divide-default` separating stacked rows.
+- **Subtle Shelf Shadow:** Only the room dashboard top shelf uses a tight directional grounding shadow (`shadow-[0_4px_4px_-3px] shadow-(color:--ui-bg-inverted)/15`) to separate the rounded control shelf from the activity feed below.
+- **Backdrop Glass:** Sticky marketing headers use `bg-default/90 backdrop-blur-md border-b border-default`.
+- **Dotted Tile Texture:** Room shortcut tiles add subtle tactile depth over `bg-default` using a micro-dot pattern (`bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px]`).
+- **Focused Overlays:** Fullscreen `USlideover`s (`close-icon="i-lucide-chevron-left"`) and bottom `UDrawer`s replace nested cards when deep forms or confirmations are open.
 
 ## Shapes
 
-Use Nuxt UI's installed component defaults and its unified `--ui-radius: 0.25rem` (4px base) scale. Keep the same geometry in light and dark modes. The dimensions below are resolved defaults, not independent hardcoded overrides:
+Tracker builds on Nuxt UI's `--ui-radius: 0.25rem` (4px) scale, with `app/app.config.ts` setting `controlRadius = "rounded-lg"` (8px) globally on `button`, `input`, `textarea`, `select`, `selectMenu`, and `tabs`:
 
-| Class          | Multiplier Formula             | Resolved Dimension | Role & Application                                 |
-| :------------- | :----------------------------- | :----------------- | :------------------------------------------------- |
-| `rounded-xs`   | `calc(var(--ui-radius) * 0.5)` | 2px                | Micro-indicators, notification dots                |
-| `rounded-sm`   | `var(--ui-radius)`             | 4px                | Inline code tags, tooltips                         |
-| `rounded-md`   | `calc(var(--ui-radius) * 1.5)` | 6px                | Buttons, inputs, and `UBadge` sizes sm–lg          |
-| `rounded-lg`   | `calc(var(--ui-radius) * 2)`   | 8px                | Cards, modals, and drawer exposed corners          |
-| `rounded-xl`   | `calc(var(--ui-radius) * 3)`   | 12px               | Custom layout wrappers, not a modal override       |
-| `rounded-2xl`  | `calc(var(--ui-radius) * 4)`   | 16px               | Outer hero media wrappers                          |
-| `rounded-full` | `9999px`                       | 9999px             | Avatars and explicitly pill-shaped custom controls |
-
-- Preserve component-provided rounding: `UButton` and `UInput` use `rounded-md`; `UCard` and non-fullscreen `UModal` use `rounded-lg`. `UDrawer` rounds only its exposed corners according to placement, or all corners when inset.
-- `UBadge` uses `rounded-sm` for sizes xs/2xs and `rounded-md` for sizes sm/md/lg. The frontmatter badge recipes describe size sm; badges are not universally pills.
-- For production components, use the defaults without redundant `rounded-*` classes or radius overrides in `class`, `ui`, or global app config. Verify defaults in `.nuxt/ui/<component>.ts` when a component or size changes.
-- Stitch exports must preserve this scale: `rounded-lg` remains 8px and `rounded-full` remains fully rounded. Replace generated radius remappings with the Nuxt UI values when adapting HTML to Vue.
+| Class                    | Dimension | Role & Application                                                                         |
+| :----------------------- | :-------- | :----------------------------------------------------------------------------------------- |
+| `rounded` / `rounded-sm` | `4px`     | Compact inline tags (e.g., `Closed` pill inside balance card)                              |
+| `rounded-md`             | `6px`     | Default `UBadge` sizes `sm`–`lg` (`RoomRoleBadge`, status)                                 |
+| `rounded-lg`             | `8px`     | **Global control radius:** buttons, inputs, selects, tabs, activity icons, room list cards |
+| `rounded-xl`             | `12px`    | Recent activity list container, shortcut icon boxes (`size-10`)                            |
+| `rounded-2xl`            | `16px`    | Hero balance card, 3-column shortcut tiles, bottom drawer top corners (`rounded-t-2xl`)    |
+| `rounded-b-[1.75rem]`    | `28px`    | Dashboard top shelf bottom edge                                                            |
+| `rounded-full`           | `9999px`  | `UAvatar`, utility strip chips, status pills, landing badge                                |
 
 ## Components
 
-The system establishes standardized component primitives built on Nuxt UI v4:
+### Core Primitives & Patterns
 
-- **Primary Button (`button-primary`):** Nuxt UI `UButton color="primary" variant="solid"` with a lime fill and dark neutral ink, `rounded-md`, medium weight (`label-md`), and active scale micro-interaction (`active:scale-95`). In dark mode, automatically renders Lime 400 (`#a3e635`).
-- **Secondary / Outline Button:** Card surface background (`bg-default`) with 1px hairline perimeter (`border border-default`), crisp text (`text-highlighted`), and hover tone shift (`hover:bg-muted`).
-- **Ledger Cards:** Divided cards with header summary (currency icon, total spent), balance rows with avatar, participant name, and tabular balance (+/-), followed by minimal settlement transfer lists.
-- **Status Badges:** Subtle tinted backgrounds (`bg-success/10`, `bg-warning/10`, `bg-error/10`) paired with high-contrast text.
-- **Form Controls:** Compact inputs with `rounded-md`, hairline rings (`ring-1 ring-default`), and crisp primary focus outlines (`focus:ring-2 focus:ring-primary/50`), without glow.
+- **Primary Button (`UButton color="primary" variant="solid"`):** Rounded `rounded-lg` (8px), crimson `#b83634` background (`hover` `#9a181d`), forced `text-inverted` (`#ffffff`) label, `min-h-11` (or `min-h-12` in `auth` layout).
+- **Outline & Ghost Controls (`UButton color="neutral"`):** `variant="outline"` uses `bg-default` + `border-default`; icon triggers in top bars use `variant="ghost" square size="xl"`.
+- **Balance Hero Card:** `rounded-2xl bg-linear-to-br from-primary to-primary-600 p-3 text-inverted`. Houses month title, privacy eye toggle (`eye` / `eye-off`), 2-column divided `dl` for USD & KHR (`font-serif text-[1.75rem] tabular-nums`), and 3-column action row (`Send`, `Receive`, `Summary`).
+- **Room Shortcut Grid:** 3-column grid (`grid-cols-3 gap-3`) of `min-h-21 rounded-2xl bg-default` buttons with centered `size-10 rounded-xl bg-primary-50 text-primary` icon boxes.
+- **Fullscreen Slideovers (`fullscreenSlideoverUi`):** Configured in `app/utils/fullscreen-ui.ts` with `divide-y-0`, `min-h-14 pl-14` header, left-aligned `size-11` back/close button (`i-lucide-chevron-left`), `text-2xl` title, `px-5 py-6` body, and `px-5 py-4` footer.
+- **Bottom Drawers (`ActionDrawer`, `RemoveModal`):** `UDrawer` constrained to `mx-auto max-w-xl`, `rounded-t-2xl` on confirmation drawers, `min-h-12` action rows with `divide-y divide-default`, error-tinted destructive items, and `pb-[max(1rem,env(safe-area-inset-bottom))]`.
+- **Role & Status Badges (`RoomRoleBadge`, `UBadge`):** `owner` uses `primary` + crown icon, `admin` uses `info` + shield-check, `member` uses `neutral` + user-round, and unjoined placeholders use `neutral` + `variant="outline"`.
+- **Toast Notifications:** Success toasts always pass `color: "success"`; error toasts pass `color: "error"`.
 
 ## Do's and Don'ts
 
 ### Do
 
-- **Do** consume Nuxt UI semantic utility classes (`bg-default`, `bg-muted`, `text-highlighted`, `text-muted`, `border-default`) rather than writing hardcoded color values.
-- **Do** use Nuxt UI's solid primary button treatment with dark neutral ink on lime; verify contrast in the rendered design.
-- **Do** keep all structural surfaces, borders, and general text neutral Zinc/white. Primary lime must not tint the whole interface.
-- **Do** keep USD and KHR in separate parallel ledger containers; never combine, convert, or cross-calculate currencies.
-- **Do** format all financial sums, minor unit calculations, percentages, and keys using Inter and `tabular-nums`.
-- **Do** rely on 1px hairline perimeter borders and subtle surface tone shifts for visual depth rather than heavy drop shadows.
-- **Do** maintain a compact, high-density rhythm with `rounded-md` (6px) controls and `rounded-lg` (8px) cards.
+- **Do** design light-mode-only interfaces using Nuxt UI semantic utilities (`bg-default`, `bg-muted`, `bg-elevated`, `text-highlighted`, `text-muted`, `border-default`).
+- **Do** keep `controlRadius = "rounded-lg"` (8px) for buttons, inputs, selects, and tabs as configured in `app/app.config.ts`.
+- **Do** keep USD and KHR ledgers, balances, and settlement transfers separate, formatting figures with `tabular-nums`.
+- **Do** route room sub-flows through `useRoomDashboard` (`?sheet=`) and `fullscreenSlideoverUi` (`max-w-xl` body) or bottom `UDrawer`s with safe-area padding.
+- **Do** maintain `min-h-11` (44px) minimum touch targets (`min-h-12` in auth forms and action drawers) and test bilingual English + Khmer (`i18n/locales/en.json`, `km.json`) text wrapping (`wrap-anywhere`, `min-w-0`).
+- **Do** preserve `color: "success"` on success toasts and display all dates in `Asia/Phnom_Penh`.
 
 ### Don'ts
 
-- **Don't** use white text on `bg-primary` (Lime); white on lime fails accessibility contrast criteria.
-- **Don't** use olive, green-black, green-gray, or primary-derived Material surfaces for backgrounds, inactive controls, borders, or body text.
-- **Don't** add speculative features or misleading security claims. Keep splits per entry at 10000 bps; do not represent membership weights as automatic bill allocations. Display dates in Asia/Phnom_Penh and keep currencies separate.
-- **Don't** introduce blurred, muddy drop shadows (`shadow-2xl`); depth must come from hairline rings and surface tonal hierarchy.
-- **Don't** allow shares in an entry to total anything other than 100% (10000 bps).
-- **Don't** use oversized corner radii (`rounded-3xl`) on cards; preserve tight, engineered geometry.
-- **Don't** bypass `--ui-radius` or `--ui-container` with custom width or radius overrides when composing layouts.
-
-## Audited product-flow contract
-
-The browser audit and coverage index live in `.stitch/full-web/`. Designs document intended interaction states; they do not certify untested email delivery, password reset, second-person acceptance, or authorization behavior. Use synthetic accounts and invitation links in cloud references.
-
-### Shell and destinations
-
-- Room navigation has five destinations: **Home, People, Settle, Categories, Entries**. Desktop uses the compact header; mobile uses bottom navigation with safe-area padding.
-- **Add bill is an action**, not a navigation destination replacing Settle. Room settings, Create new room, and Join with invite code live in the room menu; Account remains accessible in the header.
-- Public/auth pages, room directory, join-link page, and Account use simplified chrome. Do not show a room-specific bottom bar where no room context exists.
-- Logged-in landing supports multiple rooms. `/rooms` includes room cards, last-used context, Create and Join, plus a no-rooms state; do not replace it with compulsory onboarding.
-- Public landing includes independent currency and balances/shared-bills demo controls, feature/workflow sections, FAQ, and auth entry points.
-
-### Forms and overlays
-
-- **Entry:** amount, USD/KHR, optional description, date, paid by, category, attendee checkboxes, individual percentage inputs, and **Reset to equal**. Shares must total 100%. Do not require an invented Equal/Custom mode switch.
-- USD input/display must preserve cents (`12.50` must remain `12.50` after blur). KHR uses integer amounts. Edit locks currency. Recurring categories and already-used once-per-month categories are excluded from new one-off bill choices.
-- **Category:** name and Unlimited / Once a month / Monthly recurring types. Only recurring exposes amount/currency/payer/day/Active/participant shares; edit also exposes **Update this month's entry too**. Active creation publishes the current month's bill, never a draft. Manage templates through the category editor, not a speculative schedule-management page.
-- **Create room:** four alternate wizard states, numbered **1–4**: Name, Currencies, Review, Invite. Review shows seeded categories. Successful Go to room must dismiss the wizard.
-- **Invite:** repeatable validated email rows, Add/Remove email, shared invite link with Copy and expiry, Send invites. Do not add an unobserved Regenerate link action, role chooser, QR/SMS flow, or invitation-history table.
-- **Join:** code/link overlay and authenticated `/join/[token]` page, invalid/expired state, and guest sign-in redirect preserving the destination.
-- **Account:** identity/photo/read-only email/display name; room selector, nickname, color-picker popover; current/new/confirm password. No API keys, session-IP table, account-deletion feature, or global split allocation.
-- Auth/recovery includes Sign In, signup with optional names and agreement checkbox, recovery request/sent state, new/confirm password, and Link Expired. Do not invent social login or a second-factor/code-entry flow.
-- Mobile drawers need a visible dismiss action, contained scrolling, keyboard-safe sticky footer and sufficient bottom padding. Background navigation is inert while an overlay is open.
-
-### Settlement and feedback
-
-- Settlement shows **suggested minimum transfer paths**, separate USD/KHR totals, and member net balances. It does not move money or track payment acknowledgements. No Mark as paid, Pending payment, Confirm received, receipt, bank, or cryptographic-signature UI.
-- Month summary is a separate route from Settlement. Closed months show a persistent read-only notice and disabled mutations; admin Reopen is distinct from a non-admin Ask an admin message. Closing uses a confirmation; reopening restores editability.
-- Confirm entry/category/member/room removal and month close with clear consequences, explicit Cancel, a named action, loading/disabled behavior, and an actionable error. Preserve a readable historical category label or fallback after category removal.
-- Cover loading, empty, load failure/retry, form validation, submit pending/success/error, disabled permissions, copied-link feedback, and email-verification warning/resend/sent variants. Use human-readable errors, not raw schema messages.
-- Component state boards illustrate **alternative states**, not extra application routes or multiple simultaneous dialogs.
+- **Don't** introduce dark-mode palettes, `dark:` utility overrides, or lime/green surface themes; `ui.colorMode` is intentionally `false`.
+- **Don't** place dark text on solid `bg-primary` (`#b83634`) or low-contrast white text on `bg-primary-50`; solid buttons must keep `text-inverted` (`#ffffff`).
+- **Don't** add heavy diffused drop shadows (`shadow-xl`, `shadow-2xl`) to cards or list items; use 1px `border-default` containment.
+- **Don't** combine USD and KHR totals into a single converted balance in room ledgers or settlement plans.
+- **Don't** allow entry splits to sum to anything other than 100% (10,000 bps) or permit writes inside closed months.
+- **Don't** reintroduce a room bottom navigation bar or extra pages for actions that belong in `/rooms/[id]` slideovers and drawers.
