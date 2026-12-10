@@ -460,6 +460,7 @@
     "receive": "Receive",
     "recent_activity": "Recent activity",
     "quick_split": "Quick split",
+    "settle_up": "Settle up",
     "view_all": "View all",
     "add_your_first_bill_to_start_tracking_together": "Add your first bill to start tracking together."
   },
@@ -561,5 +562,14 @@
     "tax_or_tip": "Tax or tip",
     "exchange_rate": "Exchange rate",
     "log_bill_in": "Log as {currency} bill ({amount})"
+  },
+  "settle_up": {
+    "subtitle": "Your pending transfers and bills to clear.",
+    "you_owe": "You owe",
+    "owed_to_you": "Owed to you",
+    "bills_to_clear": "Your bills to clear",
+    "clear_all": "Clear all ({count})",
+    "clear_one": "Clear",
+    "cleared_toast": "Bill cleared. | {count} bills cleared."
   }
 }

@@ -279,6 +279,12 @@ function balanceLabel(amount: number, currency: Currency) {
             :disabled="!room"
             @click="openOverlay('quickSplit')"
           />
+          <UButton
+            icon="i-lucide-handshake"
+            :label="$t('dashboard.settle_up')"
+            :disabled="!room"
+            @click="openOverlay('settleUp')"
+          />
         </UTheme>
       </div>
     </div>

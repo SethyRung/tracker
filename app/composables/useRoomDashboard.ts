@@ -10,6 +10,7 @@ import {
   RoomReceive,
   RoomSend,
   RoomSettings,
+  RoomSettleUp,
   RoomSummary,
 } from "#components";
 import type { Component, ComponentInstance } from "vue";
@@ -315,6 +316,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
       case "settings":
       case "foodPick":
       case "quickSplit":
+      case "settleUp":
         if (!currentRoom) {
           return;
         }
@@ -388,6 +390,19 @@ export function useRoomDashboard(roomId: Ref<string>) {
           memberCount: roomOverview?.members.length ?? 2,
           monthClosed: monthClosed.value,
           onLogBill: openAddBill,
+        });
+      case "settleUp":
+        return createOverlay(RoomSettleUp, `settle-up-${currentRoomId}`, {
+          ...overlayBindings("settleUp"),
+          room: currentRoom,
+          monthLabel: monthLabel.value,
+          monthClosed: monthClosed.value,
+          viewerMembershipId: viewerMembershipId.value,
+          overview: roomOverview,
+          loading: overviewStatus.value === "idle" || overviewStatus.value === "pending",
+          onRefresh,
+          onOpenSend: openSend,
+          onOpenReceive: () => openOverlay("receive"),
         });
     }
   });
