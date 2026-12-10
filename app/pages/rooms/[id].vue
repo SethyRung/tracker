@@ -217,7 +217,7 @@ function balanceLabel(amount: number, currency: Currency) {
             :key="action.label"
             :icon="action.icon"
             :label="$t(action.label)"
-            :disabled="!room || action.disabled"
+            :disabled="!room"
             color="neutral"
             variant="ghost"
             size="sm"

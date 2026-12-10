@@ -6,12 +6,16 @@ import {
   RoomFoodPick,
   RoomLedger,
   RoomMembers,
+  RoomReceive,
+  RoomSend,
   RoomSettings,
   RoomSummary,
 } from "#components";
 import type { Component, ComponentInstance } from "vue";
 
 type DashboardOverlayName =
+  | "send"
+  | "receive"
   | "categories"
   | "members"
   | "ledger"
@@ -122,12 +126,12 @@ export function useRoomDashboard(roomId: Ref<string>) {
     {
       icon: "i-lucide-arrow-up-right",
       label: "dashboard.send",
-      disabled: true,
+      onClick: () => openOverlay("send"),
     },
     {
       icon: "i-lucide-arrow-down-left",
       label: "dashboard.receive",
-      disabled: true,
+      onClick: () => openOverlay("receive"),
     },
     {
       icon: "i-lucide-chart-no-axes-column",
@@ -179,6 +183,17 @@ export function useRoomDashboard(roomId: Ref<string>) {
     const onRefresh = refreshOverview;
 
     switch (overlayName) {
+      case "send":
+        return createOverlay(RoomSend, `khqr-send-${currentRoomId}`, {
+          ...overlayBindings("send"),
+          roomId: currentRoomId,
+          roomName: currentRoom?.name,
+        });
+      case "receive":
+        return createOverlay(RoomReceive, `khqr-receive-${currentRoomId}`, {
+          ...overlayBindings("receive"),
+          roomId: currentRoomId,
+        });
       case "categories":
         return createOverlay(RoomCategories, `categories-${currentRoomId}`, {
           ...overlayBindings("categories"),
