@@ -6,12 +6,14 @@ import {
   RoomFoodPick,
   RoomLedger,
   RoomMembers,
+  RoomQuickSplit,
   RoomReceive,
   RoomSend,
   RoomSettings,
   RoomSummary,
 } from "#components";
 import type { Component, ComponentInstance } from "vue";
+import type { Currency } from "#shared/types/money";
 import type { DashboardOverlayName } from "#shared/utils/overlay-routing";
 import { parseDashboardOverlay } from "#shared/utils/overlay-routing";
 
@@ -73,6 +75,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
   const mountedOverlay = ref<{ name: DashboardOverlayName; open: boolean } | null>(null);
   const categoryIdToEdit = ref<string | null>(null);
   const sendTarget = ref<{ membershipId: string; amountLabel?: string } | null>(null);
+  const billPrefill = ref<{ currency: Currency; amountMinor: number } | null>(null);
   const sheetHistoryDepth = ref(0);
   const pendingPushCount = ref(0);
   const closeSyncTimer = ref<ReturnType<typeof setTimeout> | null>(null);
@@ -87,6 +90,8 @@ export function useRoomDashboard(roomId: Ref<string>) {
   function clearTransientOverlayState(overlayName: DashboardOverlayName) {
     if (overlayName === "send") {
       sendTarget.value = null;
+    } else if (overlayName === "addBill") {
+      billPrefill.value = null;
     }
   }
 
@@ -119,7 +124,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
     {
       icon: "i-lucide-plus",
       label: "common.add_bill",
-      onClick: () => openOverlay("addBill"),
+      onClick: () => openAddBill(),
     },
     {
       icon: "i-lucide-receipt-text",
@@ -177,6 +182,11 @@ export function useRoomDashboard(roomId: Ref<string>) {
   function openSend(target?: { membershipId: string; amountLabel?: string }) {
     sendTarget.value = target ?? null;
     openOverlay("send");
+  }
+
+  function openAddBill(prefill?: { currency: Currency; amountMinor: number }) {
+    billPrefill.value = prefill ?? null;
+    openOverlay("addBill");
   }
 
   function setOverlayOpen(overlayName: DashboardOverlayName, isOpen: boolean) {
@@ -304,6 +314,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
       case "summary":
       case "settings":
       case "foodPick":
+      case "quickSplit":
         if (!currentRoom) {
           return;
         }
@@ -334,6 +345,7 @@ export function useRoomDashboard(roomId: Ref<string>) {
           categories: roomOverview?.categories ?? [],
           blockedCategoryIds: blockedCategoryIds.value,
           blockedCategoryMonth: currentMonthKey,
+          prefill: billPrefill.value,
           loading: overviewStatus.value === "idle" || overviewStatus.value === "pending",
           loadError:
             overviewStatus.value === "error" ||
@@ -368,6 +380,14 @@ export function useRoomDashboard(roomId: Ref<string>) {
           ...overlayBindings("foodPick"),
           roomId: currentRoomId,
           isAdmin: canAdministerRoom(currentRoom.role),
+        });
+      case "quickSplit":
+        return createOverlay(RoomQuickSplit, `quick-split-${currentRoomId}`, {
+          ...overlayBindings("quickSplit"),
+          room: currentRoom,
+          memberCount: roomOverview?.members.length ?? 2,
+          monthClosed: monthClosed.value,
+          onLogBill: openAddBill,
         });
     }
   });

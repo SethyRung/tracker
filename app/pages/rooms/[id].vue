@@ -273,8 +273,12 @@ function balanceLabel(amount: number, currency: Currency) {
             :disabled="!room"
             @click="openOverlay('foodPick')"
           />
-          <UButton icon="i-lucide-bell" :label="$t('dashboard.bill_reminders')" disabled />
-          <UButton icon="i-lucide-star" :label="$t('dashboard.favorite_bills')" disabled />
+          <UButton
+            icon="i-lucide-calculator"
+            :label="$t('dashboard.quick_split')"
+            :disabled="!room"
+            @click="openOverlay('quickSplit')"
+          />
         </UTheme>
       </div>
     </div>

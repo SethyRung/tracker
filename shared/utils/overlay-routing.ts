@@ -9,6 +9,7 @@ export const DASHBOARD_OVERLAY_NAMES = [
   "account",
   "addBill",
   "foodPick",
+  "quickSplit",
   "notifications",
 ] as const;
 

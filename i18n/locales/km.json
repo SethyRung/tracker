@@ -459,8 +459,7 @@
     "send": "ផ្ញើប្រាក់",
     "receive": "ទទួលប្រាក់",
     "recent_activity": "សកម្មភាពថ្មីៗ",
-    "bill_reminders": "ការរំលឹកវិក្កយបត្រ",
-    "favorite_bills": "វិក្កយបត្រសំណព្វ",
+    "quick_split": "គណនាចែកវិក្កយបត្រ",
     "view_all": "មើលទាំងអស់",
     "add_your_first_bill_to_start_tracking_together": "បន្ថែមវិក្កយបត្រដំបូងរបស់អ្នក ដើម្បីចាប់ផ្ដើមតាមដានការចំណាយជាមួយគ្នា"
   },
@@ -553,5 +552,14 @@
     "install_description": "បន្ថែម Tracker ទៅកាន់អេក្រង់ដើមរបស់អ្នកសម្រាប់ការចូលប្រើរហ័ស",
     "ios_hint": "ចុច Share រួចជ្រើស Add to Home Screen ដើម្បីដំឡើង Tracker",
     "installed_toast": "បានដំឡើង Tracker រួចរាល់"
+  },
+  "quick_split": {
+    "subtitle": "ចែកវិក្កយបត្រ បន្ថែមពន្ធ ឬប្រាក់ធីប ប្ដូររូបិយប័ណ្ណ USD ↔ KHR រួចកត់ត្រាជាវិក្កយបត្រ។",
+    "per_person": "ក្នុងម្នាក់ ({count} នាក់)",
+    "total_with_amount": "សរុប {amount}",
+    "split_between": "ចែករំលែករវាង",
+    "tax_or_tip": "ពន្ធ ឬប្រាក់ធីប",
+    "exchange_rate": "អត្រាប្ដូរប្រាក់",
+    "log_bill_in": "កត់ត្រាជា {currency} ({amount})"
   }
 }

@@ -37,6 +37,7 @@ interface RoomBillFormProps {
   loadError?: boolean;
   onRetryLoad?: () => void | Promise<void>;
   monthClosed?: boolean;
+  prefill?: { currency: Currency; amountMinor: number } | null;
 }
 
 const props = withDefaults(defineProps<RoomBillFormProps>(), { blockedCategoryIds: () => [] });
@@ -285,9 +286,17 @@ function hydrate(apply: () => void) {
 
 function reset() {
   hydrate(() => {
+    const prefill = !props.entry ? props.prefill : null;
+    const prefillCurrency =
+      prefill &&
+      ((prefill.currency === "USD" && room.value?.usdEnabled) ||
+        (prefill.currency === "KHR" && room.value?.khrEnabled))
+        ? prefill.currency
+        : defaultCurrency();
+
     state.description = undefined;
-    state.amountMajor = 0;
-    state.currency = defaultCurrency();
+    state.currency = prefillCurrency;
+    state.amountMajor = prefill ? toAmountMajor(prefillCurrency, prefill.amountMinor) : 0;
     state.date = props.initialDate ?? toDateIso(today(PHNOM_PENH_TZ));
     state.categoryId = undefined;
     state.paidByMembershipId = defaultPayerId();

@@ -459,8 +459,7 @@
     "send": "Send",
     "receive": "Receive",
     "recent_activity": "Recent activity",
-    "bill_reminders": "Bill reminders",
-    "favorite_bills": "Favorite bills",
+    "quick_split": "Quick split",
     "view_all": "View all",
     "add_your_first_bill_to_start_tracking_together": "Add your first bill to start tracking together."
   },
@@ -553,5 +552,14 @@
     "install_description": "Add Tracker to your home screen for quick access.",
     "ios_hint": "Tap Share, then Add to Home Screen to install Tracker.",
     "installed_toast": "Tracker installed."
+  },
+  "quick_split": {
+    "subtitle": "Split a receipt, add tax or tip, convert USD ↔ KHR, and log it as a bill.",
+    "per_person": "Per person ({count})",
+    "total_with_amount": "Total {amount}",
+    "split_between": "Split between",
+    "tax_or_tip": "Tax or tip",
+    "exchange_rate": "Exchange rate",
+    "log_bill_in": "Log as {currency} bill ({amount})"
   }
 }
