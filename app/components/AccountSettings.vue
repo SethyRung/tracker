@@ -565,7 +565,7 @@ async function signOutAllDevices() {
     <template #content="{ close }">
       <div
         v-if="view === 'menu'"
-        class="relative flex h-full flex-col overflow-hidden bg-linear-to-br from-primary via-primary-600 to-primary-700"
+        class="relative flex h-full flex-col overflow-hidden bg-linear-to-br from-primary-500 via-primary-600 to-primary-700 dark:from-elevated dark:via-muted dark:to-default"
       >
         <header class="relative z-20 shrink-0 text-white">
           <div class="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
@@ -619,7 +619,7 @@ async function signOutAllDevices() {
           </div>
 
           <div
-            class="relative z-10 min-h-full rounded-t-3xl bg-elevated px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]"
+            class="relative z-10 min-h-full rounded-t-3xl bg-elevated px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] dark:bg-default"
           >
             <div class="mx-auto w-full max-w-xl space-y-3">
               <UAlert
@@ -640,7 +640,7 @@ async function signOutAllDevices() {
 
               <button
                 type="button"
-                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99]"
+                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] dark:bg-elevated dark:hover:bg-accented"
                 @click="view = 'profile'"
               >
                 <span
@@ -656,7 +656,7 @@ async function signOutAllDevices() {
 
               <button
                 type="button"
-                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99]"
+                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] dark:bg-elevated dark:hover:bg-accented"
                 @click="view = 'security'"
               >
                 <span
@@ -672,7 +672,7 @@ async function signOutAllDevices() {
 
               <button
                 type="button"
-                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99]"
+                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] dark:bg-elevated dark:hover:bg-accented"
                 @click="view = 'notifications'"
               >
                 <span
@@ -688,7 +688,7 @@ async function signOutAllDevices() {
 
               <button
                 type="button"
-                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99]"
+                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] dark:bg-elevated dark:hover:bg-accented"
                 @click="languageDrawerOpen = true"
               >
                 <span
@@ -703,11 +703,29 @@ async function signOutAllDevices() {
                 <UIcon name="i-lucide-chevron-right" class="size-4.5 shrink-0 text-dimmed" />
               </button>
 
+              <AppearancePicker v-slot="{ label }">
+                <button
+                  type="button"
+                  class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] dark:bg-elevated dark:hover:bg-accented"
+                >
+                  <span
+                    class="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                  >
+                    <UIcon name="i-lucide-sun-moon" class="size-5" />
+                  </span>
+                  <span class="min-w-0 flex-1 truncate text-sm font-semibold text-highlighted">
+                    {{ $t("common.appearance") }}
+                  </span>
+                  <span class="shrink-0 text-sm text-muted">{{ label }}</span>
+                  <UIcon name="i-lucide-chevron-right" class="size-4.5 shrink-0 text-dimmed" />
+                </button>
+              </AppearancePicker>
+
               <template v-if="showInstallCard">
                 <button
                   v-if="canPrompt"
                   type="button"
-                  class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] disabled:opacity-50"
+                  class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] disabled:opacity-50 dark:bg-elevated dark:hover:bg-accented"
                   :disabled="installingPwa"
                   @click="onInstallApp"
                 >
@@ -732,7 +750,7 @@ async function signOutAllDevices() {
 
                 <div
                   v-else
-                  class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 shadow-xs"
+                  class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 shadow-xs dark:bg-elevated"
                 >
                   <span
                     class="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
@@ -750,7 +768,7 @@ async function signOutAllDevices() {
 
               <button
                 type="button"
-                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] disabled:opacity-50"
+                class="flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-default/80 bg-default px-4 py-3.5 text-start shadow-xs transition-colors hover:bg-muted active:scale-[0.99] disabled:opacity-50 dark:bg-elevated dark:hover:bg-accented"
                 :disabled="!!interaction.signOutMode"
                 @click="signOutCurrentDevice"
               >

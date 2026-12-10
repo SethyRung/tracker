@@ -19,6 +19,28 @@ function resolveBlobConfig() {
 
 const noindex = { "X-Robots-Tag": "noindex" };
 
+const appleStartupSizes = [
+  [375, 667, 2],
+  [375, 812, 3],
+  [390, 844, 3],
+  [393, 852, 3],
+  [402, 874, 3],
+  [414, 896, 2],
+  [414, 896, 3],
+  [420, 912, 3],
+  [428, 926, 3],
+  [430, 932, 3],
+  [440, 956, 3],
+  [744, 1133, 2],
+  [768, 1024, 2],
+  [810, 1080, 2],
+  [820, 1180, 2],
+  [834, 1194, 2],
+  [834, 1210, 2],
+  [1024, 1366, 2],
+  [1032, 1376, 2],
+] as const;
+
 export default defineNuxtConfig({
   future: {
     compatibilityVersion: 4,
@@ -30,7 +52,7 @@ export default defineNuxtConfig({
     head: {
       viewport: "width=device-width, initial-scale=1, viewport-fit=cover",
       meta: [
-        { name: "theme-color", content: "#ffffff" },
+        { name: "color-scheme", content: "light dark" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-status-bar-style", content: "default" },
@@ -40,6 +62,13 @@ export default defineNuxtConfig({
         { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
+        ...appleStartupSizes.flatMap(([width, height, ratio]) =>
+          ["light", "dark"].map((mode) => ({
+            rel: "apple-touch-startup-image" as const,
+            href: `/splash/${width * ratio}x${height * ratio}-${mode}.png`,
+            media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait) and (prefers-color-scheme: ${mode})`,
+          })),
+        ),
       ],
     },
   },
@@ -61,10 +90,6 @@ export default defineNuxtConfig({
       { code: "km", language: "km-KH", file: "km.json" },
     ],
     strategy: "no_prefix",
-  },
-
-  ui: {
-    colorMode: false,
   },
 
   icon: {

@@ -4,6 +4,7 @@ import "dayjs/locale/km.js";
 
 const route = useRoute();
 const { locale } = useI18n();
+const colorMode = useColorMode();
 
 const uiLocale = computed(() => (route.path === "/" || locale.value === "en" ? en : km));
 
@@ -12,6 +13,13 @@ useHead({
     lang: locale.value,
     dir: "ltr",
   },
+  meta: computed(() =>
+    ["light", "dark"].map((scheme) => ({
+      name: "theme-color",
+      content: (colorMode.unknown ? scheme : colorMode.value) === "dark" ? "#18181b" : "#ffffff",
+      media: `(prefers-color-scheme: ${scheme})`,
+    })),
+  ),
   style: [
     {
       key: "locale-fonts",

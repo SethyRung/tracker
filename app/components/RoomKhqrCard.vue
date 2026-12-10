@@ -11,7 +11,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="w-full overflow-hidden rounded-2xl border border-default bg-default">
+  <div class="w-full overflow-hidden rounded-2xl border border-default bg-default dark:bg-elevated">
     <template v-if="loading">
       <div class="flex items-center gap-3 border-b border-default px-4 py-3">
         <USkeleton class="size-9 shrink-0 rounded-full" />
@@ -43,12 +43,13 @@ defineProps<{
         />
       </div>
 
-      <img
-        v-if="imageUrl"
-        :src="imageUrl"
-        alt="KHQR"
-        class="mx-auto block max-h-[56dvh] w-full object-contain"
-      />
+      <div v-if="imageUrl" class="bg-default dark:m-2 dark:rounded-xl">
+        <img
+          :src="imageUrl"
+          alt="KHQR"
+          class="mx-auto block max-h-[56dvh] w-full max-w-full bg-white object-contain dark:w-auto"
+        />
+      </div>
       <div v-else class="px-5 py-6">
         <slot />
       </div>

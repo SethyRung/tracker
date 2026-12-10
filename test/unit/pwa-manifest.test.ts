@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -14,6 +14,10 @@ const manifestSchema = z.object({
   orientation: z.string().min(1),
   theme_color: z.string().min(1),
   background_color: z.string().min(1),
+  color_scheme_dark: z.object({
+    theme_color: z.string().min(1),
+    background_color: z.string().min(1),
+  }),
   icons: z.array(
     z.object({
       src: z.string().min(1),
@@ -50,8 +54,12 @@ describe("PWA manifest and icons", () => {
     expect(manifest.short_name).toBe("Tracker");
     expect(manifest.start_url).toBe("/");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#ffffff");
-    expect(manifest.background_color).toBe("#ffffff");
+    expect(manifest.theme_color).toBe("#a1a1aa");
+    expect(manifest.background_color).toBe(manifest.theme_color);
+    expect(manifest.color_scheme_dark).toEqual({
+      theme_color: "#18181b",
+      background_color: "#18181b",
+    });
     expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -69,5 +77,19 @@ describe("PWA manifest and icons", () => {
       width: 180,
       height: 180,
     });
+  });
+
+  it("ships paired light and dark startup images at their native dimensions", () => {
+    const directory = resolve(PUBLIC_DIR, "splash");
+    const images = readdirSync(directory);
+    expect(images).toContain("1179x2556-light.png");
+
+    for (const image of images) {
+      const size = image.split("-")[0]!;
+      const [width, height] = size.split("x").map(Number);
+      expect(images).toContain(`${size}-light.png`);
+      expect(images).toContain(`${size}-dark.png`);
+      expect(readPngDimensions(resolve(directory, image))).toEqual({ width, height });
+    }
   });
 });

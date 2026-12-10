@@ -517,10 +517,10 @@ async function spinWheel() {
 
             <div v-else-if="uiPhase === 'completed' && spin" class="space-y-3">
               <div
-                class="flex items-center gap-3.5 rounded-2xl border border-primary/20 bg-primary-50/70 px-4 py-3.5"
+                class="flex items-center gap-3.5 rounded-2xl border border-primary/20 bg-primary-50/70 px-4 py-3.5 dark:bg-primary/10"
               >
                 <div
-                  class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-inverted shadow-xs"
+                  class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-500 text-white shadow-xs"
                 >
                   <UIcon name="i-lucide-utensils" class="size-5" />
                 </div>

@@ -4,7 +4,7 @@ Tracker is a multi-room household bill tracker built with Nuxt 4, Nuxt UI, Bette
 
 ## Working in this repo
 
-- Build mobile-first for users coming from mobile apps. Support light mode only. Screen reader support is out of scope for now.
+- Build mobile-first for users coming from mobile apps. Support light and dark appearances with Nuxt UI semantic utilities. Screen reader support is out of scope for now.
 - Keep the room dashboard at `app/pages/rooms/[id].vue`. Use Nuxt UI fullscreen modals and drawers for actions within a room.
 - Check the active theme in `app/app.config.ts` and `app/assets/css/main.css`. Use `color: "success"` for success toasts. Follow the UI guidance in [DESIGN.md](./DESIGN.md).
 - Update English and Khmer together in `i18n/locales/`. Reuse existing `common` keys for shared copy.
@@ -50,5 +50,7 @@ bun run fmt:check
 Use Oxlint and Oxfmt. Formatting uses two spaces, double quotes, semicolons, trailing commas, and a 100-column print width.
 
 Keep tests in the globs defined in `vitest.config.ts`. Unit tests go directly in `test/unit/`. The Nuxt test project stubs `bun:test`. Use Vitest imports in unit and E2E tests. The `bun run test` scripts start the watch runner.
+
+Install Chromium for E2E tests with `bunx playwright-core install chromium --only-shell`.
 
 When changing authentication, load the checked-in [Better Auth skill](./.agents/skills/nuxt-better-auth/SKILL.md).

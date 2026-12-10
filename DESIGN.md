@@ -1,7 +1,7 @@
 ---
 version: beta
 name: Tracker
-description: Mobile-first, light-mode-only household bill tracker built with Nuxt 4 and Nuxt UI v4 — clean white and Zinc surfaces, custom OKLCH crimson primary accents, Source Serif 4 and Inter typography with Noto Khmer fallbacks, and compact 8px control rounding.
+description: Mobile-first household bill tracker built with Nuxt 4 and Nuxt UI v4 — light and dark Zinc surfaces, custom OKLCH crimson primary accents, Source Serif 4 and Inter typography with Noto Khmer fallbacks, and compact 8px control rounding.
 colorMode: light
 colors:
   primary: "#b83634"
@@ -237,11 +237,11 @@ components:
 
 ## Overview
 
-Tracker is a mobile-first, light-mode-only household bill tracker built on Nuxt 4 and `@nuxt/ui` v4. Its visual language combines crisp documentary clarity—white canvases, Zinc hairline borders, and tabular financial typography—with a warm, high-contrast crimson brand palette (`--color-primary-*`) and a compact app-like shell tailored for mobile roommates splitting USD and KHR expenses in English and Khmer.
+Tracker is a mobile-first household bill tracker with light and dark appearances built on Nuxt 4 and `@nuxt/ui` v4. Its visual language combines crisp documentary clarity—Zinc canvases and hairline borders, and tabular financial typography—with a warm, high-contrast crimson brand palette (`--color-primary-*`) and a compact app-like shell tailored for mobile roommates splitting USD and KHR expenses in English and Khmer.
 
 The interface separates public marketing, focused authentication, and authenticated room workflows while sharing one set of Nuxt UI semantic tokens:
 
-- **Light Mode Only:** Configured with `ui: { colorMode: false }` in `nuxt.config.ts`. All surfaces, text, and borders resolve against the light Zinc and custom primary OKLCH palettes.
+- **Appearance:** System follows the device by default. Light and Dark apply immediately and persist in the current browser or installed app. Appearance uses the Language drawer pattern in Account Settings and sits beside Language on auth screens. The public landing header also offers the picker.
 - **Mobile-First Room Shell:** Authenticated room routes run inside a centered `max-w-lg` mobile column (`app/layouts/room.vue`), driving room actions through URL-synced fullscreen `USlideover` sheets (`?sheet=`) and bottom `UDrawer` confirmations rather than multi-level page navigation.
 - **Dual-Currency Separation:** USD (cents) and KHR (whole riel) remain in distinct ledger rows, balance columns, and settlement plans without mixing or cross-converting unless inside the dedicated Quick Split converter tool.
 
@@ -291,11 +291,27 @@ Defined in `app/assets/css/main.css` around OKLCH hue `25.708`, with `primary-50
 | `border-muted`               | `--ui-border-muted`     | `zinc-200`    | `#e4e4e7` | Inner section dividers                            |
 | `border-accented`            | `--ui-border-accented`  | `zinc-300`    | `#d4d4d8` | Active input rings, utility shelf divider         |
 
+### Semantic Surfaces (Dark Mode)
+
+| Utilities                                        | Dark value                                  | Role                                            |
+| ------------------------------------------------ | ------------------------------------------- | ----------------------------------------------- |
+| `bg-default`                                     | Zinc 900 (`#18181b`)                        | Page canvas, cards, inputs, sticky headers      |
+| `bg-muted`                                       | Zinc 800 (`#27272a`)                        | Grouped panels and hover states                 |
+| `bg-elevated`                                    | Charcoal (`#303037`)                        | Settings rows, popovers, and the KHQR card      |
+| `bg-accented`                                    | Zinc 700 (`#3f3f46`)                        | Active rows and stronger separation             |
+| `text-highlighted`, `text-default`, `text-muted` | White, Zinc 200, Zinc 400                   | Headings, body copy, and secondary labels       |
+| `border-default`, `border-accented`              | `#34343a`, Zinc 700                         | Dividers and stronger control boundaries        |
+| `text-primary`, `bg-primary/10`                  | Crimson 300 (`#f2988f`), tinted Crimson 300 | Links, focus, selected controls, and icon tiles |
+
+Use the light frontmatter palette as the reference for light mockups. Status colors, text, borders, and surfaces resolve through the same semantic Nuxt UI utilities in both appearances.
+
 ### Contrast & Accessibility Guardrails
 
-- **Solid Primary Buttons:** `app/app.config.ts` globally enforces `text-inverted` (`#ffffff`) on `variant="solid"` buttons, pairing `#ffffff` with `#b83634` (`5.8:1` contrast).
-- **Hero Balance Card:** Uses a diagonal gradient (`bg-linear-to-br from-primary to-primary-600`) with `text-inverted` (`#ffffff`) and `text-inverted/85` for currency and month labels.
-- **Tinted Badges & Alerts:** Use Nuxt UI `variant="subtle"` on `UBadge` and `UAlert` with solid or high-contrast dark text shades (`green-700` on `green-50`, `red-700` on `red-50`, `blue-700` on `blue-50`, `primary-600` on `primary-50`).
+- **Solid Primary Buttons:** Use the Nuxt UI primary fill and inverted label color for the active appearance.
+- **Hero Balance Card:** Uses a primary-500 to primary-600 gradient with white text and slightly muted white currency and month labels.
+- **Tinted Badges & Alerts:** Use Nuxt UI semantic colors with `variant="subtle"`.
+- **Payment and exports:** Apply appearance to the KHQR viewer and card. Keep the uploaded image pixels intact and use a white backing for transparent artwork. Clearing exports retain the light palette.
+- **PWA launch:** The first Tracker-rendered screen and supported browser chrome follow the resolved appearance. Native launch uses the device mode on supported startup surfaces. The web manifest supplies a neutral Zinc fallback.
 
 ## Typography
 
@@ -331,7 +347,7 @@ Tracker uses three dedicated Nuxt layouts tailored to each context:
    - Dashboard top shelf (`rounded-b-[1.75rem] bg-linear-to-b from-default to-accented px-4 pt-4 pb-6`) framing the crimson balance hero card, a 3-column shortcut grid (`grid-cols-3 gap-3`), and a horizontal snap utility strip (`no-scrollbar flex snap-x gap-2 overflow-x-auto`) for Food Picker and Quick Split.
    - Recent activity section below (`px-4 pt-6 pb-8`) showing the 5 latest entries in a divided bordered list.
    - **Overlay Architecture (`useRoomDashboard` + `useOverlayBack`):** Only one dashboard overlay mounts at a time, synchronized with `?sheet=<name>` so browser/hardware back closes the active sheet cleanly. Fullscreen `USlideover`s (`fullscreenSlideoverUi`) constrain their body content to `mx-auto w-full max-w-xl`.
-2. **Auth Shell (`app/layouts/auth.vue`):** Compact centered column (`mx-auto max-w-sm px-5 pt-7 pb-10 sm:pt-12`) with brand header, `LanguageSwitcher`, and a scoped `UTheme` enforcing `min-h-12` (48px) full-width buttons and inputs.
+2. **Auth Shell (`app/layouts/auth.vue`):** Compact centered column (`mx-auto max-w-sm px-5 pt-7 pb-10 sm:pt-12`) with brand header, Appearance and Language controls, and a scoped `UTheme` enforcing `min-h-12` (48px) full-width buttons and inputs.
 3. **Public Landing Shell (`app/layouts/default.vue`):** Full-width marketing layout with sticky `UHeader` (`border-b border-default bg-default/90 backdrop-blur-md`), `UContainer` (`max-w-7xl` / 1280px), responsive section spacing (`py-10 sm:py-16 lg:py-24`), and `LandingFooter`.
 
 ### Responsive & Touch-Target Rules
@@ -368,10 +384,10 @@ Tracker builds on Nuxt UI's `--ui-radius: 0.25rem` (4px) scale, with `app/app.co
 
 ### Core Primitives & Patterns
 
-- **Primary Button (`UButton color="primary" variant="solid"`):** Rounded `rounded-lg` (8px), crimson `#b83634` background (`hover` `#9a181d`), forced `text-inverted` (`#ffffff`) label, `min-h-11` (or `min-h-12` in `auth` layout).
+- **Primary Button (`UButton color="primary" variant="solid"`):** Rounded `rounded-lg` (8px), semantic primary fill and inverted label, `min-h-11` (or `min-h-12` in `auth` layout).
 - **Outline & Ghost Controls (`UButton color="neutral"`):** `variant="outline"` uses `bg-default` + `border-default`; icon triggers in top bars use `variant="ghost" square size="xl"`.
-- **Balance Hero Card:** `rounded-2xl bg-linear-to-br from-primary to-primary-600 p-3 text-inverted`. Houses month title, privacy eye toggle (`eye` / `eye-off`), 2-column divided `dl` for USD & KHR (`font-serif text-[1.75rem] tabular-nums`), and 3-column action row (`Send`, `Receive`, `Summary`).
-- **Room Shortcut Grid:** 3-column grid (`grid-cols-3 gap-3`) of `min-h-21 rounded-2xl bg-default` buttons with centered `size-10 rounded-xl bg-primary-50 text-primary` icon boxes.
+- **Balance Hero Card:** `rounded-2xl bg-linear-to-br from-primary-500 to-primary-600 p-3 text-white`. Houses month title, privacy eye toggle (`eye` / `eye-off`), 2-column divided `dl` for USD & KHR (`font-serif text-[1.75rem] tabular-nums`), and 3-column action row (`Send`, `Receive`, `Summary`).
+- **Room Shortcut Grid:** 3-column grid (`grid-cols-3 gap-3`) of `min-h-21 rounded-2xl bg-default` buttons with centered `size-10 rounded-xl text-primary` icon boxes with a crimson tint.
 - **Fullscreen Slideovers (`fullscreenSlideoverUi`):** Configured in `app/utils/fullscreen-ui.ts` with `divide-y-0`, `min-h-14 pl-14` header, left-aligned `size-11` back/close button (`i-lucide-chevron-left`), `text-2xl` title, `px-5 py-6` body, and `px-5 py-4` footer.
 - **Bottom Drawers (`ActionDrawer`, `RemoveModal`):** `UDrawer` constrained to `mx-auto max-w-xl`, `rounded-t-2xl` on confirmation drawers, `min-h-12` action rows with `divide-y divide-default`, error-tinted destructive items, and `pb-[max(1rem,env(safe-area-inset-bottom))]`.
 - **Role & Status Badges (`RoomRoleBadge`, `UBadge`):** `owner` uses `primary` + crown icon, `admin` uses `info` + shield-check, `member` uses `neutral` + user-round, and unjoined placeholders use `neutral` + `variant="outline"`.
@@ -381,7 +397,7 @@ Tracker builds on Nuxt UI's `--ui-radius: 0.25rem` (4px) scale, with `app/app.co
 
 ### Do
 
-- **Do** design light-mode-only interfaces using Nuxt UI semantic utilities (`bg-default`, `bg-muted`, `bg-elevated`, `text-highlighted`, `text-muted`, `border-default`).
+- **Do** design for light and dark using Nuxt UI semantic utilities (`bg-default`, `bg-muted`, `bg-elevated`, `text-highlighted`, `text-muted`, `border-default`).
 - **Do** keep `controlRadius = "rounded-lg"` (8px) for buttons, inputs, selects, and tabs as configured in `app/app.config.ts`.
 - **Do** keep USD and KHR ledgers, balances, and settlement transfers separate, formatting figures with `tabular-nums`.
 - **Do** route room sub-flows through `useRoomDashboard` (`?sheet=`) and `fullscreenSlideoverUi` (`max-w-xl` body) or bottom `UDrawer`s with safe-area padding.
@@ -390,8 +406,7 @@ Tracker builds on Nuxt UI's `--ui-radius: 0.25rem` (4px) scale, with `app/app.co
 
 ### Don'ts
 
-- **Don't** introduce dark-mode palettes, `dark:` utility overrides, or lime/green surface themes; `ui.colorMode` is intentionally `false`.
-- **Don't** place dark text on solid `bg-primary` (`#b83634`) or low-contrast white text on `bg-primary-50`; solid buttons must keep `text-inverted` (`#ffffff`).
+- **Don't** use colored structural surfaces. Use the zinc ramps and reserve crimson for actions, accents, and branded panels.
 - **Don't** add heavy diffused drop shadows (`shadow-xl`, `shadow-2xl`) to cards or list items; use 1px `border-default` containment.
 - **Don't** combine USD and KHR totals into a single converted balance in room ledgers or settlement plans.
 - **Don't** allow entry splits to sum to anything other than 100% (10,000 bps) or permit writes inside closed months.

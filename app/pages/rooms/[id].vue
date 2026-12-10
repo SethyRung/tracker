@@ -167,16 +167,16 @@ function balanceLabel(amount: number, currency: Currency) {
     </div>
 
     <div
-      class="space-y-4 rounded-b-[1.75rem] bg-linear-to-b from-default to-accented px-4 pt-4 pb-6 shadow-[0_4px_4px_-3px] shadow-(color:--ui-bg-inverted)/15"
+      class="space-y-4 rounded-b-[1.75rem] bg-linear-to-b from-default to-accented px-4 pt-4 pb-6 shadow-[0_4px_4px_-3px] shadow-(color:--ui-bg-inverted)/15 dark:to-muted dark:shadow-black/30"
     >
       <section
-        class="space-y-3 rounded-2xl bg-linear-to-br from-primary to-primary-600 p-3 text-inverted"
+        class="space-y-3 rounded-2xl bg-linear-to-br from-primary-500 to-primary-600 p-3 text-white"
       >
         <div class="flex items-center justify-between gap-2 px-1">
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <h2 class="text-sm font-semibold">{{ $t("dashboard.your_balance") }}</h2>
-            <p class="text-xs text-inverted/85">{{ monthLabel }}</p>
-            <span v-if="monthClosed" class="rounded bg-default/15 px-1.5 py-0.5 text-xs">
+            <p class="text-xs text-white/85">{{ monthLabel }}</p>
+            <span v-if="monthClosed" class="rounded bg-white/15 px-1.5 py-0.5 text-xs">
               {{ $t("common.closed") }}
             </span>
           </div>
@@ -187,18 +187,18 @@ function balanceLabel(amount: number, currency: Currency) {
             color="neutral"
             variant="ghost"
             square
-            class="size-11 shrink-0 justify-center text-inverted hover:bg-default/25 hover:text-inverted active:bg-default/25"
+            class="size-11 shrink-0 justify-center text-white hover:bg-white/25 hover:text-white active:bg-white/25"
             @click="balancesVisible = !balancesVisible"
           />
         </div>
 
-        <dl class="grid grid-cols-2 divide-x divide-default/25 px-1">
+        <dl class="grid grid-cols-2 divide-x divide-white/25 px-1">
           <div
             v-for="position in balances"
             :key="position.currency"
             class="min-w-0 first:pe-3 last:ps-3"
           >
-            <dt class="text-xs font-medium text-inverted/85">{{ position.currency }}</dt>
+            <dt class="text-xs font-medium text-white/85">{{ position.currency }}</dt>
             <dd
               class="font-serif text-[1.75rem] leading-tight font-semibold wrap-anywhere tabular-nums"
             >
@@ -222,7 +222,7 @@ function balanceLabel(amount: number, currency: Currency) {
             variant="ghost"
             size="sm"
             :ui="{
-              base: 'min-h-11 min-w-0 justify-start px-1 text-inverted hover:bg-default/15 hover:text-inverted active:bg-default/20 @max-3xs:flex-col @max-3xs:justify-center @xs:text-sm',
+              base: 'min-h-11 min-w-0 justify-start px-1 text-white hover:bg-white/15 hover:text-white active:bg-white/20 @max-3xs:flex-col @max-3xs:justify-center @xs:text-sm',
               leadingIcon: '@xs:size-5',
             }"
             @click="action.onClick"
@@ -239,14 +239,14 @@ function balanceLabel(amount: number, currency: Currency) {
           color="neutral"
           variant="ghost"
           :ui="{
-            base: 'min-h-21 min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted',
+            base: 'min-h-21 min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted dark:text-default dark:inset-ring dark:inset-ring-default',
             label: 'wrap-anywhere whitespace-normal',
           }"
           @click="shortcut.onClick"
         >
           <template #leading>
             <span
-              class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary"
+              class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary dark:bg-primary/10"
             >
               <UIcon :name="shortcut.icon" class="size-7" />
             </span>

@@ -32,7 +32,7 @@ const navItems: Array<NavigationMenuItem> = [
         to="/"
         class="flex items-center gap-3 font-serif text-2xl font-bold text-highlighted"
       >
-        <img src="/logo.svg" alt="" width="28" height="28" />
+        <img src="/logo.svg" alt="" width="28" height="28" class="dark:invert" />
         Tracker
       </NuxtLink>
     </template>
@@ -40,6 +40,8 @@ const navItems: Array<NavigationMenuItem> = [
     <UNavigationMenu :items="navItems" color="neutral" variant="link" />
 
     <template #right>
+      <AppearancePicker v-if="!loggedIn" />
+
       <UButton
         v-if="!loggedIn"
         to="/sign-in"

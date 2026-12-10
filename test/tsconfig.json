@@ -1,4 +1,7 @@
 {
   "extends": "../.nuxt/tsconfig.server.json",
+  "compilerOptions": {
+    "lib": ["esnext", "webworker", "dom", "dom.iterable"]
+  },
   "include": ["./**/*.ts", "../.nuxt/types/nitro-nuxt.d.ts", "../.nuxt/types/nitro.d.ts"]
 }

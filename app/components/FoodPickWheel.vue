@@ -29,20 +29,6 @@ const emit = defineEmits<{
 }>();
 
 const WHEEL_RADIUS = 400;
-const SLICE_PAINTS = [
-  "silver",
-  "white",
-  "blush",
-  "silver",
-  "blush",
-  "white",
-  "silver",
-  "white",
-  "blush",
-  "silver",
-  "blush",
-  "silver",
-] as const;
 const wheelId = useId();
 const BEZEL_DOTS = Array.from({ length: 12 }, (_, index) => {
   return polarToCartesian(index * 30, 429);
@@ -128,19 +114,23 @@ const slices = computed(() => {
     const relativeIndex = (index - (winner ?? 0) + total) % total;
     const landsOnLeft = (winner === null ? index + 0.5 : relativeIndex) >= total / 2;
     const labelAngle = total === 1 ? 90 : landsOnLeft ? 180 : 0;
-    const paint = SLICE_PAINTS[index % SLICE_PAINTS.length] ?? "white";
+    const red = index % 2 === 0;
     const isWinner = index === winner;
     const selected = props.phase === "completed" && isWinner;
     const labelRadius = isWinner ? 237 : 273;
-    const face = selected ? "red" : dish.disabled ? "disabled" : paint;
 
     return {
       ...dish,
       path: total > 1 ? slicePath(index, total) : "",
       transform: `rotate(${midAngle - 90}) translate(${labelRadius} 0) rotate(${labelAngle})`,
-      fill: face === "white" ? "white" : wheelUrl(face),
+      fill: dish.disabled
+        ? wheelUrl(red ? "disabled-red" : "disabled-white")
+        : red
+          ? "var(--color-primary-500)"
+          : "white",
       labelWidth: isWinner ? 232 : 254,
       fontSize: isWinner ? labelSize.value * 0.9 : labelSize.value,
+      red,
       selected,
     };
   });
@@ -382,14 +372,6 @@ onBeforeUnmount(() => {
         <stop stop-color="#f8f9f9" />
         <stop offset="1" stop-color="#eef0f0" />
       </linearGradient>
-      <linearGradient :id="`${wheelId}-silver`" x2="0%" y2="100%">
-        <stop stop-color="#f0f0f1" />
-        <stop offset="1" stop-color="#f8f8f8" />
-      </linearGradient>
-      <linearGradient :id="`${wheelId}-blush`" x2="0%" y2="100%">
-        <stop stop-color="#fcebe8" />
-        <stop offset="1" stop-color="#fff5f2" />
-      </linearGradient>
       <linearGradient :id="`${wheelId}-red`" x2="100%" y2="100%">
         <stop stop-color="#963229" />
         <stop offset="1" stop-color="#b44a3c" />
@@ -400,14 +382,20 @@ onBeforeUnmount(() => {
         <stop offset="1" stop-color="#d9dcdd" />
       </linearGradient>
       <pattern
-        :id="`${wheelId}-disabled`"
+        v-for="color in ['red', 'white']"
+        :id="`${wheelId}-disabled-${color}`"
+        :key="color"
         width="14"
         height="14"
         patternUnits="userSpaceOnUse"
         patternTransform="rotate(45)"
       >
-        <rect width="14" height="14" fill="#dee0e2" />
-        <rect width="2" height="14" fill="#bec2c6" />
+        <rect width="14" height="14" :class="color === 'red' ? 'fill-primary-500' : 'fill-white'" />
+        <rect
+          width="2"
+          height="14"
+          :class="color === 'red' ? 'fill-primary-800/70' : 'fill-primary-500/50'"
+        />
       </pattern>
       <filter :id="`${wheelId}-rim-shadow`" x="-10%" y="-10%" width="120%" height="125%">
         <feDropShadow dy="21" stdDeviation="18" flood-color="#202124" flood-opacity="0.24" />
@@ -453,13 +441,10 @@ onBeforeUnmount(() => {
             <div class="flex h-full items-center justify-center">
               <span
                 class="truncate leading-none"
-                :class="
-                  slice.selected
-                    ? 'font-semibold text-inverted'
-                    : slice.disabled
-                      ? 'font-medium text-toned line-through'
-                      : 'font-medium text-highlighted'
-                "
+                :class="[
+                  slice.red ? 'text-white' : 'text-primary-500',
+                  slice.selected ? 'font-semibold' : 'font-medium',
+                ]"
                 :style="{ fontSize: `${slice.fontSize}px` }"
               >
                 {{ slice.name }}

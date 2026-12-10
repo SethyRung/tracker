@@ -10,17 +10,20 @@ useHead({ htmlAttrs: { lang: locale } });
       <header class="mb-6 flex items-center justify-between gap-3">
         <NuxtLink
           to="/"
-          class="flex items-center gap-3 font-serif text-2xl font-bold text-highlighted"
+          class="flex items-center gap-2 font-serif text-2xl font-bold text-highlighted sm:gap-3"
         >
-          <img src="/logo.svg" alt="" width="28" height="28" />
+          <img src="/logo.svg" alt="" width="28" height="28" class="dark:invert" />
           Tracker
         </NuxtLink>
 
-        <LanguageSwitcher
-          icon="i-lucide-globe"
-          variant="outline"
-          class="min-h-11 px-3 font-semibold"
-        />
+        <div class="flex items-center gap-1.5">
+          <AppearancePicker />
+          <LanguageSwitcher
+            icon="i-lucide-globe"
+            variant="outline"
+            class="min-h-11 px-2.5 font-semibold"
+          />
+        </div>
       </header>
       <main>
         <UTheme
