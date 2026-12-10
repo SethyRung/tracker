@@ -15,7 +15,6 @@ const { t, locale } = useI18n();
 type NotificationTab = "all" | "bills" | "requests" | "room";
 
 const activeTab = ref<NotificationTab>("all");
-const markingAllRead = ref(false);
 
 const tabs = computed<Array<{ value: NotificationTab; label: string }>>(() => [
   { value: "all", label: t("common.all") },
@@ -142,24 +141,6 @@ function typeBadgeClass(type: string) {
   }
 }
 
-async function markAllRead() {
-  if (markingAllRead.value || !(props.inbox?.unreadCount ?? 0)) {
-    return;
-  }
-  markingAllRead.value = true;
-  try {
-    await $fetch("/api/notifications/read", {
-      method: "POST",
-      body: { action: "all" },
-    });
-    emit("updated");
-  } catch {
-    // Keep UI state unchanged if read sync fails.
-  } finally {
-    markingAllRead.value = false;
-  }
-}
-
 function formatTime(iso: string) {
   return toDayJS(iso).tz(PHNOM_PENH_TZ).locale(locale.value).format("h:mm A");
 }
@@ -196,30 +177,16 @@ async function openNotification(item: (typeof items.value)[number]) {
     }"
   >
     <template #body>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <UTabs
-          v-model="activeTab"
-          :items="tabs"
-          :content="false"
-          class="min-w-0 flex-1"
-          :ui="{
-            list: 'rounded-full bg-default p-1 shadow-xs ring-1 ring-default/60',
-            indicator: 'rounded-full',
-            trigger: 'rounded-full',
-          }"
-        />
-
-        <UButton
-          v-if="(inbox?.unreadCount ?? 0) > 0"
-          :label="$t('notifications.mark_all_read')"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :loading="markingAllRead"
-          class="shrink-0"
-          @click="markAllRead"
-        />
-      </div>
+      <UTabs
+        v-model="activeTab"
+        :items="tabs"
+        :content="false"
+        :ui="{
+          list: 'rounded-full bg-default p-1 shadow-xs ring-1 ring-default/60',
+          indicator: 'rounded-full',
+          trigger: 'rounded-full',
+        }"
+      />
 
       <UAlert
         v-if="loadFailed"
