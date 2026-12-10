@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -71,6 +72,18 @@ export const roomMemberships = pgTable(
     ),
   ],
 );
+
+export const roomMemberKhqrs = pgTable("room_member_khqrs", {
+  membershipId: text("membership_id")
+    .primaryKey()
+    .references(() => roomMemberships.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(),
+  image: customType<{ data: Buffer; driverData: Uint8Array | string }>({
+    dataType: () => "bytea",
+    fromDriver: (image) =>
+      typeof image === "string" ? Buffer.from(image.slice(2), "hex") : Buffer.from(image),
+  })("image").notNull(),
+});
 
 export const memberMerges = pgTable("member_merges", {
   id: text("id").primaryKey(),
