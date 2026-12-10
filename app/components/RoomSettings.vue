@@ -244,14 +244,13 @@ async function leaveRoom(close: () => void) {
 </script>
 
 <template>
-  <UModal
+  <USlideover
     v-model:open="open"
     :title="$t('common.room_settings')"
-    fullscreen
     :dismissible="!submitting"
     close-icon="i-lucide-chevron-left"
     :close="{ disabled: submitting }"
-    :ui="fullscreenModalUi"
+    :ui="fullscreenSlideoverUi"
   >
     <template #body>
       <div class="mx-auto w-full max-w-xl space-y-5">
@@ -549,5 +548,5 @@ async function leaveRoom(close: () => void) {
         class="mx-auto min-h-12 max-w-xl"
       />
     </template>
-  </UModal>
+  </USlideover>
 </template>

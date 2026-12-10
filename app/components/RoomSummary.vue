@@ -280,12 +280,11 @@ watch(
 </script>
 
 <template>
-  <UModal
+  <USlideover
     v-model:open="open"
     :title="$t('common.summary')"
-    fullscreen
     close-icon="i-lucide-chevron-left"
-    :ui="fullscreenModalUi"
+    :ui="fullscreenSlideoverUi"
   >
     <template #body>
       <div class="mx-auto w-full max-w-xl space-y-4">
@@ -608,5 +607,5 @@ watch(
         @click="runMonthAction('reopen')"
       />
     </template>
-  </UModal>
+  </USlideover>
 </template>

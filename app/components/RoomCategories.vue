@@ -155,12 +155,11 @@ async function removeCategory(close: () => void) {
 </script>
 
 <template>
-  <UModal
+  <USlideover
     v-model:open="open"
     :title="$t('common.categories')"
-    fullscreen
-    closeIcon="i-lucide-chevron-left"
-    :ui="fullscreenModalUi"
+    close-icon="i-lucide-chevron-left"
+    :ui="fullscreenSlideoverUi"
   >
     <slot></slot>
 
@@ -300,5 +299,5 @@ async function removeCategory(close: () => void) {
         @click="showForm()"
       />
     </template>
-  </UModal>
+  </USlideover>
 </template>

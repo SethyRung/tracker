@@ -489,14 +489,13 @@ async function resetToTemplate() {
 </script>
 
 <template>
-  <UModal
+  <USlideover
     v-model:open="open"
     :title="title"
-    fullscreen
     :dismissible="!submitting"
     close-icon="i-lucide-chevron-left"
     :close="{ disabled: submitting }"
-    :ui="fullscreenModalUi"
+    :ui="fullscreenSlideoverUi"
   >
     <slot />
 
@@ -761,5 +760,5 @@ async function resetToTemplate() {
         class="mx-auto min-h-12 max-w-xl"
       />
     </template>
-  </UModal>
+  </USlideover>
 </template>

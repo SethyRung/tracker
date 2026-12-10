@@ -732,12 +732,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <UModal
+  <USlideover
     v-model:open="open"
     :title="$t('common.ledger')"
-    fullscreen
     close-icon="i-lucide-chevron-left"
-    :ui="fullscreenModalUi"
+    :ui="fullscreenSlideoverUi"
   >
     <template #actions>
       <UButton
@@ -1305,5 +1304,5 @@ onBeforeUnmount(() => {
         @click="addBill"
       />
     </template>
-  </UModal>
+  </USlideover>
 </template>
