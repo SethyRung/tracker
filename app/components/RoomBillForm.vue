@@ -35,6 +35,7 @@ interface RoomBillFormProps {
   entry?: Entry | null;
   loading?: boolean;
   loadError?: boolean;
+  onRetryLoad?: () => void | Promise<void>;
   monthClosed?: boolean;
 }
 
@@ -370,11 +371,13 @@ watch(
         actions: [
           {
             label: t("common.try_again"),
-            onClick: async () => {
-              emit("refresh");
-              await nextTick();
-              open.value = true;
-            },
+            onClick:
+              props.onRetryLoad ??
+              (async () => {
+                emit("refresh");
+                await nextTick();
+                open.value = true;
+              }),
           },
         ],
       });

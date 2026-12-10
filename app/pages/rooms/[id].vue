@@ -11,38 +11,25 @@ const route = useRoute();
 const { t, locale } = useI18n();
 const { user } = useUserSession();
 
-const roomId = computed(() => String(route.params.id));
 const name = computed(() => user.value?.name?.trim() || t("common.account"));
+const roomId = computed(() => String(route.params.id));
+
+const balancesVisible = ref(false);
 
 const {
   room,
-  currentMonthKey,
   monthLabel,
   greetingKey,
   overview,
   overviewStatus,
-  refreshOverview,
   monthClosed,
-  viewerMembership,
   viewerMembershipId,
-  blockedCategoryIds,
-  notificationInbox,
-  notificationsStatus,
-  refreshNotifications,
+  roomShortcuts,
+  balanceActions,
+  openOverlay,
+  dashboardOverlay,
   unreadCount,
 } = useRoomDashboard(roomId);
-
-const balancesVisible = ref(false);
-const categoriesOpen = ref(false);
-const membersOpen = ref(false);
-const ledgerOpen = ref(false);
-const summaryOpen = ref(false);
-const settingsOpen = ref(false);
-const accountOpen = ref(false);
-const addBillOpen = ref(false);
-const foodPickOpen = ref(false);
-const notificationsOpen = ref(false);
-const editCategoryId = ref<string | null>(null);
 
 const { promptOnce } = useOneSignal();
 onMounted(() => {
@@ -50,70 +37,6 @@ onMounted(() => {
     void promptOnce(user.value.id);
   }
 });
-
-const roomShortcuts = [
-  { icon: "i-lucide-layout-grid", label: "rooms.all_rooms", to: "/rooms" },
-  {
-    icon: "i-lucide-tag",
-    label: "common.categories",
-    onClick: () => {
-      categoriesOpen.value = true;
-    },
-  },
-  {
-    icon: "i-lucide-users",
-    label: "common.members",
-    onClick: () => {
-      membersOpen.value = true;
-    },
-  },
-  {
-    icon: "i-lucide-plus",
-    label: "common.add_bill",
-    onClick: () => {
-      addBillOpen.value = true;
-    },
-  },
-  {
-    icon: "i-lucide-receipt-text",
-    label: "common.ledger",
-    onClick: () => {
-      ledgerOpen.value = true;
-    },
-  },
-  {
-    icon: "i-lucide-settings-2",
-    label: "common.room_settings",
-    onClick: () => {
-      settingsOpen.value = true;
-    },
-  },
-];
-
-const balanceActions = [
-  {
-    icon: "i-lucide-arrow-up-right",
-    label: "dashboard.send",
-    disabled: true,
-  },
-  {
-    icon: "i-lucide-arrow-down-left",
-    label: "dashboard.receive",
-    disabled: true,
-  },
-  {
-    icon: "i-lucide-chart-no-axes-column",
-    label: "common.summary",
-    onClick: () => {
-      summaryOpen.value = true;
-    },
-  },
-];
-
-const shortcutButtonUi = {
-  base: "min-h-[5.25rem] min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted",
-  label: "wrap-anywhere whitespace-normal",
-};
 
 const balances = computed(() => {
   const settlement = overview.value?.settlement;
@@ -184,25 +107,9 @@ const recentActivities = computed(() => {
   });
 });
 
-function openNotifications() {
-  notificationsOpen.value = true;
-  void refreshNotifications();
-}
-
 function formatCurrency(amount: number, currency: Currency) {
   const formatted = formatMoney({ amount_minor: Math.abs(amount), currency }).replace(/\.00$/, "");
   return `${formatted[0]} ${formatted.slice(1)}`;
-}
-
-function openCategoryTemplate(categoryId: string | null) {
-  ledgerOpen.value = false;
-  editCategoryId.value = categoryId;
-  categoriesOpen.value = true;
-}
-
-function openMembersFromSettings() {
-  settingsOpen.value = false;
-  membersOpen.value = true;
 }
 
 function balanceLabel(amount: number, currency: Currency) {
@@ -228,11 +135,11 @@ function balanceLabel(amount: number, currency: Currency) {
           <UButton
             icon="i-lucide-bell"
             :aria-label="$t('notifications.title')"
-            @click="openNotifications"
+            @click="openOverlay('notifications')"
           />
         </UChip>
 
-        <UButton v-if="room" icon="i-lucide-settings" @click="accountOpen = true" />
+        <UButton v-if="room" icon="i-lucide-settings" @click="openOverlay('account')" />
       </UTheme>
     </div>
 
@@ -240,7 +147,7 @@ function balanceLabel(amount: number, currency: Currency) {
       <button
         type="button"
         class="flex h-14 w-fit max-w-full items-center gap-3 rounded-lg text-start"
-        @click="accountOpen = true"
+        @click="openOverlay('account')"
       >
         <UAvatar
           icon="i-lucide-user-round"
@@ -331,7 +238,10 @@ function balanceLabel(amount: number, currency: Currency) {
           :to="shortcut.to"
           color="neutral"
           variant="ghost"
-          :ui="shortcutButtonUi"
+          :ui="{
+            base: 'min-h-21 min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted',
+            label: 'wrap-anywhere whitespace-normal',
+          }"
           @click="shortcut.onClick"
         >
           <template #leading>
@@ -361,7 +271,7 @@ function balanceLabel(amount: number, currency: Currency) {
             icon="i-lucide-utensils"
             :label="$t('common.food_picker')"
             :disabled="!room"
-            @click="foodPickOpen = true"
+            @click="openOverlay('foodPick')"
           />
           <UButton icon="i-lucide-bell" :label="$t('dashboard.bill_reminders')" disabled />
           <UButton icon="i-lucide-star" :label="$t('dashboard.favorite_bills')" disabled />
@@ -382,7 +292,7 @@ function balanceLabel(amount: number, currency: Currency) {
           trailing-icon="i-lucide-chevron-right"
           :label="$t('dashboard.view_all')"
           class="min-h-11 shrink-0 px-0 text-toned hover:text-highlighted"
-          @click="ledgerOpen = true"
+          @click="openOverlay('ledger')"
         />
       </div>
 
@@ -461,86 +371,11 @@ function balanceLabel(amount: number, currency: Currency) {
       </div>
     </section>
 
-    <RoomCategories
-      :key="roomId"
-      v-model:open="categoriesOpen"
-      v-model:edit-category-id="editCategoryId"
-      :room-id="roomId"
-      :month-label="monthLabel"
-      :entries="overview?.entries"
-      :members="overview?.members"
-      :is-admin="canAdministerRoom(room?.role)"
-      @refresh="refreshOverview()"
-    />
-
-    <RoomMembers
-      v-if="room"
-      :key="roomId"
-      v-model:open="membersOpen"
-      :room="room"
-      :month-label="monthLabel"
-      :settlement="overview?.settlement"
-      @refresh="refreshOverview()"
-    />
-
-    <RoomLedger
-      v-if="room"
-      :key="roomId"
-      v-model:open="ledgerOpen"
-      :room="room"
-      @refresh="refreshOverview()"
-      @edit-template="openCategoryTemplate"
-    />
-
-    <RoomBillForm
-      v-if="room"
-      :key="`add-bill-${roomId}`"
-      v-model:open="addBillOpen"
-      :room-id="roomId"
-      :members="overview?.members ?? []"
-      :categories="overview?.categories ?? []"
-      :blocked-category-ids="blockedCategoryIds"
-      :blocked-category-month="currentMonthKey"
-      :loading="overviewStatus === 'idle' || overviewStatus === 'pending'"
-      :load-error="overviewStatus === 'error' || (overviewStatus === 'success' && !overview)"
-      :month-closed="monthClosed"
-      @refresh="refreshOverview()"
-    />
-
-    <RoomSummary
-      v-if="room"
-      :key="roomId"
-      v-model:open="summaryOpen"
-      :room="room"
-      @refresh="refreshOverview()"
-    />
-
-    <RoomSettings
-      v-if="room"
-      :key="roomId"
-      v-model:open="settingsOpen"
-      :room="room"
-      :membership="viewerMembership"
-      @refresh="refreshOverview()"
-      @manage-members="openMembersFromSettings"
-    />
-
-    <AccountSettings v-model:open="accountOpen" @refresh="refreshOverview()" />
-
-    <RoomFoodPick
-      v-if="room"
-      :key="`food-pick-${roomId}`"
-      v-model:open="foodPickOpen"
-      :room-id="roomId"
-      :is-admin="canAdministerRoom(room.role)"
-    />
-
-    <Notifications
-      v-model:open="notificationsOpen"
-      :room-id="roomId"
-      :inbox="notificationInbox"
-      :status="notificationsStatus"
-      @updated="refreshNotifications({ dedupe: 'cancel' })"
+    <component
+      v-if="dashboardOverlay"
+      :is="dashboardOverlay.component"
+      :key="dashboardOverlay.key"
+      v-bind="dashboardOverlay.props"
     />
   </div>
 </template>

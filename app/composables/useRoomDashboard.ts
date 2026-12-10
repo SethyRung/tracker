@@ -1,3 +1,35 @@
+import {
+  AccountSettings,
+  Notifications,
+  RoomBillForm,
+  RoomCategories,
+  RoomFoodPick,
+  RoomLedger,
+  RoomMembers,
+  RoomSettings,
+  RoomSummary,
+} from "#components";
+import type { Component, ComponentInstance } from "vue";
+
+type DashboardOverlayName =
+  | "categories"
+  | "members"
+  | "ledger"
+  | "summary"
+  | "settings"
+  | "account"
+  | "addBill"
+  | "foodPick"
+  | "notifications";
+
+function createOverlay<OverlayComponent extends Component>(
+  component: OverlayComponent,
+  key: string,
+  props: ComponentInstance<NoInfer<OverlayComponent>>["$props"],
+) {
+  return { component, key, props };
+}
+
 function getGreetingKey(hour: number) {
   if (hour < 12) {
     return "dashboard.good_morning";
@@ -43,6 +75,9 @@ export function useRoomDashboard(roomId: Ref<string>) {
     ),
   );
 
+  const mountedOverlay = ref<{ name: DashboardOverlayName; open: boolean } | null>(null);
+  const categoryIdToEdit = ref<string | null>(null);
+
   const {
     data: notificationsResponse,
     status: notificationsStatus,
@@ -54,21 +89,208 @@ export function useRoomDashboard(roomId: Ref<string>) {
   );
   const unreadCount = computed(() => notificationInbox.value?.unreadCount ?? 0);
 
+  const roomShortcuts = [
+    { icon: "i-lucide-layout-grid", label: "rooms.all_rooms", to: "/rooms" },
+    {
+      icon: "i-lucide-tag",
+      label: "common.categories",
+      onClick: () => openOverlay("categories"),
+    },
+    {
+      icon: "i-lucide-users",
+      label: "common.members",
+      onClick: () => openOverlay("members"),
+    },
+    {
+      icon: "i-lucide-plus",
+      label: "common.add_bill",
+      onClick: () => openOverlay("addBill"),
+    },
+    {
+      icon: "i-lucide-receipt-text",
+      label: "common.ledger",
+      onClick: () => openOverlay("ledger"),
+    },
+    {
+      icon: "i-lucide-settings-2",
+      label: "common.room_settings",
+      onClick: () => openOverlay("settings"),
+    },
+  ];
+
+  const balanceActions = [
+    {
+      icon: "i-lucide-arrow-up-right",
+      label: "dashboard.send",
+      disabled: true,
+    },
+    {
+      icon: "i-lucide-arrow-down-left",
+      label: "dashboard.receive",
+      disabled: true,
+    },
+    {
+      icon: "i-lucide-chart-no-axes-column",
+      label: "common.summary",
+      onClick: () => openOverlay("summary"),
+    },
+  ];
+
+  function openOverlay(overlayName: DashboardOverlayName) {
+    mountedOverlay.value = { name: overlayName, open: true };
+    if (overlayName === "notifications") {
+      void refreshNotifications();
+    }
+  }
+
+  function openCategoryTemplate(categoryId: string | null) {
+    categoryIdToEdit.value = categoryId;
+    openOverlay("categories");
+  }
+
+  function setOverlayOpen(overlayName: DashboardOverlayName, isOpen: boolean) {
+    if (isOpen) {
+      openOverlay(overlayName);
+    } else if (mountedOverlay.value?.name === overlayName) {
+      // Keep the component mounted while its close transition runs.
+      mountedOverlay.value.open = false;
+    }
+  }
+
+  function overlayBindings(overlayName: DashboardOverlayName) {
+    return {
+      open: mountedOverlay.value?.name === overlayName && mountedOverlay.value.open,
+      "onUpdate:open": (isOpen) => setOverlayOpen(overlayName, isOpen),
+    } satisfies {
+      open: boolean;
+      "onUpdate:open": (open: boolean) => void;
+    };
+  }
+
+  const dashboardOverlay = computed(() => {
+    const overlayName = mountedOverlay.value?.name;
+    if (!overlayName) {
+      return;
+    }
+
+    const currentRoomId = roomId.value;
+    const currentRoom = room.value;
+    const roomOverview = overview.value;
+    const onRefresh = refreshOverview;
+
+    switch (overlayName) {
+      case "categories":
+        return createOverlay(RoomCategories, `categories-${currentRoomId}`, {
+          ...overlayBindings("categories"),
+          roomId: currentRoomId,
+          monthLabel: monthLabel.value,
+          entries: roomOverview?.entries,
+          members: roomOverview?.members,
+          isAdmin: canAdministerRoom(currentRoom?.role),
+          editCategoryId: categoryIdToEdit.value,
+          "onUpdate:editCategoryId": (categoryId: string | null) => {
+            categoryIdToEdit.value = categoryId;
+          },
+          onRefresh,
+        });
+      case "account":
+        return createOverlay(AccountSettings, "account", {
+          ...overlayBindings("account"),
+          onRefresh,
+        });
+      case "notifications":
+        return createOverlay(Notifications, "notifications", {
+          ...overlayBindings("notifications"),
+          roomId: currentRoomId,
+          inbox: notificationInbox.value,
+          status: notificationsStatus.value,
+          onUpdated: () => refreshNotifications({ dedupe: "cancel" }),
+        });
+      case "members":
+      case "ledger":
+      case "addBill":
+      case "summary":
+      case "settings":
+      case "foodPick":
+        if (!currentRoom) {
+          return;
+        }
+        break;
+    }
+
+    switch (overlayName) {
+      case "members":
+        return createOverlay(RoomMembers, `members-${currentRoomId}`, {
+          ...overlayBindings("members"),
+          room: currentRoom,
+          monthLabel: monthLabel.value,
+          settlement: roomOverview?.settlement,
+          onRefresh,
+        });
+      case "ledger":
+        return createOverlay(RoomLedger, `ledger-${currentRoomId}`, {
+          ...overlayBindings("ledger"),
+          room: currentRoom,
+          onRefresh,
+          onEditTemplate: openCategoryTemplate,
+        });
+      case "addBill":
+        return createOverlay(RoomBillForm, `add-bill-${currentRoomId}`, {
+          ...overlayBindings("addBill"),
+          roomId: currentRoomId,
+          members: roomOverview?.members ?? [],
+          categories: roomOverview?.categories ?? [],
+          blockedCategoryIds: blockedCategoryIds.value,
+          blockedCategoryMonth: currentMonthKey,
+          loading: overviewStatus.value === "idle" || overviewStatus.value === "pending",
+          loadError:
+            overviewStatus.value === "error" ||
+            (overviewStatus.value === "success" && !roomOverview),
+          monthClosed: monthClosed.value,
+          onRefresh,
+          onRetryLoad: async () => {
+            if (roomId.value === currentRoomId) {
+              void refreshOverview();
+              await nextTick();
+              openOverlay("addBill");
+            }
+          },
+        });
+      case "summary":
+        return createOverlay(RoomSummary, `summary-${currentRoomId}`, {
+          ...overlayBindings("summary"),
+          room: currentRoom,
+          onRefresh,
+        });
+      case "settings":
+        return createOverlay(RoomSettings, `settings-${currentRoomId}`, {
+          ...overlayBindings("settings"),
+          room: currentRoom,
+          membership: viewerMembership.value,
+          onRefresh,
+          onManageMembers: () => openOverlay("members"),
+        });
+      case "foodPick":
+        return createOverlay(RoomFoodPick, `food-pick-${currentRoomId}`, {
+          ...overlayBindings("foodPick"),
+          roomId: currentRoomId,
+          isAdmin: canAdministerRoom(currentRoom.role),
+        });
+    }
+  });
+
   return {
     room,
-    currentMonthKey,
     monthLabel,
     greetingKey,
     overview,
     overviewStatus,
-    refreshOverview,
     monthClosed,
-    viewerMembership,
     viewerMembershipId,
-    blockedCategoryIds,
-    notificationInbox,
-    notificationsStatus,
-    refreshNotifications,
+    roomShortcuts,
+    balanceActions,
+    openOverlay,
+    dashboardOverlay,
     unreadCount,
   };
 }

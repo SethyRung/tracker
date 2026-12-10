@@ -246,7 +246,7 @@ function handleVisibilityChange() {
   }
 }
 
-watch(open, (isOpen) => {
+watchImmediate(open, (isOpen) => {
   if (isOpen) {
     void loadState();
     connectEvents();

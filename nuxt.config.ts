@@ -68,7 +68,14 @@ export default defineNuxtConfig({
   },
 
   icon: {
-    clientBundle: { scan: true },
+    clientBundle: {
+      scan: {
+        globInclude: [
+          "**/*.{vue,jsx,tsx,md,mdc,mdx,yml,yaml}",
+          "app/composables/useRoomDashboard.ts",
+        ],
+      },
+    },
   },
 
   fonts: {

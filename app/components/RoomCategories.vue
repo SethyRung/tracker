@@ -106,16 +106,20 @@ watch(
   { immediate: true },
 );
 
-watch([open, categories, editCategoryId], ([shown, list, id]) => {
-  if (!shown || !id || !list) {
-    return;
-  }
-  const match = list.find((category) => category.id === id);
-  editCategoryId.value = null;
-  if (match) {
-    showForm(match);
-  }
-});
+watch(
+  [open, categories, editCategoryId],
+  ([shown, list, id]) => {
+    if (!shown || !id || !list) {
+      return;
+    }
+    const match = list.find((category) => category.id === id);
+    editCategoryId.value = null;
+    if (match) {
+      showForm(match);
+    }
+  },
+  { immediate: true },
+);
 
 function showForm(category: Category | null = null) {
   editing.value = category;
