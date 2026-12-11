@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { gsap } from "gsap";
 import { CURRENCIES } from "#shared/types/money";
 
 useHead({ title: "Home · Tracker" });
@@ -15,6 +16,10 @@ const name = computed(() => user.value?.name?.trim() || t("common.account"));
 const roomId = computed(() => String(route.params.id));
 
 const balancesVisible = ref(false);
+const dashboard = useTemplateRef("dashboard");
+const balanceFigures = useTemplateRef("balanceFigures");
+const reducedMotion = usePreferredReducedMotion();
+let dashboardMotion: gsap.MatchMedia | undefined;
 
 const {
   room,
@@ -36,7 +41,43 @@ onMounted(() => {
   if (user.value?.id) {
     void promptOnce(user.value.id);
   }
+
+  if (dashboard.value && !route.query.sheet) {
+    dashboardMotion = gsap.matchMedia(dashboard.value);
+    dashboardMotion.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.from("[data-dashboard-enter]", {
+        y: 10,
+        opacity: 0.65,
+        duration: 0.3,
+        ease: "power2.out",
+        stagger: 0.045,
+        clearProps: "opacity,transform",
+      });
+    });
+  }
 });
+
+onBeforeUnmount(() => dashboardMotion?.revert());
+
+watch(
+  [balancesVisible, reducedMotion],
+  ([visible, motion], _, onCleanup) => {
+    if (!visible || motion === "reduce" || !balanceFigures.value) {
+      return;
+    }
+
+    const tween = gsap.from(balanceFigures.value.querySelectorAll("dd"), {
+      y: 5,
+      opacity: 0.45,
+      duration: 0.22,
+      ease: "power2.out",
+      stagger: 0.03,
+      clearProps: "opacity,transform",
+    });
+    onCleanup(() => tween.revert());
+  },
+  { flush: "post" },
+);
 
 const balances = computed(() => {
   const settlement = overview.value?.settlement;
@@ -119,8 +160,10 @@ function balanceLabel(amount: number, currency: Currency) {
 </script>
 
 <template>
-  <div class="relative h-screen overflow-y-auto">
-    <div class="sticky top-0 z-10 flex h-16 items-center justify-end gap-1 bg-default px-4">
+  <div ref="dashboard" class="relative h-screen overflow-y-auto">
+    <div
+      class="sticky top-0 z-10 flex h-16 items-center justify-end gap-1 bg-default/90 px-4 backdrop-blur-md"
+    >
       <UTheme
         :props="{
           button: {
@@ -170,7 +213,8 @@ function balanceLabel(amount: number, currency: Currency) {
       class="space-y-4 rounded-b-[1.75rem] bg-linear-to-b from-default to-accented px-4 pt-4 pb-6 shadow-[0_4px_4px_-3px] shadow-(color:--ui-bg-inverted)/15 dark:to-muted dark:shadow-black/30"
     >
       <section
-        class="space-y-3 rounded-2xl bg-linear-to-br from-primary-500 to-primary-600 p-3 text-white"
+        data-dashboard-enter
+        class="space-y-3 rounded-2xl bg-linear-to-br from-primary-500 to-primary-600 p-3 text-white inset-ring inset-ring-white/15"
       >
         <div class="flex items-center justify-between gap-2 px-1">
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -184,15 +228,17 @@ function balanceLabel(amount: number, currency: Currency) {
           <UButton
             :icon="balancesVisible ? 'i-lucide-eye' : 'i-lucide-eye-off'"
             :disabled="!overview"
+            :aria-label="$t('dashboard.your_balance')"
+            :aria-pressed="balancesVisible"
             color="neutral"
             variant="ghost"
             square
-            class="size-11 shrink-0 justify-center text-white hover:bg-white/25 hover:text-white active:bg-white/25"
+            class="size-11 shrink-0 justify-center rounded-full bg-white/10 text-white hover:bg-white/25 hover:text-white active:bg-white/25"
             @click="balancesVisible = !balancesVisible"
           />
         </div>
 
-        <dl class="grid grid-cols-2 divide-x divide-white/25 px-1">
+        <dl ref="balanceFigures" class="grid grid-cols-2 divide-x divide-white/25 px-1">
           <div
             v-for="position in balances"
             :key="position.currency"
@@ -230,7 +276,7 @@ function balanceLabel(amount: number, currency: Currency) {
         </div>
       </section>
 
-      <section class="grid grid-cols-3 gap-3">
+      <section data-dashboard-enter class="grid grid-cols-3 gap-3">
         <UButton
           v-for="shortcut in roomShortcuts"
           :key="shortcut.label"
@@ -239,7 +285,7 @@ function balanceLabel(amount: number, currency: Currency) {
           color="neutral"
           variant="ghost"
           :ui="{
-            base: 'min-h-21 min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted dark:text-default dark:inset-ring dark:inset-ring-default',
+            base: 'min-h-21 min-w-0 flex-col justify-center gap-1 rounded-2xl bg-default bg-[radial-gradient(circle,var(--ui-border)_0.45px,transparent_0.65px)] bg-size-[3px_3px] px-1.5 py-2 text-center font-semibold text-toned hover:bg-muted active:bg-elevated motion-safe:transition motion-safe:active:scale-[0.97] dark:text-default dark:inset-ring dark:inset-ring-default',
             label: 'wrap-anywhere whitespace-normal',
           }"
           @click="shortcut.onClick"
@@ -263,7 +309,7 @@ function balanceLabel(amount: number, currency: Currency) {
               color: 'neutral',
               variant: 'ghost',
               class:
-                'min-h-11 shrink-0 snap-start rounded-full bg-default px-4 text-toned hover:bg-muted',
+                'min-h-11 shrink-0 snap-start rounded-full bg-default px-4 text-toned hover:bg-muted active:bg-elevated',
             },
           }"
         >
@@ -289,7 +335,7 @@ function balanceLabel(amount: number, currency: Currency) {
       </div>
     </div>
 
-    <section class="space-y-3 px-4 pt-6 pb-8">
+    <section data-dashboard-enter class="space-y-3 px-4 pt-6 pb-8">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-lg font-bold tracking-tight text-highlighted">
           {{ $t("dashboard.recent_activity") }}
