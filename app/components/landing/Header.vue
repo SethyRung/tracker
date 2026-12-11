@@ -40,7 +40,7 @@ const navItems: Array<NavigationMenuItem> = [
     <UNavigationMenu :items="navItems" color="neutral" variant="link" />
 
     <template #right>
-      <AppearancePicker v-if="!loggedIn" />
+      <UColorModeButton />
 
       <UButton
         v-if="!loggedIn"
