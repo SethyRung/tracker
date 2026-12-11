@@ -31,7 +31,6 @@ const {
 } = usePwaInstall();
 const revokeSessions = useAuthClientAction((client) => client.revokeSessions);
 const toast = useToast();
-const profileFormId = useId();
 const fileInput = useTemplateRef("fileInput");
 const heroEl = useTemplateRef("heroEl");
 const menuScrollEl = useTemplateRef("menuScrollEl");
@@ -557,7 +556,7 @@ async function signOutAllDevices() {
 <template>
   <USlideover
     v-model:open="open"
-    :title="modalTitle"
+    :title="$t('common.account')"
     :dismissible="!busy"
     side="left"
     :ui="{ content: 'divide-y-0 p-0' }"
@@ -803,26 +802,23 @@ async function signOutAllDevices() {
         </div>
       </div>
 
-      <div v-else class="flex h-full flex-col overflow-hidden bg-elevated">
-        <header class="shrink-0 border-b border-default bg-default">
-          <div class="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
-            <UButton
-              icon="i-lucide-chevron-left"
-              color="neutral"
-              variant="ghost"
-              size="lg"
-              square
-              class="size-11 justify-center"
-              :disabled="busy"
-              @click="view = 'menu'"
-            />
-            <h1 class="truncate text-xl font-bold text-highlighted">
-              {{ modalTitle }}
-            </h1>
-          </div>
-        </header>
-
-        <div class="flex-1 overflow-y-auto px-5 py-5">
+      <USlideover
+        :open="open && view !== 'menu'"
+        :title="modalTitle"
+        :dismissible="!busy"
+        close-icon="i-lucide-chevron-left"
+        :close="{ disabled: busy }"
+        :ui="{
+          ...fullscreenSlideoverUi,
+          content: `${fullscreenSlideoverUi.content} sm:max-w-none`,
+        }"
+        @update:open="
+          (shown) => {
+            if (!shown) view = 'menu';
+          }
+        "
+      >
+        <template #body>
           <div class="mx-auto w-full max-w-xl space-y-6">
             <template v-if="view === 'profile'">
               <UAlert
@@ -904,7 +900,6 @@ async function signOutAllDevices() {
                 </div>
 
                 <UForm
-                  :id="profileFormId"
                   :schema="profileSchema"
                   :state="profileState"
                   class="space-y-6"
@@ -1000,6 +995,16 @@ async function signOutAllDevices() {
                       </div>
                     </div>
                   </section>
+
+                  <UButton
+                    v-if="profileDirty"
+                    type="submit"
+                    :label="$t('common.save')"
+                    size="lg"
+                    block
+                    :loading="interaction.savingProfile"
+                    class="min-h-12"
+                  />
                 </UForm>
               </template>
             </template>
@@ -1209,24 +1214,8 @@ async function signOutAllDevices() {
               </div>
             </template>
           </div>
-        </div>
-
-        <footer
-          v-if="view === 'profile' && account"
-          class="shrink-0 border-t border-default bg-default px-5 py-4"
-        >
-          <UButton
-            type="submit"
-            :form="profileFormId"
-            :label="$t('common.save')"
-            size="lg"
-            block
-            :loading="interaction.savingProfile"
-            :disabled="!profileDirty"
-            class="mx-auto min-h-12 max-w-xl"
-          />
-        </footer>
-      </div>
+        </template>
+      </USlideover>
 
       <UDrawer
         v-model:open="languageDrawerOpen"
