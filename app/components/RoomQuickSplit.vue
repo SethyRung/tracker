@@ -149,18 +149,6 @@ const primaryTarget = computed(() => {
   return null;
 });
 
-const secondaryTarget = computed(() => {
-  if (
-    !props.room.usdEnabled ||
-    !props.room.khrEnabled ||
-    !primaryTarget.value ||
-    split.value.convertedTotal.amountMinor <= 0
-  ) {
-    return null;
-  }
-  return split.value.convertedTotal;
-});
-
 const primaryTotalLabel = computed(() =>
   formatMoney({ amount_minor: split.value.totalMinor, currency: draft.value.currency }),
 );
@@ -338,40 +326,12 @@ function logAsBill(target: { currency: Currency; amountMinor: number }) {
             <UButton
               v-if="primaryTarget"
               icon="i-lucide-plus"
-              :label="
-                $t('quick_split.log_bill_in', {
-                  currency: primaryTarget.currency,
-                  amount: formatMoney({
-                    amount_minor: primaryTarget.amountMinor,
-                    currency: primaryTarget.currency,
-                  }),
-                })
-              "
+              :label="$t('quick_split.log_as_bill')"
               size="lg"
               block
               :disabled="primaryTarget.amountMinor <= 0 || monthClosed"
               class="min-h-11"
               @click="logAsBill(primaryTarget)"
-            />
-
-            <UButton
-              v-if="secondaryTarget"
-              :label="
-                $t('quick_split.log_bill_in', {
-                  currency: secondaryTarget.currency,
-                  amount: formatMoney({
-                    amount_minor: secondaryTarget.amountMinor,
-                    currency: secondaryTarget.currency,
-                  }),
-                })
-              "
-              color="neutral"
-              variant="outline"
-              size="lg"
-              block
-              :disabled="monthClosed"
-              class="min-h-11"
-              @click="logAsBill(secondaryTarget)"
             />
 
             <p v-if="monthClosed" class="text-center text-xs text-muted">

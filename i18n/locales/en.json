@@ -565,7 +565,7 @@
     "split_between": "Split between",
     "tax_or_tip": "Tax or tip",
     "exchange_rate": "Exchange rate",
-    "log_bill_in": "Log as {currency} bill ({amount})"
+    "log_as_bill": "Log as Bill"
   },
   "settle_up": {
     "subtitle": "Your pending transfers and bills to clear.",
